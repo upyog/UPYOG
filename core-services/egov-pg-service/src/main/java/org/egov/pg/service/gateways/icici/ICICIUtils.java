@@ -105,6 +105,25 @@ class ICICIUtils {
 
             // Remove secureHash field if already present
             requestMap.remove("secureHash");
+
+
+            
+            String[] hashSequence = {
+                    "addlParam1",
+                    "addlParam2",
+                    "amount",
+                    "currencyCode",
+                    "customerEmailID",
+                    "customerMobileNo",
+                    "customerName",
+                    "merchantId",
+                    "merchantTxnNo",
+                    "payType",
+                    "returnURL",
+                    "transactionType",
+                    "txnDate"
+            };
+
             
             // Create plain hash text
             String plainText = requestMap.entrySet().stream()
@@ -118,7 +137,8 @@ class ICICIUtils {
                     .map(e -> String.valueOf(e.getValue()))
                     .collect(Collectors.joining());
 
-            for (String key : PgConstants.ICICI_HASH_SEQUENCE) {
+            for (String key : hashSequence) {
+
                 Object value = requestMap.get(key);
 
                 if (value != null) {
