@@ -105,8 +105,6 @@ class ICICIUtils {
 
             // Remove secureHash field if already present
             requestMap.remove("secureHash");
-
-
             
             String[] hashSequence = {
                     "addlParam1",
