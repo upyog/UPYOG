@@ -126,7 +126,7 @@ public class ICICIGateway implements Gateway {
             byte[] responseBytes = response.getBody();
 
             if (responseBytes == null || responseBytes.length == 0) {
-                throw new RuntimeException("Empty response from ICICI");
+            	throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
             
             log.info("ICICI initiate sale response : {}", responseBytes);
@@ -162,7 +162,7 @@ public class ICICIGateway implements Gateway {
             
 			if (redirectURI == null || tranCtx == null) {
 
-				throw new RuntimeException("Missing redirectURI or tranCtx in ICICI response");
+				throw new CustomException("ICICI_INVALID_RESPONSE","Missing redirectURI or tranCtx in ICICI response");
 			}
 
             return UriComponentsBuilder.fromHttpUrl(redirectURI).queryParam("tranCtx", tranCtx).build().toUri();
@@ -211,7 +211,7 @@ public class ICICIGateway implements Gateway {
             byte[]responseBytes = response.getBody();
            
             if (responseBytes == null || responseBytes.length == 0) {
-                throw new RuntimeException("Empty response from ICICI");
+                throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
 
             String responseString = new String(responseBytes, StandardCharsets.UTF_8);
