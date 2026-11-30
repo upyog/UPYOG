@@ -1,5 +1,7 @@
 package org.egov.pg.constants;
 
+import java.util.List;
+
 public class PgConstants {
 
     public static final String TXN_INITIATED = "Transaction initiated";
