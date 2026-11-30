@@ -20,6 +20,12 @@ public class WmsConfiguration {
     @Value("${wms.kafka.topic.update-action-plan-workflow}")
     private String updateActionPlanWorkflowTopic;
 
+    @Value("${wms.kafka.topic.save-moe}")
+    private String saveMoeTopic;
+
+    @Value("${wms.kafka.topic.update-moe}")
+    private String updateMoeTopic;
+
     // Business
     @Value("${wms.business.timezone}")
     private String businessTimezone;
@@ -61,6 +67,9 @@ public class WmsConfiguration {
 
     @Value("${wms.idgen.component-number.name}")
     private String componentNumberIdName;
+
+    @Value("${wms.idgen.moe-application-number.name}")
+    private String moeApplicationNumberIdName;
 
     // MDMS
     @Value("${egov.mdms.host}")
