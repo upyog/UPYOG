@@ -1,7 +1,5 @@
 package org.egov.pg.service.gateways.icici;
 
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.log;
-
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
