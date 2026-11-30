@@ -120,16 +120,7 @@ class ICICIUtils {
                     .collect(Collectors.joining());
 
 
-            for (String key : PgConstants.ICICI_HASH_SEQUENCE) {
-
-                Object value = requestMap.get(key);
-
-                if (value != null) {
-                    plainHashText.append(value);
-                }
-            }
-
-            log.info("ICICI Plain Hash Text : {}", plainHashText);
+            log.info("ICICI Plain Hash Text : {}", plainText);
 
             // Generate HMAC SHA256
             Mac mac = Mac.getInstance(PgConstants.HMAC_SHA256);
