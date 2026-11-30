@@ -26,6 +26,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -123,10 +124,15 @@ public class ICICIGateway implements Gateway {
             byte[] responseBytes = response.getBody();
 
             if (responseBytes == null || responseBytes.length == 0) {
-                throw new RuntimeException("Empty response from ICICI");
+
+            	throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
             
-            log.info("ICICI initiate sale response : {}", responseBytes);
+			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
+					new TypeReference<Map<String, Object>>() {
+					});
+            
+            log.info("ICICI initiate sale response : {}", responseBody);
 
             
             String responseString = new String(
@@ -163,7 +169,9 @@ public class ICICIGateway implements Gateway {
 
             return UriComponentsBuilder.fromHttpUrl(redirectURI).queryParam("tranCtx", tranCtx).build().toUri();
 
-        } catch (Exception ex) {
+		} catch (CustomException ex) {
+			throw ex;
+		} catch (Exception ex) {
 
             log.info("Error while generating ICICI redirect URI", ex);
 
@@ -202,11 +210,16 @@ public class ICICIGateway implements Gateway {
 
             ResponseEntity<byte[]> response = restTemplate.exchange(STATUS_CHECK_URL, HttpMethod.POST, entity, byte[].class);
 
-            byte[]responseBytes = response.getBody();
+
+            byte[] responseBytes = response.getBody();
            
             if (responseBytes == null || responseBytes.length == 0) {
-                throw new RuntimeException("Empty response from ICICI");
+                throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
+            
+			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
+					new TypeReference<Map<String, Object>>() {
+					});
 
             String responseString = new String(responseBytes, StandardCharsets.UTF_8);
             
@@ -236,7 +249,9 @@ public class ICICIGateway implements Gateway {
 
             return currentStatus;
 
-        } catch (Exception ex) {
+		} catch (CustomException ex) {
+			throw ex;
+		} catch (Exception ex) {
 
             log.info("Error while fetching ICICI payment status:{}", ex);
 
