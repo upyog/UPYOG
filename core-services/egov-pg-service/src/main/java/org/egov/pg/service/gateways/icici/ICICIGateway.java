@@ -210,7 +210,6 @@ public class ICICIGateway implements Gateway {
 
             ResponseEntity<byte[]> response = restTemplate.exchange(STATUS_CHECK_URL, HttpMethod.POST, entity, byte[].class);
 
-
             byte[] responseBytes = response.getBody();
            
             if (responseBytes == null || responseBytes.length == 0) {
@@ -220,14 +219,7 @@ public class ICICIGateway implements Gateway {
 			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
 					new TypeReference<Map<String, Object>>() {
 					});
-
-            String responseString = new String(responseBytes, StandardCharsets.UTF_8);
-            
-			Map<String, Object> responseBody = objectMapper.readValue(responseString,
-					new TypeReference<Map<String, Object>>() {
-					});
-           
-
+					
             currentStatus.setGatewayTxnId((String) responseBody.get("txnID"));
             currentStatus.setGatewayStatusCode((String) responseBody.get("txnResponseCode"));
             currentStatus.setGatewayStatusMsg((String) responseBody.get("txnRespDescription"));
