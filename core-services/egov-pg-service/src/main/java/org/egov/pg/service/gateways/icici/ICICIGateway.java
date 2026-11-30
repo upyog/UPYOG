@@ -3,6 +3,7 @@ package org.egov.pg.service.gateways.icici;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 
@@ -118,15 +120,19 @@ public class ICICIGateway implements Gateway {
 
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
             log.info("ICICI INITIATE_SALE_URL: {}", INITIATE_SALE_URL);
-
-            ResponseEntity<Map> response = restTemplate.exchange(INITIATE_SALE_URL, HttpMethod.POST, entity, Map.class);
-
+			
+            ResponseEntity<byte[]> response = restTemplate.exchange(INITIATE_SALE_URL, HttpMethod.POST, entity, byte[].class);
+			
             log.info("ICICI Response: {}", response);
-            Map<String, Object> responseBody = response.getBody();
+            byte[] responseBytes = response.getBody();
 
-            if (responseBody == null || responseBody.isEmpty()) {
+            if (responseBytes == null || responseBytes.length == 0) {
             	throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
+            
+			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
+					new TypeReference<Map<String, Object>>() {
+					});
             
             log.info("ICICI initiate sale response : {}", responseBody);
 
@@ -190,13 +196,17 @@ public class ICICIGateway implements Gateway {
             
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
 
-            ResponseEntity<Map> response = restTemplate.exchange(STATUS_CHECK_URL, HttpMethod.POST, entity, Map.class);
+            ResponseEntity<byte[]> response = restTemplate.exchange(STATUS_CHECK_URL, HttpMethod.POST, entity, byte[].class);
 
-            Map<String, Object> responseBody = response.getBody();
+            byte[] responseBytes = response.getBody();
            
-            if (responseBody == null || responseBody.isEmpty()) {
+            if (responseBytes == null || responseBytes.length == 0) {
                 throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
+            
+			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
+					new TypeReference<Map<String, Object>>() {
+					});
 
             currentStatus.setGatewayTxnId((String) responseBody.get("txnID"));
             currentStatus.setGatewayStatusCode((String) responseBody.get("txnResponseCode"));
