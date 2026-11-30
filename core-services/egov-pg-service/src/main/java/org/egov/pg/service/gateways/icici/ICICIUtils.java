@@ -1,11 +1,14 @@
 package org.egov.pg.service.gateways.icici;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.log;
+
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -104,17 +107,18 @@ class ICICIUtils {
             requestMap.remove("secureHash");
             
             // Create plain hash text
-            StringBuilder plainHashText = new StringBuilder();
+            String plainText = requestMap.entrySet().stream()
+                    .filter(e -> e.getValue() != null)
+                    .filter(e -> !String.valueOf(e.getValue()).isEmpty())
+                    .peek(e -> log.info(
+                            "ICICI HASH FIELD [{}], length={}, value=[{}]",
+                            e.getKey(),
+                            String.valueOf(e.getValue()).length(),
+                            e.getValue()))
+                    .map(e -> String.valueOf(e.getValue()))
+                    .collect(Collectors.joining());
 
-            for (String key : PgConstants.ICICI_HASH_SEQUENCE) {
-                Object value = requestMap.get(key);
-
-                if (value != null) {
-                    plainHashText.append(value);
-                }
-            }
-
-            log.info("ICICI Plain Hash Text : {}", plainHashText);
+            log.info("ICICI Plain Hash Text : {}", plainText);
 
             // Generate HMAC SHA256
             Mac mac = Mac.getInstance(PgConstants.HMAC_SHA256);
@@ -123,7 +127,7 @@ class ICICIUtils {
 
             mac.init(keySpec);
 
-            byte[] hashBytes = mac.doFinal(plainHashText.toString().getBytes(StandardCharsets.UTF_8));
+            byte[] hashBytes = mac.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
 
             String secureHash = HexFormat.of().formatHex(hashBytes);
 
