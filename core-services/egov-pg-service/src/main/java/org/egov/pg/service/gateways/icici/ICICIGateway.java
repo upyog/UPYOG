@@ -117,40 +117,21 @@ public class ICICIGateway implements Gateway {
 
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
             log.info("ICICI INITIATE_SALE_URL: {}", INITIATE_SALE_URL);
-            ResponseEntity<byte[]> response = restTemplate.exchange(INITIATE_SALE_URL, HttpMethod.POST, entity, byte[].class);
+            ResponseEntity<Map> response = restTemplate.exchange(INITIATE_SALE_URL, HttpMethod.POST, entity, Map.class);
             log.info("ICICI Response: {}", response);
-            byte[] responseBytes = response.getBody();
+            Map<String, Object> responseBody = response.getBody();
 
-            if (responseBytes == null || responseBytes.length == 0) {
 
+            if (responseBody == null || responseBody.isEmpty()) {
             	throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
-            
-			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
-					new TypeReference<Map<String, Object>>() {
-					});
             
             log.info("ICICI initiate sale response : {}", responseBody);
 
             
-            String responseString = new String(
-                    responseBytes,
-                    StandardCharsets.UTF_8
-            );
-
-            log.info("ICICI raw response: {}", responseString);
+            String responseCode = (String) responseBody.get("responseCode");
+            log.info("ICICI raw response: {}", responseCode);
             
-            ObjectMapper objectMapper = new ObjectMapper();
-
-			Map<String, Object> responseBody = objectMapper.readValue(responseString,
-					new TypeReference<Map<String, Object>>() {
-					});
-
-            log.info("ICICI initiate sale response: {}", responseBody);
-
-            String responseCode = String.valueOf(
-                    responseBody.get("responseCode")
-            );
 
             if (!"R1000".equals(responseCode)) {
 
@@ -206,18 +187,16 @@ public class ICICIGateway implements Gateway {
             
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
 
-            ResponseEntity<byte[]> response = restTemplate.exchange(STATUS_CHECK_URL, HttpMethod.POST, entity, byte[].class);
+            ResponseEntity<Map> response = restTemplate.exchange(STATUS_CHECK_URL, HttpMethod.POST, entity, Map.class);
 
-            byte[] responseBytes = response.getBody();
+
+            Map<String, Object> responseBody = response.getBody();
+
            
-            if (responseBytes == null || responseBytes.length == 0) {
+            if (responseBody == null || responseBody.isEmpty()) {
                 throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
-            
-			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
-					new TypeReference<Map<String, Object>>() {
-					});
-					
+
             currentStatus.setGatewayTxnId((String) responseBody.get("txnID"));
             currentStatus.setGatewayStatusCode((String) responseBody.get("txnResponseCode"));
             currentStatus.setGatewayStatusMsg((String) responseBody.get("txnRespDescription"));
