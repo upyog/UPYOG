@@ -289,20 +289,20 @@ public class ModeOfExecutionValidator {
         switch (pt) {
             case DP -> {
                 if (value.compareTo(dp) > 0) {
-                    errors.add(ErrorCodes.MOE_PT_OUT_OF_RANGE, "procurementType",
+                    errors.add(ErrorCodes.MOE_PROCUREMENT_TYPE_OUT_OF_RANGE, "procurementType",
                             "Direct Purchase is allowed only up to " + dp.toPlainString() + ".");
                 }
             }
             case L1 -> {
                 if (value.compareTo(dp) <= 0 || value.compareTo(l1) > 0) {
-                    errors.add(ErrorCodes.MOE_PT_OUT_OF_RANGE, "procurementType",
+                    errors.add(ErrorCodes.MOE_PROCUREMENT_TYPE_OUT_OF_RANGE, "procurementType",
                             "L1 Purchase is allowed only above " + dp.toPlainString()
                                     + " and up to " + l1.toPlainString() + ".");
                 }
             }
             case BID -> {
                 if (value.compareTo(l1) <= 0 && !t.bidAny()) {
-                    errors.add(ErrorCodes.MOE_PT_OUT_OF_RANGE, "procurementType",
+                    errors.add(ErrorCodes.MOE_PROCUREMENT_TYPE_OUT_OF_RANGE, "procurementType",
                             "Bid is allowed only above " + l1.toPlainString() + ".");
                 }
             }
@@ -315,7 +315,7 @@ public class ModeOfExecutionValidator {
         validateItemBlock(moe, errors);
         BigDecimal total = moe.getTotalValue();
         if (total != null && total.compareTo(BigDecimal.valueOf(t.dpLimit())) > 0) {
-            errors.add(ErrorCodes.MOE_PT_OUT_OF_RANGE, "totalValue",
+            errors.add(ErrorCodes.MOE_PROCUREMENT_TYPE_OUT_OF_RANGE, "totalValue",
                     "Total value exceeds the Direct Purchase limit.");
         }
         validateOrderBlock(moe, existing, errors);
@@ -355,7 +355,7 @@ public class ModeOfExecutionValidator {
             BigDecimal dp = BigDecimal.valueOf(t.dpLimit());
             BigDecimal l1 = BigDecimal.valueOf(t.l1Limit());
             if (total.compareTo(dp) <= 0 || total.compareTo(l1) > 0) {
-                errors.add(ErrorCodes.MOE_PT_OUT_OF_RANGE, "totalValue",
+                errors.add(ErrorCodes.MOE_PROCUREMENT_TYPE_OUT_OF_RANGE, "totalValue",
                         "Total order value must be above " + dp.toPlainString()
                                 + " and up to " + l1.toPlainString() + ".");
             }
@@ -422,12 +422,12 @@ public class ModeOfExecutionValidator {
         long minBidMillis = (long) t.minBidDays() * 24 * 60 * 60 * 1000;
         if (moe.getBidPublishDate() != null && moe.getBidEndDate() != null
                 && moe.getBidEndDate() < moe.getBidPublishDate() + minBidMillis) {
-            errors.add(ErrorCodes.MOE_BID_DATES, "bidEndDate",
+            errors.add(ErrorCodes.MOE_BID_DATES_INVALID, "bidEndDate",
                     "Bid End Date must be at least " + t.minBidDays() + " days after Publish Date.");
         }
         if (moe.getBidEndDate() != null && moe.getBidOpeningDate() != null
                 && moe.getBidOpeningDate() < moe.getBidEndDate()) {
-            errors.add(ErrorCodes.MOE_BID_DATES, "bidOpeningDate",
+            errors.add(ErrorCodes.MOE_BID_DATES_INVALID, "bidOpeningDate",
                     "Opening date cannot be before Bid End Date.");
         }
         if (moe.getBidValidityDays() == null || moe.getBidValidityDays() < 30 || moe.getBidValidityDays() > 180) {
@@ -481,7 +481,7 @@ public class ModeOfExecutionValidator {
         if (t.performanceSecurityMandatory()
                 && (moe.getPerformanceSecurityAmount() == null
                         || moe.getPerformanceSecurityAmount().signum() <= 0)) {
-            errors.add(ErrorCodes.MOE_PS_REQUIRED, "performanceSecurityAmount",
+            errors.add(ErrorCodes.MOE_PERFORMANCE_SECURITY_REQUIRED, "performanceSecurityAmount",
                     "Performance Security is required as per configuration.");
         }
         validateSelectedSellerPresent(moe, errors);

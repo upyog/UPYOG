@@ -3,6 +3,7 @@ package org.upyog.wms.repository.querybuilder;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,10 @@ import org.upyog.wms.web.models.ModeOfExecutionSearchCriteria;
 @Component
 @RequiredArgsConstructor
 public class ModeOfExecutionQueryBuilder {
+
+    private static final Pattern SAFE_IDENT = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*$");
+    private static final Pattern SAFE_ORDER_BY = Pattern.compile(
+            "^[a-zA-Z_][a-zA-Z0-9_]*(\\s+(?i:ASC|DESC))?(\\s*,\\s*[a-zA-Z_][a-zA-Z0-9_]*(\\s+(?i:ASC|DESC))?)*$");
 
     private static final Map<String, String> SORT_COLUMNS = Map.of(
             "createdTime", "moe.createdtime",
@@ -80,12 +85,30 @@ public class ModeOfExecutionQueryBuilder {
         return Math.min(limit, config.getMaxLimit());
     }
 
-    /** Child rows of the given MoEs. Table name is a constant of this class, never user input. */
+    /**
+     * Child rows of the given MoEs. Identifiers are validated against a strict allowlist regex
+     * so they can never carry injected SQL even if a future caller passes unchecked input.
+     */
     public String getChildQuery(String table, String parentColumn, Collection<String> parentIds,
                                 String orderBy, List<Object> params) {
+        requireIdent(table, "table");
+        requireIdent(parentColumn, "parentColumn");
+        requireOrderBy(orderBy);
         params.addAll(parentIds);
         return "SELECT * FROM " + table + " WHERE " + parentColumn + " IN (" + placeholders(parentIds.size())
                 + ") AND isactive = true ORDER BY " + orderBy;
+    }
+
+    private static void requireIdent(String value, String field) {
+        if (value == null || !SAFE_IDENT.matcher(value).matches()) {
+            throw new IllegalArgumentException("Unsafe SQL identifier for " + field + ": " + value);
+        }
+    }
+
+    private static void requireOrderBy(String value) {
+        if (value == null || !SAFE_ORDER_BY.matcher(value).matches()) {
+            throw new IllegalArgumentException("Unsafe ORDER BY clause: " + value);
+        }
     }
 
     private void addFilters(ModeOfExecutionSearchCriteria c, StringBuilder sql, List<Object> params) {

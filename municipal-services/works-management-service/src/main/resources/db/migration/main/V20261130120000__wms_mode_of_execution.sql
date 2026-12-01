@@ -204,7 +204,4 @@ CREATE INDEX IF NOT EXISTS idx_eg_wms_moe_seller_audit_id ON eg_wms_moe_seller_a
 CREATE INDEX IF NOT EXISTS idx_eg_wms_moe_doc_audit_id    ON eg_wms_moe_document_audit      (id);
 
 
--- ---------------------------------------------------------------------
--- Idgen sequence for the MoE application number
--- ---------------------------------------------------------------------
-CREATE SEQUENCE IF NOT EXISTS seq_eg_wms_moe_application;
+
