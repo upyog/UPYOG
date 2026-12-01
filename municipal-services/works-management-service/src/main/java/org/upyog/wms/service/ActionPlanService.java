@@ -52,6 +52,7 @@ public class ActionPlanService {
     public ActionPlan create(ActionPlanRequest request) {
         ActionPlan plan = request.getActionPlan();
         RequestInfo requestInfo = request.getRequestInfo();
+        String requestedAction = plan.getWorkflow() == null ? null : plan.getWorkflow().getAction();
         boolean revision = !isBlank(plan.getActionPlanNumber());
 
         List<ActionPlan> related = isBlank(plan.getTenantId()) ? List.of() : revision
@@ -62,6 +63,13 @@ public class ActionPlanService {
 
         MdmsData mdms = mdmsService.getMasterData(requestInfo, plan.getTenantId());
         boolean workflowEnabled = workflowService.isWorkflowEnabled(mdms);
+        boolean submit = ActionPlanAction.SUBMIT.name().equalsIgnoreCase(requestedAction);
+        ActionPlanAction submissionAction = null;
+        if (submit) {
+            validator.validateCreateSubmission(plan, mdms);
+            submissionAction = validator.createSubmissionAction(plan, mdms);
+            calculationService.calculate(requestInfo, plan);
+        }
 
         ActionPlan published = revision ? related.stream()
                 .filter(p -> WmsUtil.isTrue(p.getIsLatestVersion())
@@ -71,10 +79,30 @@ public class ActionPlanService {
                 .max(Comparator.naturalOrder()).orElse(0) + 1;
 
         enrichmentService.enrichCreate(request, published, nextVersion);
-        plan.setStatus(workflowService.transition(requestInfo, plan, ActionPlanAction.INITIATE, null,
-                workflowEnabled));
+        processCreateWorkflow(requestInfo, plan, workflowEnabled, submit, submissionAction);
         producer.push(config.getSaveActionPlanTopic(), request);
         return plan;
+    }
+
+    private void processCreateWorkflow(RequestInfo requestInfo, ActionPlan plan, boolean workflowEnabled,
+                                       boolean submit, ActionPlanAction submissionAction) {
+        String workflowStatus = workflowService.transition(requestInfo, plan, ActionPlanAction.INITIATE, null,
+                workflowEnabled);
+        if (!ActionPlanStatus.INITIATED.name().equalsIgnoreCase(workflowStatus)) {
+            throw new CustomException(ErrorCodes.EXTERNAL_SERVICE,
+                    "Workflow INITIATE returned unexpected status " + workflowStatus
+                            + " for " + plan.getApplicationNumber());
+        }
+        plan.setStatus(workflowStatus);
+        if (submit) {
+            String submittedStatus = workflowService.transition(requestInfo, plan, submissionAction,
+                    ActionPlanStatus.INITIATED.name(), workflowEnabled);
+            plan.setStatus(submittedStatus);
+            plan.setSubmittedDate(System.currentTimeMillis());
+            if (ActionPlanStatus.APPROVED.name().equals(submittedStatus)) {
+                approve(requestInfo, plan);
+            }
+        }
     }
 
     public UpdateResult update(ActionPlanRequest request) {
