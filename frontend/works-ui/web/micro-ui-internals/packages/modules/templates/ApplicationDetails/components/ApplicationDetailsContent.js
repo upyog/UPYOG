@@ -103,10 +103,26 @@ function ApplicationDetailsContent({
     return `${day}/${month}/${year}`;
   };
 
+  const convertEpochToDateTimeDMY = (dateEpoch) => {
+    if (dateEpoch == null || dateEpoch == undefined || dateEpoch == "") {
+      return "NA";
+    }
+    const dateFromApi = new Date(dateEpoch);
+    if (Number.isNaN(dateFromApi.getTime())) return "NA";
+    const day = String(dateFromApi.getDate()).padStart(2, "0");
+    const month = String(dateFromApi.getMonth() + 1).padStart(2, "0");
+    const year = dateFromApi.getFullYear();
+    const hours24 = dateFromApi.getHours();
+    const minutes = String(dateFromApi.getMinutes()).padStart(2, "0");
+    const period = hours24 >= 12 ? "PM" : "AM";
+    const hours12 = String(hours24 % 12 || 12).padStart(2, "0");
+    return `${day}/${month}/${year}, ${hours12}:${minutes} ${period}`;
+  };
+
   const getTimelineCaptions = (checkpoint, index = 0, timeline) => {
     if (checkpoint.state === "OPEN" || (checkpoint.status === "INITIATED" && !window.location.href.includes("/obps/"))) {
       const caption = {
-        date: convertEpochToDateDMY(applicationData?.auditDetails?.createdTime),
+        date: convertEpochToDateTimeDMY(checkpoint?.auditDetails?.createdTime || applicationData?.auditDetails?.createdTime),
         source: applicationData?.channel || "",
       };
       return <TLCaption data={caption} />;
@@ -146,7 +162,9 @@ function ApplicationDetailsContent({
       return <TLCaption data={caption} OpenImage={OpenImage} privacy={privacy} />;
     } else {
       const caption = {
-        date: checkpoint?.auditDetails?.lastModified || convertEpochToDateDMY(applicationData?.auditDetails?.lastModifiedTime),
+        date: checkpoint?.auditDetails?.lastModifiedTime
+          ? convertEpochToDateTimeDMY(checkpoint.auditDetails.lastModifiedTime)
+          : checkpoint?.auditDetails?.lastModified || convertEpochToDateTimeDMY(applicationData?.auditDetails?.lastModifiedTime),
         name: checkpoint?.assignes?.[0]?.name,
         wfComment: checkpoint?.wfComment,
         mobileNumber: checkpoint?.assignes?.[0]?.mobileNumber,

@@ -167,6 +167,14 @@ export const useWorksSearch = ({
         apiFilters.applicationNumbers = searchParams.applicationNumber.trim();
       }
 
+      if (searchParams.projectName) {
+        apiFilters.projectName = searchParams.projectName.trim();
+      }
+
+      if (searchParams.projectIds) {
+        apiFilters.projectIds = searchParams.projectIds.trim();
+      }
+
       const fy = searchParams.financialYear || filters.financialYear;
       if (fy) {
         apiFilters.financialYear = fy;

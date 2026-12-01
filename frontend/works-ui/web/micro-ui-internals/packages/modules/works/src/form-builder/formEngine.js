@@ -18,6 +18,7 @@ export const FB_MESSAGES = {
     FB_ERR_MIN: "{label} must be at least {min}", FB_ERR_MAX: "{label} must be at most {max}",
     FB_ERR_FUTURE_DATE: "{label} cannot be in the future", FB_ERR_MAX_DATE: "{label} must be on or before {date}",
     FB_ERR_FILE_TYPE: "{file}: only {types} files are allowed", FB_ERR_FILE_SIZE: "{file}: must be {size} MB or smaller",
+    FB_ERR_FILE_DOC_NAME: "{file}: Document Name / Type is required",
     FB_ERR_MAX_FILES: "A maximum of {max} files is allowed",
 };
 
@@ -159,6 +160,8 @@ function checkFile(f, file, fail, tr) {
         fail(tr("FB_ERR_FILE_TYPE", { file: file.name, types: f.fileTypes.join(", ").toUpperCase() }));
     if (f.maxSizeMB && file.size > f.maxSizeMB * 1024 * 1024)
         fail(tr("FB_ERR_FILE_SIZE", { file: file.name, size: f.maxSizeMB }));
+    if (!file.documentName || !String(file.documentName).trim())
+        fail(tr("FB_ERR_FILE_DOC_NAME", { file: file.name }));
 }
 
 function checkFields(fields, data, root, scope, errors, tr) {

@@ -32,7 +32,7 @@ const transformActionPlanToDetails = (ap) => {
   (ap?.documents || []).forEach((doc) => {
     if (doc?.fileStoreId) {
       allDocuments.push({
-        title: doc.documentType || "ACTION_PLAN_DOCUMENT",
+        title: doc?.additionalDetails?.documentName || doc.documentType || "ACTION_PLAN_DOCUMENT",
         documentType: doc.documentType || "ACTION_PLAN",
         documentUid: doc.id || doc.fileStoreId,
         fileStoreId: doc.fileStoreId,
@@ -44,7 +44,7 @@ const transformActionPlanToDetails = (ap) => {
     (r?.documents || []).forEach((doc) => {
       if (doc?.fileStoreId) {
         allDocuments.push({
-          title: doc.documentType || "RECOMMENDATION",
+          title: doc?.additionalDetails?.documentName || doc.documentType || "RECOMMENDATION",
           documentType: doc.documentType || "RECOMMENDATION",
           documentUid: doc.id || doc.fileStoreId,
           fileStoreId: doc.fileStoreId,
@@ -58,7 +58,9 @@ const transformActionPlanToDetails = (ap) => {
       (c?.documents || []).forEach((doc) => {
         if (doc?.fileStoreId) {
           allDocuments.push({
-            title: `${c.componentName || "Component"} - ${doc.documentType || "SUPPORTING"}`,
+            title:
+              doc?.additionalDetails?.documentName ||
+              `${c.componentName || "Component"} - ${doc.documentType || "SUPPORTING"}`,
             documentType: doc.documentType || "COMPONENT_SUPPORTING",
             documentUid: doc.id || doc.fileStoreId,
             fileStoreId: doc.fileStoreId,
