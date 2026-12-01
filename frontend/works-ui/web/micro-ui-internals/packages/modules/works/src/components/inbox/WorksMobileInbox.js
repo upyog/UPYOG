@@ -13,6 +13,20 @@ const formatCurrency = (amt) => {
   });
 };
 
+const formatDate = (epoch) => {
+  if (!epoch) return "—";
+  const d = new Date(epoch);
+  if (Number.isNaN(d.getTime())) return "—";
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = d.getFullYear();
+  const hours24 = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, "0");
+  const period = hours24 >= 12 ? "PM" : "AM";
+  const hours12 = String(hours24 % 12 || 12).padStart(2, "0");
+  return `${day}/${month}/${year}, ${hours12}:${minutes} ${period}`;
+};
+
 const getStatusBadge = (status, t) => {
   const s = String(status || "").toUpperCase();
   let badgeClass = "status-pending";
@@ -132,6 +146,11 @@ const WorksMobileInbox = ({
               <div className="works-mobile-card-row">
                 <span>{t("WORKS_AP_APPROVED_AMOUNT", "Approved Amount")}:</span>
                 <strong style={{ color: "#0b4b66" }}>{formatCurrency(item.approvedAmount)}</strong>
+              </div>
+
+              <div className="works-mobile-card-row">
+                <span>{t("WORKS_INBOX_SUBMITTED_ON", "Date")}:</span>
+                <strong>{formatDate(item.createdTime)}</strong>
               </div>
 
               <div className="works-mobile-card-foot">

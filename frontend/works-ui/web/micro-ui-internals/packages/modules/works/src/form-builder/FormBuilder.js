@@ -227,20 +227,36 @@ function FileControl({ field, base, value, onChange, disabled, types, tr }) {
 
     if (value) {
         return (
-            <div className="fb-file-chip">
-                <div className="fb-file-chip__info">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                        <polyline points="14 2 14 8 20 8" />
-                    </svg>
-                    <span className="fb-file-chip__name">{value.name}</span>
-                    {value.size ? <span className="fb-file-chip__size">({formatFileSize(value.size)})</span> : null}
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div className="fb-file-chip">
+                    <div className="fb-file-chip__info">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        <span className="fb-file-chip__name">{value.name}</span>
+                        {value.size ? <span className="fb-file-chip__size">({formatFileSize(value.size)})</span> : null}
+                    </div>
+                    {!disabled && (
+                        <button type="button" className="fb-link-danger" onClick={() => onChange(undefined)}>
+                            {tr("FB_REMOVE")}
+                        </button>
+                    )}
                 </div>
-                {!disabled && (
-                    <button type="button" className="fb-link-danger" onClick={() => onChange(undefined)}>
-                        {tr("FB_REMOVE")}
-                    </button>
-                )}
+                <label style={{ fontSize: "12.5px", fontWeight: 600, color: "#334155" }}>
+                    {tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                    <span className="fb-req"> *</span>
+                </label>
+                <input
+                    type="text"
+                    className="fb-input"
+                    disabled={disabled}
+                    required
+                    placeholder={tr("WORKS_AP_DOC_NAME_PLACEHOLDER") || "Enter Document Name / Type"}
+                    aria-label={tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                    value={value.documentName ?? ""}
+                    onChange={(e) => onChange({ ...value, documentName: e.target.value })}
+                />
             </div>
         );
     }
@@ -321,6 +337,10 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
                         <thead>
                             <tr>
                                 <th>{tr("FB_COL_NAME")}</th>
+                                <th>
+                                    {tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                                    <span className="fb-req"> *</span>
+                                </th>
                                 <th>{tr("FB_COL_TYPE")}</th>
                                 <th>{tr("FB_COL_UPLOADED")}</th>
                                 <th className="fb-table__actions-col" />
@@ -332,6 +352,24 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
                                     <td>
                                         <span className="fb-table__filename">{f.name}</span>
                                         {f.size ? <span className="fb-file-chip__size"> ({formatFileSize(f.size)})</span> : null}
+                                    </td>
+                                    <td>
+                                        <input
+                                            type="text"
+                                            className="fb-input"
+                                            disabled={disabled}
+                                            required
+                                            placeholder={tr("WORKS_AP_DOC_NAME_PLACEHOLDER") || "Enter Document Name / Type"}
+                                            value={f.documentName ?? ""}
+                                            onChange={(e) => {
+                                                const nextName = e.target.value;
+                                                onChange(
+                                                    list.map((item, idx) =>
+                                                        idx === i ? { ...item, documentName: nextName } : item
+                                                    )
+                                                );
+                                            }}
+                                        />
                                     </td>
                                     <td><span className="fb-type-badge">{(f.type || "PDF").split("/").pop().toUpperCase()}</span></td>
                                     <td>{f.uploadedOn}</td>

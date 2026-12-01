@@ -48,6 +48,7 @@ const SearchApplication = ({ parentRoute = "/works-ui/employee/works" }) => {
           searchParams={searchParams}
           onSearch={setSearchParams}
           onClear={() => setSearchParams({})}
+          showProjectFields={true}
         />
 
         <WorksTable
