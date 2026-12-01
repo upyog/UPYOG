@@ -175,6 +175,8 @@ export const WorkflowService = {
             auditDetails: {
               created: Digit.DateUtils.ConvertEpochToDate(instance.auditDetails.createdTime),
               lastModified: Digit.DateUtils.ConvertEpochToDate(instance.auditDetails.lastModifiedTime),
+              createdTime: instance.auditDetails.createdTime,
+              lastModifiedTime: instance.auditDetails.lastModifiedTime,
             },
             timeLineActions: instance.nextActions
               ? instance.nextActions.filter((action) => action.roles.includes(role)).map((action) => action?.action)

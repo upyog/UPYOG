@@ -11,12 +11,14 @@ const SCHEMES = [
   { code: "SBM", label: "Swachh Bharat Mission (SBM)" },
 ];
 
-const SearchActionPlan = ({ searchParams = {}, onSearch, onClear }) => {
+const SearchActionPlan = ({ searchParams = {}, onSearch, onClear, showProjectFields = false }) => {
   const { t } = useTranslation();
 
   const [appNo, setAppNo] = useState(searchParams.applicationNumber || "");
   const [fy, setFy] = useState(searchParams.financialYear || "");
   const [scheme, setScheme] = useState(searchParams.scheme || "");
+  const [projectName, setProjectName] = useState(searchParams.projectName || "");
+  const [projectIds, setProjectIds] = useState(searchParams.projectIds || "");
 
   const handleSearchSubmit = (e) => {
     e?.preventDefault();
@@ -24,6 +26,12 @@ const SearchActionPlan = ({ searchParams = {}, onSearch, onClear }) => {
       applicationNumber: appNo.trim() || undefined,
       financialYear: fy || undefined,
       scheme: scheme || undefined,
+      ...(showProjectFields
+        ? {
+            projectName: projectName.trim() || undefined,
+            projectIds: projectIds.trim() || undefined,
+          }
+        : {}),
     });
   };
 
@@ -31,6 +39,8 @@ const SearchActionPlan = ({ searchParams = {}, onSearch, onClear }) => {
     setAppNo("");
     setFy("");
     setScheme("");
+    setProjectName("");
+    setProjectIds("");
     onClear();
   };
 
@@ -89,6 +99,38 @@ const SearchActionPlan = ({ searchParams = {}, onSearch, onClear }) => {
             ))}
           </select>
         </div>
+
+        {showProjectFields && (
+          <>
+            <div className="works-search-field">
+              <label className="works-search-label" htmlFor="works-search-project-name">
+                {t("WORKS_AP_PROJECT_NAME", "Project Name")}
+              </label>
+              <input
+                id="works-search-project-name"
+                type="text"
+                className="works-search-input"
+                placeholder={t("WORKS_AP_SEARCH_PROJECT_NAME_PLACEHOLDER", "e.g. Municipal Bridge")}
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+              />
+            </div>
+
+            <div className="works-search-field">
+              <label className="works-search-label" htmlFor="works-search-project-ids">
+                {t("WORKS_AP_PROJECT_ID", "Project ID / Number")}
+              </label>
+              <input
+                id="works-search-project-ids"
+                type="text"
+                className="works-search-input"
+                placeholder={t("WORKS_AP_SEARCH_PROJECT_ID_PLACEHOLDER", "e.g. WMTEST011")}
+                value={projectIds}
+                onChange={(e) => setProjectIds(e.target.value)}
+              />
+            </div>
+          </>
+        )}
 
         <div className="works-search-actions">
           <button type="submit" className="works-search-btn">

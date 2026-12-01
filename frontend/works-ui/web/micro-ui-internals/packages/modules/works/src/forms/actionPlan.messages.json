@@ -200,5 +200,7 @@
     "ADMIN_SANCTION": "Administrative Sanction",
     "TECHNICAL_SANCTION": "Technical Sanction",
     "RECOMMENDATION": "Recommendation Document",
-    "COMPONENT_SUPPORTING": "Component Supporting Document"
+    "COMPONENT_SUPPORTING": "Component Supporting Document",
+    "WORKS_AP_DOC_NAME_LABEL": "Document Name / Type",
+    "WORKS_AP_DOC_NAME_PLACEHOLDER": "Enter Document Name / Type"
 }

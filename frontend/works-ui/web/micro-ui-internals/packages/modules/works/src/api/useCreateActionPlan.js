@@ -30,6 +30,15 @@ const uploadFileIfNeeded = async (fileObj, tenantId) => {
   return res?.data?.files?.[0]?.fileStoreId || null;
 };
 
+const buildDocumentEntry = (documentType, fileStoreId, fileObj) => {
+  const docName = fileObj?.documentName?.trim();
+  return {
+    documentType,
+    fileStoreId,
+    ...(docName ? { additionalDetails: { documentName: docName } } : {}),
+  };
+};
+
 const deriveActionPlanFundSource = (projects = []) => {
   const sources = new Set();
   projects.forEach((p) => {
@@ -73,7 +82,7 @@ const buildCreatePayload = async (values, tenantId) => {
 
           const supportingFileStoreId = await uploadFileIfNeeded(comp.supportingDoc, tenantId);
           const documents = supportingFileStoreId
-            ? [{ documentType: "COMPONENT_SUPPORTING", fileStoreId: supportingFileStoreId }]
+            ? [buildDocumentEntry("COMPONENT_SUPPORTING", supportingFileStoreId, comp.supportingDoc)]
             : [];
 
           const beneficiaries =
@@ -126,10 +135,11 @@ const buildCreatePayload = async (values, tenantId) => {
           ...(recommendationFileStoreId
             ? {
                 documents: [
-                  {
-                    documentType: "RECOMMENDATION",
-                    fileStoreId: recommendationFileStoreId,
-                  },
+                  buildDocumentEntry(
+                    "RECOMMENDATION",
+                    recommendationFileStoreId,
+                    values.recommendationDoc
+                  ),
                 ],
               }
             : {}),
@@ -154,20 +164,16 @@ const buildCreatePayload = async (values, tenantId) => {
     for (const docFile of values.documents) {
       const fileStoreId = await uploadFileIfNeeded(docFile, tenantId);
       if (fileStoreId) {
-        documents.push({
-          documentType: "ACTION_PLAN",
-          fileStoreId,
-        });
+        documents.push(buildDocumentEntry("ACTION_PLAN", fileStoreId, docFile));
       }
     }
   }
 
   const techSanctionFileStoreId = await uploadFileIfNeeded(values.technicalSanctionDoc, tenantId);
   if (techSanctionFileStoreId) {
-    documents.push({
-      documentType: "TECHNICAL_SANCTION",
-      fileStoreId: techSanctionFileStoreId,
-    });
+    documents.push(
+      buildDocumentEntry("TECHNICAL_SANCTION", techSanctionFileStoreId, values.technicalSanctionDoc)
+    );
   }
 
   const totalComponents = projectDetails.reduce((sum, p) => sum + (p.components?.length || 0), 0);
