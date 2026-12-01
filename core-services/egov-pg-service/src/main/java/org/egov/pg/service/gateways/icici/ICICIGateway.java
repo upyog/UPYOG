@@ -12,6 +12,7 @@ import org.egov.pg.models.Refund;
 import org.egov.pg.models.Transaction;
 import org.egov.pg.models.Transaction.TxnStatusEnum;
 import org.egov.pg.service.Gateway;
+import org.egov.tracer.model.CustomException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpEntity;
@@ -25,6 +26,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -118,39 +120,30 @@ public class ICICIGateway implements Gateway {
 
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
             log.info("ICICI INITIATE_SALE_URL: {}", INITIATE_SALE_URL);
+			
             ResponseEntity<byte[]> response = restTemplate.exchange(INITIATE_SALE_URL, HttpMethod.POST, entity, byte[].class);
+			
             log.info("ICICI Response: {}", response);
             byte[] responseBytes = response.getBody();
 
             if (responseBytes == null || responseBytes.length == 0) {
-                throw new RuntimeException("Empty response from ICICI");
+            	throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
             
-            log.info("ICICI initiate sale response : {}", responseBytes);
-
-            
-            String responseString = new String(
-                    responseBytes,
-                    StandardCharsets.UTF_8
-            );
-
-            log.info("ICICI raw response: {}", responseString);
-            
-            ObjectMapper objectMapper = new ObjectMapper();
-
-			Map<String, Object> responseBody = objectMapper.readValue(responseString,
+			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
 					new TypeReference<Map<String, Object>>() {
 					});
+            
+            log.info("ICICI initiate sale response : {}", responseBody);
 
-            log.info("ICICI initiate sale response: {}", responseBody);
-
-            String responseCode = String.valueOf(
-                    responseBody.get("responseCode")
-            );
+            
+            String responseCode = (String) responseBody.get("responseCode");
+            log.info("ICICI raw response: {}", responseCode);
+            
 
             if (!"R1000".equals(responseCode)) {
-
-                throw new RuntimeException("ICICI payment initiation failed : " + responseBody);
+            	
+            	throw new CustomException("ICICI_PAYMENT_INITIATION_FAILED","ICICI payment initiation failed : " + responseBody);
             }
 
             String redirectURI = (String) responseBody.get("redirectURI");
@@ -158,16 +151,19 @@ public class ICICIGateway implements Gateway {
             String tranCtx = (String) responseBody.get("tranCtx");
             
 			if (redirectURI == null || tranCtx == null) {
-				throw new RuntimeException("Missing redirectURI or tranCtx in ICICI response");
+
+				throw new CustomException("ICICI_INVALID_RESPONSE","Missing redirectURI or tranCtx in ICICI response");
 			}
 
             return UriComponentsBuilder.fromHttpUrl(redirectURI).queryParam("tranCtx", tranCtx).build().toUri();
 
-        } catch (Exception ex) {
+		} catch (CustomException ex) {
+			throw ex;
+		} catch (Exception ex) {
 
             log.info("Error while generating ICICI redirect URI", ex);
 
-            throw new RuntimeException("ICICI payment initiation failed", ex);
+            throw new CustomException("ICICI PAYMENT INITIATION FAILED",ex.getMessage());
         }
     }
 
@@ -202,18 +198,15 @@ public class ICICIGateway implements Gateway {
 
             ResponseEntity<byte[]> response = restTemplate.exchange(STATUS_CHECK_URL, HttpMethod.POST, entity, byte[].class);
 
-            byte[]responseBytes = response.getBody();
+            byte[] responseBytes = response.getBody();
            
             if (responseBytes == null || responseBytes.length == 0) {
-                throw new RuntimeException("Empty response from ICICI");
+                throw new CustomException("ICICI_EMPTY_RESPONSE","Empty response from ICICI");
             }
-
-            String responseString = new String(responseBytes, StandardCharsets.UTF_8);
             
-			Map<String, Object> responseBody = objectMapper.readValue(responseString,
+			Map<String, Object> responseBody = objectMapper.readValue(new String(responseBytes, StandardCharsets.UTF_8),
 					new TypeReference<Map<String, Object>>() {
 					});
-           
 
             currentStatus.setGatewayTxnId((String) responseBody.get("txnID"));
             currentStatus.setGatewayStatusCode((String) responseBody.get("txnResponseCode"));
@@ -236,11 +229,12 @@ public class ICICIGateway implements Gateway {
 
             return currentStatus;
 
-        } catch (Exception ex) {
+		} catch (CustomException ex) {
+			throw ex;
+		} catch (Exception ex) {
 
             log.info("Error while fetching ICICI payment status:{}", ex);
-
-            throw new RuntimeException("ICICI payment status fetch failed", ex);
+            throw new CustomException("ICICI_STATUS_FETCH_FAILED",ex.getMessage());
         }
     }
 
