@@ -26,6 +26,10 @@ import org.upyog.wms.web.models.mdms.MdmsCriteria;
 import org.upyog.wms.web.models.mdms.MdmsCriteriaReq;
 import org.upyog.wms.web.models.mdms.MdmsData;
 import org.upyog.wms.web.models.mdms.ModuleDetail;
+import org.upyog.wms.web.models.mdms.ModeExecutionMdmsData;
+import org.upyog.wms.web.models.mdms.ModeExecutionMdmsData.Config;
+import org.upyog.wms.web.models.mdms.ModeExecutionMdmsData.DocumentRule;
+import org.upyog.wms.constants.MoeConstants;
 
 /**
  * Loads all WorksManagement masters in ONE MDMS call and keeps the parsed result per state tenant for a
@@ -40,7 +44,13 @@ public class MdmsService {
             MASTER_PURPOSE, MASTER_TYPE_OF_WORK, MASTER_WORK_CATEGORY,
             MASTER_RECOMMENDED_BY, MASTER_GOVERNMENT_GRANT, MASTER_OWN_SOURCE_REVENUE,
             MASTER_COMPONENT_CATEGORY, MASTER_DOCUMENT_TYPE, MASTER_APPROVING_DEPARTMENT,
-            MASTER_ACTION_PLAN_CONFIG, MASTER_SCHEME, MASTER_DISTRICT);
+            MASTER_ACTION_PLAN_CONFIG, MASTER_SCHEME, MASTER_DISTRICT,
+            MoeConstants.MDMS_MASTER_MODE, MoeConstants.MDMS_MASTER_PROC_TYPE,
+            MoeConstants.MDMS_MASTER_GEM_CATEGORY, MoeConstants.MDMS_MASTER_UNIT,
+            MoeConstants.MDMS_MASTER_GST, MoeConstants.MDMS_MASTER_BID_TYPE,
+            MoeConstants.MDMS_MASTER_PS_INSTRUMENT, MoeConstants.MDMS_MASTER_DOC_TYPE,
+            MoeConstants.MDMS_MASTER_EXECUTION_OFFICER, MoeConstants.MDMS_MASTER_BIDDER_STATUS,
+            MoeConstants.MDMS_MASTER_CONFIG);
 
     private record CacheEntry(MdmsData data, long expiresAt) {
         boolean isValid(long now) {
@@ -85,6 +95,7 @@ public class MdmsService {
                         .tenantId(stateTenant)
                         .moduleDetails(List.of(
                                 moduleDetail(MDMS_MODULE, MASTERS),
+                                moduleDetail(FINANCE_MODULE, List.of(MASTER_SCHEME)),
                                 moduleDetail(EGF_MASTER_MODULE, List.of(MASTER_FINANCIAL_YEAR)),
                                 moduleDetail(TENANT_MODULE, List.of(MASTER_TENANTS))))
                         .build())
@@ -119,7 +130,11 @@ public class MdmsService {
                 .forEach(year -> financialYears.add(year.path("code").asText()));
 
         Map<String, Set<String>> schemes = new LinkedHashMap<>();
-        active(works.path(MASTER_SCHEME))
+        JsonNode financeSchemes = mdmsRes.path(FINANCE_MODULE).path(MASTER_SCHEME);
+        JsonNode schemeMaster = financeSchemes.isArray() && !financeSchemes.isEmpty()
+                ? financeSchemes
+                : works.path(MASTER_SCHEME);
+        active(schemeMaster)
                 .forEach(scheme -> schemes.put(scheme.path("code").asText(),
                         codes(scheme.path("subSchemes"))));
 
@@ -164,7 +179,85 @@ public class MdmsService {
                 codes(works.path(MASTER_APPROVING_DEPARTMENT)),
                 Set.copyOf(states),
                 Map.copyOf(districts),
-                parseConfig(works.path(MASTER_ACTION_PLAN_CONFIG)));
+                parseConfig(works.path(MASTER_ACTION_PLAN_CONFIG)),
+                parseModeExecution(works));
+    }
+
+    ModeExecutionMdmsData parseModeExecution(JsonNode works) {
+        Map<String, Map<String, Set<String>>> categories = new LinkedHashMap<>();
+        active(works.path(MoeConstants.MDMS_MASTER_GEM_CATEGORY)).forEach(category -> {
+            Map<String, Set<String>> products = new LinkedHashMap<>();
+            active(category.path("categories")).forEach(product ->
+                    products.put(product.path("code").asText(), codes(product.path("subCategories"))));
+            categories.put(category.path("code").asText(), Map.copyOf(products));
+        });
+
+        Map<String, DocumentRule> documentRules = new LinkedHashMap<>();
+        active(works.path(MoeConstants.MDMS_MASTER_DOC_TYPE)).forEach(document -> {
+            String code = document.path("code").asText();
+            documentRules.put(code, new DocumentRule(code,
+                    texts(document.path("procurementTypes")), document.path("required").asBoolean(false)));
+        });
+
+        Config defaults = defaultModeExecutionConfig(
+                decimalCodes(works.path(MoeConstants.MDMS_MASTER_GST)));
+        JsonNode configs = works.path(MoeConstants.MDMS_MASTER_CONFIG);
+        JsonNode c = active(configs).stream().findFirst().orElse(null);
+        Config parsed = c == null ? defaults : new Config(
+                c.path("directPurchaseLimit").asLong(defaults.directPurchaseLimit()),
+                c.path("l1PurchaseLimit").asLong(defaults.l1PurchaseLimit()),
+                c.path("bidAllowedAtAnyValue").asBoolean(defaults.bidAllowedAtAnyValue()),
+                c.path("minimumL1SellerCount").asInt(defaults.minimumL1SellerCount()),
+                c.path("minimumBidderCount").asInt(defaults.minimumBidderCount()),
+                c.path("minimumQualifiedBidderCount").asInt(defaults.minimumQualifiedBidderCount()),
+                c.path("minimumBidPeriodDays").asInt(defaults.minimumBidPeriodDays()),
+                c.path("minimumBidValidityDays").asInt(defaults.minimumBidValidityDays()),
+                c.path("maximumBidValidityDays").asInt(defaults.maximumBidValidityDays()),
+                decimalSet(c.path("allowedGstPercentages"), defaults.allowedGstPercentages()),
+                c.path("maximumDocuments").asInt(defaults.maximumDocuments()),
+                c.path("maximumDocumentSizeMb").asInt(defaults.maximumDocumentSizeMb()),
+                c.path("performanceSecurityRequired").asBoolean(defaults.performanceSecurityRequired()),
+                c.path("allowManualSellerBidderEntry").asBoolean(defaults.allowManualSellerBidderEntry()));
+
+        return new ModeExecutionMdmsData(
+                codes(works.path(MoeConstants.MDMS_MASTER_MODE)),
+                codes(works.path(MoeConstants.MDMS_MASTER_PROC_TYPE)),
+                Map.copyOf(categories), codes(works.path(MoeConstants.MDMS_MASTER_UNIT)),
+                codes(works.path(MoeConstants.MDMS_MASTER_BID_TYPE)),
+                codes(works.path(MoeConstants.MDMS_MASTER_PS_INSTRUMENT)),
+                codes(works.path(MoeConstants.MDMS_MASTER_EXECUTION_OFFICER)),
+                codes(works.path(MoeConstants.MDMS_MASTER_BIDDER_STATUS)),
+                Map.copyOf(documentRules), parsed);
+    }
+
+    private static Config defaultModeExecutionConfig(Set<java.math.BigDecimal> gstPercentages) {
+        return new Config(MoeConstants.DEFAULT_DP_LIMIT, MoeConstants.DEFAULT_L1_LIMIT, true,
+                MoeConstants.DEFAULT_MIN_SELLERS, 3, 1, MoeConstants.DEFAULT_MIN_BID_DAYS,
+                30, 180, gstPercentages, MoeConstants.DEFAULT_MAX_DOCS_PER_TYPE,
+                MoeConstants.DEFAULT_MAX_DOC_MB, false, true);
+    }
+
+    private static Set<java.math.BigDecimal> decimalCodes(JsonNode array) {
+        Set<java.math.BigDecimal> values = new HashSet<>();
+        active(array).forEach(n -> {
+            String code = n.path("code").asText();
+            try {
+                values.add(new java.math.BigDecimal(code));
+            } catch (NumberFormatException ignored) {
+                // Invalid codes are ignored here and will make request validation fail closed.
+            }
+        });
+        return Set.copyOf(values);
+    }
+
+    private static Set<java.math.BigDecimal> decimalSet(JsonNode array,
+                                                         Set<java.math.BigDecimal> defaults) {
+        if (array == null || !array.isArray()) {
+            return defaults;
+        }
+        Set<java.math.BigDecimal> values = new HashSet<>();
+        array.forEach(n -> values.add(n.decimalValue()));
+        return Set.copyOf(values);
     }
 
     private ActionPlanConfig parseConfig(JsonNode node) {

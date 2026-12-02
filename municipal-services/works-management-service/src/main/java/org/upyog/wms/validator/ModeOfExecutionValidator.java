@@ -5,9 +5,12 @@ import static org.upyog.wms.util.WmsUtil.isTrue;
 import static org.upyog.wms.util.WmsUtil.nn;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +32,8 @@ import org.upyog.wms.web.models.ModeOfExecutionRequest;
 import org.upyog.wms.web.models.ModeOfExecutionSearchCriteria;
 import org.upyog.wms.web.models.MoeDocument;
 import org.upyog.wms.web.models.Seller;
+import org.upyog.wms.web.models.mdms.ModeExecutionMdmsData;
+import org.upyog.wms.web.models.mdms.ModeExecutionMdmsData.Config;
 
 /**
  * Validates every _create and _update of a Mode of Execution.
@@ -51,33 +56,24 @@ public class ModeOfExecutionValidator {
     private final ActionPlanRepository actionPlanRepository;
     private final ModeOfExecutionRepository moeRepository;
 
-    /** Thresholds carried through validation. All are MDMS-configurable; fallbacks in MoeConstants. */
-    public record Thresholds(long dpLimit, long l1Limit, int minSellers, int minBidDays, boolean bidAny,
-                              boolean performanceSecurityMandatory) {
-        public static Thresholds defaults() {
-            return new Thresholds(MoeConstants.DEFAULT_DP_LIMIT, MoeConstants.DEFAULT_L1_LIMIT,
-                    MoeConstants.DEFAULT_MIN_SELLERS, MoeConstants.DEFAULT_MIN_BID_DAYS, true, false);
-        }
-    }
-
     /** Resolves the Action Plan Component that this MoE is attached to (used by the service too). */
     public record EligibleComponent(ActionPlan plan, String componentId, BigDecimal approvedAmount,
                                      Long planStart, Long planEnd) {
     }
 
     /** Entry point for _create. Expects {@code existing == null}. */
-    public EligibleComponent validateCreate(ModeOfExecutionRequest request, Thresholds thresholds) {
-        return validate(request, null, thresholds);
+    public EligibleComponent validateCreate(ModeOfExecutionRequest request, ModeExecutionMdmsData masters) {
+        return validate(request, null, masters);
     }
 
     /** Entry point for _update. Expects {@code existing != null} (loaded by the service). */
     public EligibleComponent validateUpdate(ModeOfExecutionRequest request, ModeOfExecution existing,
-                                            Thresholds thresholds) {
+                                            ModeExecutionMdmsData masters) {
         if (existing == null) {
             throw new CustomException(ErrorCodes.MOE_NOT_FOUND,
                     "No Mode of Execution record found for the given id.");
         }
-        return validate(request, existing, thresholds);
+        return validate(request, existing, masters);
     }
 
     public void validateSearch(ModeOfExecutionSearchCriteria criteria) {
@@ -100,7 +96,8 @@ public class ModeOfExecutionValidator {
     // ------------------------------------------------------------------
     //  Core
     // ------------------------------------------------------------------
-    private EligibleComponent validate(ModeOfExecutionRequest request, ModeOfExecution existing, Thresholds t) {
+    private EligibleComponent validate(ModeOfExecutionRequest request, ModeOfExecution existing,
+                                       ModeExecutionMdmsData masters) {
         ValidationErrors errors = new ValidationErrors();
         ModeOfExecution moe = request.getModeOfExecution();
         if (moe == null) {
@@ -108,14 +105,11 @@ public class ModeOfExecutionValidator {
             errors.throwIfAny();
         }
         validateImmutableOnUpdate(moe, existing, errors);
-        validateCore(moe, errors);
+        validateMdmsConfiguration(masters);
+        validateCore(moe, masters, errors);
         EligibleComponent eligible = validateEligibility(request.getRequestInfo(), moe, existing, errors);
-        if (ModeOfExecutionMode.GEM.name().equals(moe.getModeOfExecution())) {
-            validateGem(moe, eligible, t, existing, errors);
-        }
-        if (!isTrue(moe.getDeclarationAccepted())) {
-            errors.add(ErrorCodes.MOE_DECLARATION_REQUIRED, "declarationAccepted",
-                    "Declaration must be accepted before saving.");
+        if (ModeOfExecutionMode.GEM.name().equalsIgnoreCase(moe.getModeOfExecution())) {
+            validateGem(moe, eligible, masters, existing, errors);
         }
         errors.throwIfAny();
         return eligible;
@@ -138,7 +132,7 @@ public class ModeOfExecutionValidator {
         }
     }
 
-    private void validateCore(ModeOfExecution moe, ValidationErrors errors) {
+    private void validateCore(ModeOfExecution moe, ModeExecutionMdmsData masters, ValidationErrors errors) {
         require(errors, "tenantId",        moe.getTenantId());
         require(errors, "actionPlanId",    moe.getActionPlanId());
         require(errors, "actionPlanNumber", moe.getActionPlanNumber());
@@ -150,14 +144,8 @@ public class ModeOfExecutionValidator {
         require(errors, "executionOfficer", moe.getExecutionOfficer());
         require(errors, "remarks",         moe.getRemarks());
 
-        if (!isBlank(moe.getModeOfExecution())) {
-            try {
-                ModeOfExecutionMode.valueOf(moe.getModeOfExecution());
-            } catch (IllegalArgumentException e) {
-                errors.add(ErrorCodes.MOE_INVALID_MASTER, "modeOfExecution",
-                        "modeOfExecution must be one of KPPP / GEM / QUOTATION / DIRECT_ENTRUSTMENT / MANUAL_TENDER.");
-            }
-        }
+        master(errors, "modeOfExecution", moe.getModeOfExecution(), masters.modes());
+        master(errors, "executionOfficer", moe.getExecutionOfficer(), masters.executionOfficers());
     }
 
     /**
@@ -245,9 +233,11 @@ public class ModeOfExecutionValidator {
     // ------------------------------------------------------------------
     //  GeM
     // ------------------------------------------------------------------
-    private void validateGem(ModeOfExecution moe, EligibleComponent eligible, Thresholds t,
+    private void validateGem(ModeOfExecution moe, EligibleComponent eligible, ModeExecutionMdmsData masters,
                              ModeOfExecution existing, ValidationErrors errors) {
+        Config config = masters.config();
         require(errors, "procurementType", moe.getProcurementType());
+        master(errors, "procurementType", moe.getProcurementType(), masters.procurementTypes());
         if (moe.getEstimatedValue() == null || moe.getEstimatedValue().signum() <= 0) {
             errors.add(ErrorCodes.MOE_REQUIRED, "estimatedValue",
                     "Estimated Procurement Value is mandatory.");
@@ -263,19 +253,19 @@ public class ModeOfExecutionValidator {
         if (pt == null) {
             return;
         }
-        validatePtRange(pt, moe.getEstimatedValue(), t, errors);
+        validatePtRange(pt, moe.getEstimatedValue(), config, errors);
         switch (pt) {
-            case DP -> validateDp(moe, eligible, t, existing, errors);
-            case L1 -> validateL1(moe, eligible, t, existing, errors);
-            case BID -> validateBid(moe, eligible, t, existing, errors);
+            case DP -> validateDp(moe, eligible, masters, existing, errors);
+            case L1 -> validateL1(moe, eligible, masters, existing, errors);
+            case BID -> validateBid(moe, eligible, masters, existing, errors);
         }
         validateSelectedSellerContact(moe, errors);
-        validateDocuments(moe, pt, errors);
+        validateDocuments(moe, pt, masters, errors);
     }
 
     private ProcurementType parsePt(String raw, ValidationErrors errors) {
         try {
-            return ProcurementType.valueOf(raw);
+            return ProcurementType.valueOf(raw.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
             errors.add(ErrorCodes.MOE_INVALID_MASTER, "procurementType",
                     "procurementType must be one of DP / L1 / BID.");
@@ -283,9 +273,9 @@ public class ModeOfExecutionValidator {
         }
     }
 
-    private void validatePtRange(ProcurementType pt, BigDecimal value, Thresholds t, ValidationErrors errors) {
-        BigDecimal dp = BigDecimal.valueOf(t.dpLimit());
-        BigDecimal l1 = BigDecimal.valueOf(t.l1Limit());
+    private void validatePtRange(ProcurementType pt, BigDecimal value, Config config, ValidationErrors errors) {
+        BigDecimal dp = BigDecimal.valueOf(config.directPurchaseLimit());
+        BigDecimal l1 = BigDecimal.valueOf(config.l1PurchaseLimit());
         switch (pt) {
             case DP -> {
                 if (value.compareTo(dp) > 0) {
@@ -301,7 +291,7 @@ public class ModeOfExecutionValidator {
                 }
             }
             case BID -> {
-                if (value.compareTo(l1) <= 0 && !t.bidAny()) {
+                if (value.compareTo(l1) <= 0 && !config.bidAllowedAtAnyValue()) {
                     errors.add(ErrorCodes.MOE_PROCUREMENT_TYPE_OUT_OF_RANGE, "procurementType",
                             "Bid is allowed only above " + l1.toPlainString() + ".");
                 }
@@ -310,11 +300,12 @@ public class ModeOfExecutionValidator {
     }
 
     // ---- DP ----
-    private void validateDp(ModeOfExecution moe, EligibleComponent eligible, Thresholds t,
+    private void validateDp(ModeOfExecution moe, EligibleComponent eligible, ModeExecutionMdmsData masters,
                             ModeOfExecution existing, ValidationErrors errors) {
-        validateItemBlock(moe, errors);
-        BigDecimal total = moe.getTotalValue();
-        if (total != null && total.compareTo(BigDecimal.valueOf(t.dpLimit())) > 0) {
+        Config config = masters.config();
+        validateItemBlock(moe, masters, errors);
+        BigDecimal total = calculatedTotal(moe);
+        if (total != null && total.compareTo(BigDecimal.valueOf(config.directPurchaseLimit())) > 0) {
             errors.add(ErrorCodes.MOE_PROCUREMENT_TYPE_OUT_OF_RANGE, "totalValue",
                     "Total value exceeds the Direct Purchase limit.");
         }
@@ -332,7 +323,7 @@ public class ModeOfExecutionValidator {
         if (moe.getAmountPaid() == null || moe.getAmountPaid().signum() <= 0) {
             errors.add(ErrorCodes.MOE_REQUIRED, "amountPaid", "Amount paid is mandatory for DP.");
         } else {
-            BigDecimal ceiling = BigDecimal.valueOf(t.dpLimit());
+            BigDecimal ceiling = BigDecimal.valueOf(config.directPurchaseLimit());
             if (eligible != null && eligible.approvedAmount() != null
                     && eligible.approvedAmount().compareTo(ceiling) < 0) {
                 ceiling = eligible.approvedAmount();
@@ -347,13 +338,14 @@ public class ModeOfExecutionValidator {
     }
 
     // ---- L1 ----
-    private void validateL1(ModeOfExecution moe, EligibleComponent eligible, Thresholds t,
+    private void validateL1(ModeOfExecution moe, EligibleComponent eligible, ModeExecutionMdmsData masters,
                             ModeOfExecution existing, ValidationErrors errors) {
-        validateItemBlock(moe, errors);
-        BigDecimal total = moe.getTotalValue();
+        Config config = masters.config();
+        validateItemBlock(moe, masters, errors);
+        BigDecimal total = calculatedTotal(moe);
         if (total != null) {
-            BigDecimal dp = BigDecimal.valueOf(t.dpLimit());
-            BigDecimal l1 = BigDecimal.valueOf(t.l1Limit());
+            BigDecimal dp = BigDecimal.valueOf(config.directPurchaseLimit());
+            BigDecimal l1 = BigDecimal.valueOf(config.l1PurchaseLimit());
             if (total.compareTo(dp) <= 0 || total.compareTo(l1) > 0) {
                 errors.add(ErrorCodes.MOE_PROCUREMENT_TYPE_OUT_OF_RANGE, "totalValue",
                         "Total order value must be above " + dp.toPlainString()
@@ -372,9 +364,9 @@ public class ModeOfExecutionValidator {
                 .filter(s -> !isBlank(s.getSellerName()) && s.getUnitPrice() != null
                         && s.getUnitPrice().signum() > 0)
                 .toList();
-        if (compared.size() < t.minSellers() && isBlank(moe.getL1Justification())) {
+        if (compared.size() < config.minimumL1SellerCount() && isBlank(moe.getL1Justification())) {
             errors.add(ErrorCodes.MOE_FEW_SELLERS_JUSTIFICATION, "sellers",
-                    "Fewer than " + t.minSellers() + " comparable sellers; a justification is mandatory.");
+                    "Fewer than " + config.minimumL1SellerCount() + " comparable sellers; a justification is mandatory.");
         }
         long distinctNames = compared.stream().map(Seller::getSellerName).map(String::trim).distinct().count();
         if (distinctNames < compared.size()) {
@@ -395,10 +387,7 @@ public class ModeOfExecutionValidator {
                         "Equal lowest prices found; tie-break remark is mandatory.");
             }
             Seller selected = selectedSeller(moe);
-            Seller l1Row = compared.stream()
-                    .filter(s -> isTrue(s.getIsSelected()))
-                    .findFirst()
-                    .orElseGet(() -> tied.isEmpty() ? null : tied.get(0));
+            Seller l1Row = tied.isEmpty() ? null : tied.get(0);
             if (selected != null && l1Row != null
                     && !Objects.equals(trimmed(selected.getSellerName()), trimmed(l1Row.getSellerName()))) {
                 errors.add(ErrorCodes.MOE_SELECTED_SELLER_MUST_BE_L1, "sellers.selected",
@@ -409,9 +398,11 @@ public class ModeOfExecutionValidator {
     }
 
     // ---- BID ----
-    private void validateBid(ModeOfExecution moe, EligibleComponent eligible, Thresholds t,
+    private void validateBid(ModeOfExecution moe, EligibleComponent eligible, ModeExecutionMdmsData masters,
                              ModeOfExecution existing, ValidationErrors errors) {
+        Config config = masters.config();
         require(errors, "bidType", moe.getBidType());
+        master(errors, "bidType", moe.getBidType(), masters.bidTypes());
         require(errors, "gemBidNumber", moe.getGemBidNumber());
         require(errors, "scopeOfWork", moe.getScopeOfWork());
         if (moe.getBidPublishDate() == null) {
@@ -419,20 +410,23 @@ public class ModeOfExecutionValidator {
         } else if (moe.getBidPublishDate() > System.currentTimeMillis()) {
             errors.add(ErrorCodes.MOE_INVALID_DATE, "bidPublishDate", "Publish date cannot be in the future.");
         }
-        long minBidMillis = (long) t.minBidDays() * 24 * 60 * 60 * 1000;
+        long minBidMillis = (long) config.minimumBidPeriodDays() * 24 * 60 * 60 * 1000;
         if (moe.getBidPublishDate() != null && moe.getBidEndDate() != null
                 && moe.getBidEndDate() < moe.getBidPublishDate() + minBidMillis) {
             errors.add(ErrorCodes.MOE_BID_DATES_INVALID, "bidEndDate",
-                    "Bid End Date must be at least " + t.minBidDays() + " days after Publish Date.");
+                    "Bid End Date must be at least " + config.minimumBidPeriodDays() + " days after Publish Date.");
         }
         if (moe.getBidEndDate() != null && moe.getBidOpeningDate() != null
                 && moe.getBidOpeningDate() < moe.getBidEndDate()) {
             errors.add(ErrorCodes.MOE_BID_DATES_INVALID, "bidOpeningDate",
                     "Opening date cannot be before Bid End Date.");
         }
-        if (moe.getBidValidityDays() == null || moe.getBidValidityDays() < 30 || moe.getBidValidityDays() > 180) {
+        if (moe.getBidValidityDays() == null
+                || moe.getBidValidityDays() < config.minimumBidValidityDays()
+                || moe.getBidValidityDays() > config.maximumBidValidityDays()) {
             errors.add(ErrorCodes.MOE_INVALID_FORMAT, "bidValidityDays",
-                    "Bid validity must be between 30 and 180 days.");
+                    "Bid validity must be between " + config.minimumBidValidityDays() + " and "
+                            + config.maximumBidValidityDays() + " days.");
         }
         if (isBlank(moe.getEmdApplicable())) {
             errors.add(ErrorCodes.MOE_REQUIRED, "emdApplicable", "EMD Applicable is mandatory.");
@@ -445,12 +439,15 @@ public class ModeOfExecutionValidator {
                 .filter(s -> SellerRole.BIDDER.name().equals(s.getSellerRole()))
                 .filter(s -> !isBlank(s.getSellerName()) && s.getQuotedPrice() != null)
                 .toList();
+        bidders.forEach(b -> master(errors, "sellers.bidders.technicalStatus", b.getTechnicalStatus(),
+                masters.bidderTechnicalStatuses()));
         List<Seller> qualified = bidders.stream()
                 .filter(s -> "Qualified".equalsIgnoreCase(s.getTechnicalStatus()))
                 .toList();
-        if (qualified.isEmpty()) {
+        if (qualified.size() < config.minimumQualifiedBidderCount()) {
             errors.add(ErrorCodes.MOE_REQUIRED, "sellers.bidders",
-                    "At least 1 technically qualified bidder is required.");
+                    "At least " + config.minimumQualifiedBidderCount()
+                            + " technically qualified bidder(s) are required.");
         }
         long disqualifiedWithoutReason = bidders.stream()
                 .filter(s -> "Disqualified".equalsIgnoreCase(s.getTechnicalStatus()))
@@ -460,9 +457,10 @@ public class ModeOfExecutionValidator {
             errors.add(ErrorCodes.MOE_REQUIRED, "sellers.bidders.reason",
                     "Provide a reason for every disqualified bidder.");
         }
-        if (bidders.size() < 3 && isBlank(moe.getFewBidsJustification())) {
+        if (bidders.size() < config.minimumBidderCount() && isBlank(moe.getFewBidsJustification())) {
             errors.add(ErrorCodes.MOE_FEW_BIDS_JUSTIFICATION, "fewBidsJustification",
-                    "Fewer than 3 bids received; a justification note is mandatory.");
+                    "Fewer than " + config.minimumBidderCount()
+                            + " bids received; a justification note is mandatory.");
         }
         // Awarded = qualified L1 (lowest quoted price)
         Seller awarded = qualified.stream()
@@ -478,21 +476,36 @@ public class ModeOfExecutionValidator {
             errors.add(ErrorCodes.MOE_VALUE_EXCEEDS_APPROVED, "awardedValue",
                     "Awarded value cannot exceed the Approved Component Amount.");
         }
-        if (t.performanceSecurityMandatory()
+        if (config.performanceSecurityRequired()
                 && (moe.getPerformanceSecurityAmount() == null
                         || moe.getPerformanceSecurityAmount().signum() <= 0)) {
             errors.add(ErrorCodes.MOE_PERFORMANCE_SECURITY_REQUIRED, "performanceSecurityAmount",
                     "Performance Security is required as per configuration.");
         }
+        if (!isBlank(moe.getPerformanceSecurityInstrument())) {
+            master(errors, "performanceSecurityInstrument", moe.getPerformanceSecurityInstrument(),
+                    masters.performanceSecurityInstruments());
+        }
         validateSelectedSellerPresent(moe, errors);
     }
 
     // ---- Shared helpers ----
-    private void validateItemBlock(ModeOfExecution moe, ValidationErrors errors) {
+    private void validateItemBlock(ModeOfExecution moe, ModeExecutionMdmsData masters,
+                                   ValidationErrors errors) {
         require(errors, "gemCategory", moe.getGemCategory());
+        master(errors, "gemCategory", moe.getGemCategory(), masters.gemCategories().keySet());
         if ("Goods".equalsIgnoreCase(moe.getGemCategory())) {
             require(errors, "productCategory", moe.getProductCategory());
             require(errors, "subCategory", moe.getSubCategory());
+            Map<String, Set<String>> products = mapValueIgnoreCase(
+                    masters.gemCategories(), moe.getGemCategory());
+            if (products == null) {
+                products = Map.of();
+            }
+            master(errors, "productCategory", moe.getProductCategory(), products.keySet());
+            Set<String> subCategories = mapValueIgnoreCase(products, moe.getProductCategory());
+            master(errors, "subCategory", moe.getSubCategory(),
+                    subCategories == null ? Set.of() : subCategories);
         }
         String desc = moe.getItemDescription();
         if (desc == null || desc.length() < 50 || desc.length() > 500) {
@@ -503,11 +516,17 @@ public class ModeOfExecutionValidator {
             errors.add(ErrorCodes.MOE_REQUIRED, "quantity", "Quantity must be greater than 0.");
         }
         require(errors, "unit", moe.getUnit());
+        master(errors, "unit", moe.getUnit(), masters.units());
         if (moe.getUnitPrice() == null || moe.getUnitPrice().signum() <= 0) {
             errors.add(ErrorCodes.MOE_REQUIRED, "unitPrice", "Unit price must be greater than 0.");
         }
         if (moe.getGstPercent() == null) {
             errors.add(ErrorCodes.MOE_REQUIRED, "gstPercent", "GST percentage is mandatory.");
+        } else if (!masters.config().allowedGstPercentages().isEmpty()
+                && masters.config().allowedGstPercentages().stream()
+                .noneMatch(v -> v.compareTo(moe.getGstPercent()) == 0)) {
+            errors.add(ErrorCodes.MOE_INVALID_MASTER, "gstPercent",
+                    "GST percentage is not active in MDMS.");
         }
     }
 
@@ -532,12 +551,16 @@ public class ModeOfExecutionValidator {
     }
 
     private void validateSelectedSellerPresent(ModeOfExecution moe, ValidationErrors errors) {
-        Seller selected = selectedSeller(moe);
-        if (selected == null) {
+        List<Seller> selectedRows = nn(moe.getSellers()).stream()
+                .filter(s -> SellerRole.SELECTED.name().equals(s.getSellerRole()))
+                .filter(s -> isTrue(s.getIsSelected()))
+                .toList();
+        if (selectedRows.size() != 1) {
             errors.add(ErrorCodes.MOE_REQUIRED, "sellers.selected",
                     "Exactly one SELECTED seller row is mandatory.");
             return;
         }
+        Seller selected = selectedRows.get(0);
         require(errors, "sellers.selected.sellerName", selected.getSellerName());
         if (isBlank(selected.getGemSellerId())) {
             errors.add(ErrorCodes.MOE_REQUIRED, "sellers.selected.gemSellerId",
@@ -568,11 +591,16 @@ public class ModeOfExecutionValidator {
         }
     }
 
-    private void validateDocuments(ModeOfExecution moe, ProcurementType pt, ValidationErrors errors) {
-        List<String> mandatory = mandatoryDocTypes(pt);
+    private void validateDocuments(ModeOfExecution moe, ProcurementType pt, ModeExecutionMdmsData masters,
+                                   ValidationErrors errors) {
+        List<String> mandatory = masters.documentRules().values().stream()
+                .filter(rule -> rule.required() && containsIgnoreCase(rule.procurementTypes(), pt.name()))
+                .map(ModeExecutionMdmsData.DocumentRule::code).toList();
         List<MoeDocument> docs = nn(moe.getDocuments()).stream()
                 .filter(d -> !isBlank(d.getDocumentType()) && !isBlank(d.getFileStoreId()))
                 .toList();
+        docs.forEach(d -> master(errors, "documents.documentType", d.getDocumentType(),
+                masters.documentRules().keySet()));
         for (String type : mandatory) {
             boolean present = docs.stream().anyMatch(d -> type.equalsIgnoreCase(d.getDocumentType()));
             if (!present) {
@@ -580,25 +608,19 @@ public class ModeOfExecutionValidator {
                         type + " document is mandatory for " + pt.name() + ".");
             }
         }
-        // Per-type file count limit (5 per type by default)
-        docs.stream().collect(java.util.stream.Collectors.groupingBy(MoeDocument::getDocumentType,
+        // maximumDocuments is a per-document-type limit. Mandatory types must be present,
+        // while additional active MDMS document types remain allowed.
+        docs.stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        d -> d.getDocumentType().toUpperCase(java.util.Locale.ROOT),
                         java.util.stream.Collectors.counting()))
                 .forEach((type, count) -> {
-                    if (count > MoeConstants.DEFAULT_MAX_DOCS_PER_TYPE) {
+                    if (count > masters.config().maximumDocuments()) {
                         errors.add(ErrorCodes.MOE_DOCUMENT_LIMIT, "documents." + type,
-                                "At most " + MoeConstants.DEFAULT_MAX_DOCS_PER_TYPE
-                                        + " documents are allowed per type.");
+                                "At most " + masters.config().maximumDocuments()
+                                        + " documents are allowed for document type " + type + ".");
                     }
                 });
-    }
-
-    private List<String> mandatoryDocTypes(ProcurementType pt) {
-        return switch (pt) {
-            case DP -> List.of("ORDER_COPY", "FINANCE_APPROVAL", "CONTRACT_ORDER");
-            case L1 -> List.of("ORDER_COPY", "FINANCE_APPROVAL", "CONTRACT_ORDER", "COMPARISON_SHEET");
-            case BID -> List.of("BID_DOCUMENT", "APPROVAL_NOTE", "TENDER_COMMITTEE",
-                    "TECHNICAL_EVALUATION_REPORT", "AWARD_COPY");
-        };
     }
 
     private Seller selectedSeller(ModeOfExecution moe) {
@@ -616,5 +638,59 @@ public class ModeOfExecutionValidator {
         if (isBlank(value)) {
             errors.add(ErrorCodes.MOE_REQUIRED, field, field + " is mandatory.");
         }
+    }
+
+    private void validateMdmsConfiguration(ModeExecutionMdmsData masters) {
+        if (masters == null || masters.config() == null
+                || masters.modes().isEmpty() || masters.procurementTypes().isEmpty()
+                || masters.gemCategories().isEmpty() || masters.units().isEmpty()
+                || masters.bidTypes().isEmpty() || masters.executionOfficers().isEmpty()
+                || masters.bidderTechnicalStatuses().isEmpty() || masters.documentRules().isEmpty()) {
+            throw new CustomException(ErrorCodes.CONFIG_MISSING,
+                    "Mode of Execution MDMS masters/configuration are missing or inactive.");
+        }
+        Config c = masters.config();
+        if (c.directPurchaseLimit() <= 0 || c.l1PurchaseLimit() <= c.directPurchaseLimit()
+                || c.minimumL1SellerCount() <= 0 || c.minimumBidderCount() <= 0
+                || c.minimumQualifiedBidderCount() <= 0
+                || c.minimumQualifiedBidderCount() > c.minimumBidderCount()
+                || c.minimumBidPeriodDays() <= 0 || c.minimumBidValidityDays() <= 0
+                || c.maximumBidValidityDays() < c.minimumBidValidityDays()
+                || c.maximumDocuments() <= 0 || c.maximumDocumentSizeMb() <= 0) {
+            throw new CustomException(ErrorCodes.CONFIG_MISSING,
+                    "ModeExecutionConfig contains invalid limits.");
+        }
+    }
+
+    private static void master(ValidationErrors errors, String field, String value, Set<String> activeCodes) {
+        if (!isBlank(value) && !containsIgnoreCase(activeCodes, value)) {
+            errors.add(ErrorCodes.MOE_INVALID_MASTER, field,
+                    field + " is not an active MDMS value.");
+        }
+    }
+
+    private static boolean containsIgnoreCase(Set<String> values, String expected) {
+        return expected != null && values != null
+                && values.stream().anyMatch(value -> value.equalsIgnoreCase(expected));
+    }
+
+    private static <T> T mapValueIgnoreCase(Map<String, T> values, String key) {
+        if (values == null || key == null) {
+            return null;
+        }
+        return values.entrySet().stream()
+                .filter(entry -> entry.getKey().equalsIgnoreCase(key))
+                .map(Map.Entry::getValue).findFirst().orElse(null);
+    }
+
+    private static BigDecimal calculatedTotal(ModeOfExecution moe) {
+        if (moe.getQuantity() == null || moe.getUnitPrice() == null) {
+            return null;
+        }
+        BigDecimal gst = moe.getGstPercent() == null ? BigDecimal.ZERO : moe.getGstPercent();
+        BigDecimal factor = BigDecimal.ONE.add(
+                gst.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP));
+        return moe.getQuantity().multiply(moe.getUnitPrice()).multiply(factor)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 }

@@ -8,18 +8,17 @@ public final class MoeConstants {
 
     // MDMS module / master names
     public static final String MDMS_MODULE               = "WorksManagement";
-    public static final String MDMS_MASTER_CONFIG        = "ModeOfExecutionConfig";
-    public static final String MDMS_MASTER_MODE          = "ModeOfExecutionMaster";
-    public static final String MDMS_MASTER_PROC_TYPE     = "ProcurementTypeMaster";
-    public static final String MDMS_MASTER_GEM_CATEGORY  = "GemCategoryMaster";
-    public static final String MDMS_MASTER_PRODUCT       = "GemProductCategoryMaster";
-    public static final String MDMS_MASTER_SUBCATEGORY   = "GemSubCategoryMaster";
-    public static final String MDMS_MASTER_UNIT          = "UnitMaster";
-    public static final String MDMS_MASTER_GST           = "GstPercentMaster";
-    public static final String MDMS_MASTER_BID_TYPE      = "BidTypeMaster";
-    public static final String MDMS_MASTER_EMD           = "EmdApplicableMaster";
-    public static final String MDMS_MASTER_PS_INSTRUMENT = "PerformanceSecurityInstrumentMaster";
-    public static final String MDMS_MASTER_DOC_TYPE      = "DocumentTypeMaster";
+    public static final String MDMS_MASTER_CONFIG        = "ModeExecutionConfig";
+    public static final String MDMS_MASTER_MODE          = "ModeOfExecution";
+    public static final String MDMS_MASTER_PROC_TYPE     = "ProcurementType";
+    public static final String MDMS_MASTER_GEM_CATEGORY  = "GeMCategory";
+    public static final String MDMS_MASTER_UNIT          = "UnitOfMeasurement";
+    public static final String MDMS_MASTER_GST           = "GstPercentage";
+    public static final String MDMS_MASTER_BID_TYPE      = "BidType";
+    public static final String MDMS_MASTER_PS_INSTRUMENT = "PerformanceSecurityInstrument";
+    public static final String MDMS_MASTER_DOC_TYPE      = "ModeExecutionDocumentType";
+    public static final String MDMS_MASTER_EXECUTION_OFFICER = "ExecutionOfficer";
+    public static final String MDMS_MASTER_BIDDER_STATUS = "BidderTechnicalStatus";
 
     // Threshold fallbacks (defaults from GFR 2017 / PDF §3; MDMS overrides)
     public static final long DEFAULT_DP_LIMIT              = 25_000L;
