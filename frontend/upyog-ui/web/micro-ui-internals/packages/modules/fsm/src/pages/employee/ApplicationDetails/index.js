@@ -58,14 +58,14 @@ const ApplicationDetails = (props) => {
 
   const { data: paymentsHistory } = Digit.Hooks.fsm.usePaymentHistory(tenantId, applicationNumber);
 
-  const { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.fsm.useApplicationDetail(
+  const { isLoading, isError, data: applicationDetails, error, refetch: refetchApplicationDetails } = Digit.Hooks.fsm.useApplicationDetail(
     t,
     tenantId,
     applicationNumber,
     {},
     "EMPLOYEE"
   );
-  const { isLoading: isDataLoading, isSuccess, data: applicationData } = Digit.Hooks.fsm.useSearch(
+  const { isLoading: isDataLoading, isSuccess, data: applicationData, refetch: refetchApplicationData } = Digit.Hooks.fsm.useSearch(
     tenantId,
     { applicationNos: applicationNumber },
     { staleTime: Infinity }
@@ -158,18 +158,32 @@ const ApplicationDetails = (props) => {
     }
     setViewTimeline(true);
   };
+  const refreshApplicationAndTimeline = () => {
+    workflowDetails.revalidate();
+    workflowDetails.refetch?.();
+    refetchApplicationDetails?.();
+    refetchApplicationData?.();
+    queryClient.invalidateQueries({ queryKey: ["workFlowDetails"] });
+    queryClient.invalidateQueries({ queryKey: ["FSM_APPLICATION_DETAIL"] });
+    queryClient.invalidateQueries({ queryKey: ["FSM_SEARCH"] });
+    queryClient.invalidateQueries({ queryKey: ["FSM_CITIZEN_SEARCH"] });
+  };
+
   const submitAction = (data) => {
+    const actionTaken = selectedAction;
     mutate(data, {
       onError: (error, variables) => {
         setShowToast({ key: "error", action: error });
         setTimeout(closeToast, 5000);
       },
       onSuccess: (data, variables) => {
-        setShowToast({ key: "success", action: selectedAction });
+        setShowToast({ key: "success", action: actionTaken });
         setTimeout(closeToast, 5000);
-        queryClient.invalidateQueries("FSM_CITIZEN_SEARCH");
-        const inbox = queryClient.getQueryData("FUNCTION_RESET_INBOX");
-        inbox?.revalidate();
+        refreshApplicationAndTimeline();
+        // Follow-up refetch after async backend workflow/trip persistence completes
+        setTimeout(refreshApplicationAndTimeline, 1200);
+        const inbox = queryClient.getQueryData(["FUNCTION_RESET_INBOX"]);
+        inbox?.revalidate?.();
       },
     });
     closeModal();
