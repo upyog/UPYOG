@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Card, Banner, CardText, SubmitBar, Loader, LinkButton, Toast, ActionBar, Menu } from "@nudmcdgnpm/digit-ui-react-components";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -151,7 +151,7 @@ const Response = (props) => {
     setShowToast(null);
   };
 
-  const [apiCallInitiated, setApiCallInitiated] = useState(false);
+  const apiCallInitiatedRef = useRef(false);
   
   useEffect(() => {
     const onSuccess = () => {
@@ -161,8 +161,8 @@ const Response = (props) => {
     };
     
     // Only run mutation for update actions, not for new applications
-    if (!isNewApplication && !mutationHappened && !errorInfo && mutation && !apiCallInitiated) {
-      setApiCallInitiated(true);
+    if (!isNewApplication && !mutationHappened && !errorInfo && mutation && !apiCallInitiatedRef.current) {
+      apiCallInitiatedRef.current = true;
       const stateData = state || props?.location?.state;
       if (stateData?.key === "update") {
         mutation.mutate(
@@ -175,7 +175,7 @@ const Response = (props) => {
           },
           {
             onError: (error, variables) => {
-              setApiCallInitiated(false);
+              apiCallInitiatedRef.current = false;
               onError(error, variables);
             },
             onSuccess,
@@ -184,7 +184,7 @@ const Response = (props) => {
       } else {
         mutation.mutate(stateData, {
           onError: (error, variables) => {
-            setApiCallInitiated(false);
+            apiCallInitiatedRef.current = false;
             onError(error, variables);
           },
           onSuccess,

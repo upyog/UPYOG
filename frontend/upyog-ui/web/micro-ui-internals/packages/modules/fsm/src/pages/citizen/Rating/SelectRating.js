@@ -46,10 +46,12 @@ const SelectRating = ({ parentRoute }) => {
     };
 
     navigate(`${parentRoute}/response`, {
-      applicationData: application,
-      key: "update",
-      action: "RATE",
-      actionData: { rating, comments },
+      state: {
+        applicationData: application,
+        key: "update",
+        action: "RATE",
+        actionData: { rating, comments },
+      },
     });
   }
 

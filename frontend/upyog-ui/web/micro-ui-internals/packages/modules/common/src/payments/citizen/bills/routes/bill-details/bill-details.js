@@ -103,6 +103,16 @@ const BillDetails = ({ paymentRules, businessService }) => {
 
   const getTotal = () => bill?.totalAmount || 0;
   const getAdvanceAmount = () => application?.pdfData?.advanceAmount;
+  const getFSMPaymentAmount = () => {
+    const isAdvanceStage =
+      application?.pdfData?.applicationStatus === "PENDING_APPL_FEE_PAYMENT_CITIZEN" ||
+      application?.pdfData?.applicationStatus === "PENDING_APPL_FEE_PAYMENT";
+    const advAmount = Number(application?.pdfData?.advanceAmount || 0);
+    if (isAdvanceStage && advAmount > 0) {
+      return advAmount;
+    }
+    return getTotal();
+  };
 
   const [paymentType, setPaymentType] = useState(t("CS_PAYMENT_FULL_AMOUNT"));
   const [amount, setAmount] = useState(getTotal());
@@ -146,10 +156,10 @@ const BillDetails = ({ paymentRules, businessService }) => {
 
   const onSubmit = () => {
     let paymentAmount =
-      paymentType === t("CS_PAYMENT_FULL_AMOUNT")
-        ? businessService === "FSM.TRIP_CHARGES" ? application?.pdfData?.advanceAmount : getTotal()
-        : amount || businessService === "FSM.TRIP_CHARGES"
-        ? application?.pdfData?.advanceAmount
+      businessService === "FSM.TRIP_CHARGES"
+        ? getFSMPaymentAmount()
+        : paymentType === t("CS_PAYMENT_FULL_AMOUNT")
+        ? getTotal()
         : amount;
     if (window.location.href.includes("mcollect")) {
       navigate(`/upyog-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=mcollect`, {
@@ -321,14 +331,10 @@ const BillDetails = ({ paymentRules, businessService }) => {
           <div className="cmn-bill-amount-input-box">
             <div className="cmn-bill-amount-input-inner">
               <span className="cmn-currency-symbol">₹</span>
-              {paymentType !== t("CS_PAYMENT_FULL_AMOUNT") ? (
-                businessService === "FSM.TRIP_CHARGES" ? (
-                  <TextInput onChange={() => {}} value={getAdvanceAmount()} disable={true} />
-                ) : (
-                  <TextInput onChange={(e) => onChangeAmount(e.target.value)} value={amount} disable={getTotal() === 0} />
-                )
-              ) : businessService === "FSM.TRIP_CHARGES" ? (
-                <TextInput value={application?.pdfData?.advanceAmount} onChange={() => {}} disable={true} />
+              {businessService === "FSM.TRIP_CHARGES" ? (
+                <TextInput onChange={() => {}} value={getFSMPaymentAmount()} disable={true} />
+              ) : paymentType !== t("CS_PAYMENT_FULL_AMOUNT") ? (
+                <TextInput onChange={(e) => onChangeAmount(e.target.value)} value={amount} disable={getTotal() === 0} />
               ) : (
                 <TextInput value={getTotal()} onChange={() => {}} disable={true} />
               )}

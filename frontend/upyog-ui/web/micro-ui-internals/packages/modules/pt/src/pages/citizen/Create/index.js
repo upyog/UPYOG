@@ -20,7 +20,7 @@ const CreateProperty = ({ parentRoute }) => {
   const [ackError, setAckError, clearAckError] = Digit.Hooks.useSessionStorage("PT_CREATE_PROPERTY_RESPONSE_ERROR", null);
   const tenantId = params?.address?.city?.code || Digit.ULBService.getCurrentTenantId();
   const mutation = Digit.Hooks.pt.usePropertyAPI(tenantId, true);
-  let { data: commonFields, isLoading } = Digit.Hooks.pt.useMDMS(stateId, "PropertyTax", "CommonFieldsConfig");  const [searchData, setSearchData] = useState({});
+  let { data: commonFields, isLoading } = Digit.Hooks.pt.useMDMS(stateId, "PropertyTax", "CommonFieldsConfig"); const [searchData, setSearchData] = useState({});
   const { data: propertyData, isLoading: propertyDataLoading, error, isSuccess, billData } = Digit.Hooks.pt.usePropertySearchWithDue({
     tenantId: searchData?.city,
     filters: searchData?.filters,
@@ -33,7 +33,7 @@ const CreateProperty = ({ parentRoute }) => {
       lastchar = currentPath.charAt(currentPath.length - 1),
       isMultiple = false,
       nextPage;
-      
+
     if (Number(parseInt(currentPath)) || currentPath == "0" || currentPath == "-1") {
       if (currentPath == "-1" || currentPath == "-2") {
         // e.g. pathname ends in /route@/-1 → get route@
@@ -131,13 +131,12 @@ const CreateProperty = ({ parentRoute }) => {
     redirectWithHistory(nextPage);
   };
 
-  if(params && Object.keys(params).length>0 && window.location.href.includes("/info") && sessionStorage.getItem("docReqScreenByBack") !== "true")
-    {
-      clearParams();
-      clearAckData();
-      clearAckError();
-      queryClient.invalidateQueries({ queryKey: ["PT_CREATE_PROPERTY"] });
-    }
+  if (params && Object.keys(params).length > 0 && window.location.href.includes("/info") && sessionStorage.getItem("docReqScreenByBack") !== "true") {
+    clearParams();
+    clearAckData();
+    clearAckError();
+    queryClient.invalidateQueries({ queryKey: ["PT_CREATE_PROPERTY"] });
+  }
 
   const onSubmitProperty = () => {
     if (mutation.isPending) return;
@@ -192,13 +191,12 @@ const CreateProperty = ({ parentRoute }) => {
 
       setParams({ ...params, units });
     }
-    else if(key === "propertyStructureDetails")
-    {
-     
+    else if (key === "propertyStructureDetails") {
+
       let propertyStructureDetail = params.propertyStructureDetails || {};
       // if(index){units[index] = data;}else{
-        propertyStructureDetail = data;
-let propertyStructureDetails ={"propertyStructureDetails":propertyStructureDetail}
+      propertyStructureDetail = data;
+      let propertyStructureDetails = { "propertyStructureDetails": propertyStructureDetail }
       setParams({ ...params, ...propertyStructureDetails });
 
     } else {
@@ -225,8 +223,8 @@ let propertyStructureDetails ={"propertyStructureDetails":propertyStructureDetai
     );
   };
 
-  const handleSkip = () => {};
-  const handleMultiple = () => {};
+  const handleSkip = () => { };
+  const handleMultiple = () => { };
 
   const onSuccess = () => {
     clearParams();
@@ -238,11 +236,11 @@ let propertyStructureDetails ={"propertyStructureDetails":propertyStructureDetai
     return <Loader />;
   }
 
-  const closeModal =() =>{
+  const closeModal = () => {
     setShowToast(false)
   }
-  const setModal=()=>{
-    setShowToast(false)   
+  const setModal = () => {
+    setShowToast(false)
     onSubmitProperty();
   }
   // commonFields=newConfig;
@@ -252,56 +250,56 @@ let propertyStructureDetails ={"propertyStructureDetails":propertyStructureDetai
     config = config.concat(obj.body.filter((a) => !a.hideInCitizen));
   });
 
-config.indexRoute = "info";
-
+  config.indexRoute = "info";
+  console.log("configconfigconfig", config)
   const CheckPage = Digit?.ComponentRegistryService?.getComponent("PTCheckPage");
   const PTAcknowledgement = Digit?.ComponentRegistryService?.getComponent("PTAcknowledgement");
-//  console.log("configconfigconfig",config)
+  //  console.log("configconfigconfig",config)
   return (
     <div>
       <div>
-    <Routes>
-      {config.map((routeObj, index) => {
-        const { component, texts, inputs, key, isMandatory } = routeObj;
-        const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
-        return (
-          <Route
-            path={`${routeObj.route}/*`}
-            key={index}
-            element={
-              <Component config={{ texts, inputs, key, isMandatory }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} onAdd={handleMultiple} />
-            }
-          />
-        );
-      })}
-      <Route path={`check/*`} element={<CheckPage onSubmit={createProperty} value={params} />} />
-      <Route path={`acknowledgement/*`} element={<PTAcknowledgement ackData={ackData} isPending={mutation.isPending} error={ackError} onSuccess={onSuccess} />} />
-      <Route path="*" element={<Navigate to={`${config.indexRoute}`} replace />} />
-    </Routes>
-    </div>
-    <div>
-      { showToast &&   <Modal
-      headerBarMain={<Heading label={t("CR_PROPERTY_DUPLICATE")} />}
-      headerBarEnd={<CloseBtn onClick={closeModal} />}
-      actionCancelLabel={"Cancel"}
-      actionCancelOnSubmit={closeModal}
-      actionSaveLabel={"Proceed"}
-      actionSaveOnSubmit={setModal}
-      formId="modal-action"
-    >  <div className="pt-index-full-width">
-    <Card>
-        <CardHeader>Property Details</CardHeader>
-     
-            <StatusTable>
+        <Routes>
+          {config.map((routeObj, index) => {
+            const { component, texts, inputs, key, isMandatory } = routeObj;
+            const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
+            return (
+              <Route
+                path={`${routeObj.route}/*`}
+                key={index}
+                element={
+                  <Component config={{ texts, inputs, key, isMandatory }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} onAdd={handleMultiple} />
+                }
+              />
+            );
+          })}
+          <Route path={`check/*`} element={<CheckPage onSubmit={createProperty} value={params} />} />
+          <Route path={`acknowledgement/*`} element={<PTAcknowledgement ackData={ackData} isPending={mutation.isPending} error={ackError} onSuccess={onSuccess} />} />
+          <Route path="*" element={<Navigate to={`${config.indexRoute}`} replace />} />
+        </Routes>
+      </div>
+      <div>
+        {showToast && <Modal
+          headerBarMain={<Heading label={t("CR_PROPERTY_DUPLICATE")} />}
+          headerBarEnd={<CloseBtn onClick={closeModal} />}
+          actionCancelLabel={"Cancel"}
+          actionCancelOnSubmit={closeModal}
+          actionSaveLabel={"Proceed"}
+          actionSaveOnSubmit={setModal}
+          formId="modal-action"
+        >  <div className="pt-index-full-width">
+            <Card>
+              <CardHeader>Property Details</CardHeader>
+
+              <StatusTable>
                 <Row label={t("CR_PROPERTY_NUMBER")} text={propertyData?.Properties?.[0]?.propertyId || "NA"} textStyle={{ whiteSpace: "pre" }} />
                 <Row label={t("CR_OWNER_NAME")} text={propertyData?.Properties?.[0]?.owners?.[0].name || "NA"} />
-                <Row label={t("CR_MOBILE_NUMBER")} text={propertyData?.Properties?.[0]?.owners?.[0].mobileNumber|| "NA"} />
-                <Row label={t("CR_ADDRESS")}    text={( propertyData?.Properties?.[0]?.address?.doorNo +", "+ propertyData?.Properties?.[0]?.address?.locality?.name +", "+ propertyData?.Properties?.[0]?.address?.city ) || "NA"}/>
-            </StatusTable>
-    </Card>
-</div>
-      </Modal>}
-    </div>
+                <Row label={t("CR_MOBILE_NUMBER")} text={propertyData?.Properties?.[0]?.owners?.[0].mobileNumber || "NA"} />
+                <Row label={t("CR_ADDRESS")} text={(propertyData?.Properties?.[0]?.address?.doorNo + ", " + propertyData?.Properties?.[0]?.address?.locality?.name + ", " + propertyData?.Properties?.[0]?.address?.city) || "NA"} />
+              </StatusTable>
+            </Card>
+          </div>
+        </Modal>}
+      </div>
     </div>
   );
 };

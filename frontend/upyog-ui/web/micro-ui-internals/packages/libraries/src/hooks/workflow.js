@@ -6,15 +6,15 @@ const useWorkflowDetails = ({ tenantId, id, moduleCode, role = "CITIZEN", servic
 
   const staleDataConfig = { staleTime: Infinity };
 
-  const { isLoading, error, isError, data } = queryTemplate({
+  const { isLoading, error, isError, data, refetch } = queryTemplate({
     queryKey: ["workFlowDetails", tenantId, id, moduleCode, role, config],
     queryFn: () => Digit.WorkflowService.getDetailsById({ tenantId, id, moduleCode, role, getTripData }),
     config: getStaleData ? { ...staleDataConfig, ...config } : config,
   });
 
-  if (getStaleData) return { isLoading, error, isError, data };
+  if (getStaleData) return { isLoading, error, isError, data, refetch };
 
-  return { isLoading, error, isError, data, revalidate: () => queryClient.invalidateQueries({ queryKey: ["workFlowDetails", tenantId, id, moduleCode, role] }) };
+  return { isLoading, error, isError, data, refetch, revalidate: () => queryClient.invalidateQueries({ queryKey: ["workFlowDetails", tenantId, id, moduleCode, role] }) };
 };
 
 export default useWorkflowDetails;
