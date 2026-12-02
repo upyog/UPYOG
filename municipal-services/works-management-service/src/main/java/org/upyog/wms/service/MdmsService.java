@@ -204,20 +204,20 @@ public class MdmsService {
         JsonNode configs = works.path(MoeConstants.MDMS_MASTER_CONFIG);
         JsonNode c = active(configs).stream().findFirst().orElse(null);
         Config parsed = c == null ? defaults : new Config(
-                c.path("directPurchaseLimit").asLong(defaults.directPurchaseLimit()),
-                c.path("l1PurchaseLimit").asLong(defaults.l1PurchaseLimit()),
-                c.path("bidAllowedAtAnyValue").asBoolean(defaults.bidAllowedAtAnyValue()),
-                c.path("minimumL1SellerCount").asInt(defaults.minimumL1SellerCount()),
-                c.path("minimumBidderCount").asInt(defaults.minimumBidderCount()),
-                c.path("minimumQualifiedBidderCount").asInt(defaults.minimumQualifiedBidderCount()),
-                c.path("minimumBidPeriodDays").asInt(defaults.minimumBidPeriodDays()),
-                c.path("minimumBidValidityDays").asInt(defaults.minimumBidValidityDays()),
-                c.path("maximumBidValidityDays").asInt(defaults.maximumBidValidityDays()),
-                decimalSet(c.path("allowedGstPercentages"), defaults.allowedGstPercentages()),
-                c.path("maximumDocuments").asInt(defaults.maximumDocuments()),
-                c.path("maximumDocumentSizeMb").asInt(defaults.maximumDocumentSizeMb()),
-                c.path("performanceSecurityRequired").asBoolean(defaults.performanceSecurityRequired()),
-                c.path("allowManualSellerBidderEntry").asBoolean(defaults.allowManualSellerBidderEntry()));
+                longValue(c, "directPurchaseLimit", defaults.directPurchaseLimit()),
+                longValue(c, "l1PurchaseLimit", defaults.l1PurchaseLimit()),
+                booleanValue(c, "bidAllowedAtAnyValue", defaults.bidAllowedAtAnyValue()),
+                intValue(c, "minimumL1SellerCount", defaults.minimumL1SellerCount()),
+                intValue(c, "minimumBidderCount", defaults.minimumBidderCount()),
+                intValue(c, "minimumQualifiedBidderCount", defaults.minimumQualifiedBidderCount()),
+                intValue(c, "minimumBidPeriodDays", defaults.minimumBidPeriodDays()),
+                intValue(c, "minimumBidValidityDays", defaults.minimumBidValidityDays()),
+                intValue(c, "maximumBidValidityDays", defaults.maximumBidValidityDays()),
+                decimalSet(c, "allowedGstPercentages", defaults.allowedGstPercentages()),
+                intValue(c, "maximumDocuments", defaults.maximumDocuments()),
+                intValue(c, "maximumDocumentSizeMb", defaults.maximumDocumentSizeMb()),
+                booleanValue(c, "performanceSecurityRequired", defaults.performanceSecurityRequired()),
+                booleanValue(c, "allowManualSellerBidderEntry", defaults.allowManualSellerBidderEntry()));
 
         return new ModeExecutionMdmsData(
                 codes(works.path(MoeConstants.MDMS_MASTER_MODE)),
@@ -237,27 +237,82 @@ public class MdmsService {
                 MoeConstants.DEFAULT_MAX_DOC_MB, false, true);
     }
 
+    private static long longValue(JsonNode node, String field, long defaultValue) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return defaultValue;
+        }
+        if (!value.isIntegralNumber() || !value.canConvertToLong() || value.longValue() < 0) {
+            throw invalidMdmsValue(field);
+        }
+        return value.longValue();
+    }
+
+    private static int intValue(JsonNode node, String field, int defaultValue) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return defaultValue;
+        }
+        if (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < 0) {
+            throw invalidMdmsValue(field);
+        }
+        return value.intValue();
+    }
+
+    private static boolean booleanValue(JsonNode node, String field, boolean defaultValue) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return defaultValue;
+        }
+        if (!value.isBoolean()) {
+            throw invalidMdmsValue(field);
+        }
+        return value.booleanValue();
+    }
+
+    private static CustomException invalidMdmsValue(String field) {
+        return new CustomException(ErrorCodes.CONFIG_MISSING, "Invalid MDMS value for " + field);
+    }
+
     private static Set<java.math.BigDecimal> decimalCodes(JsonNode array) {
         Set<java.math.BigDecimal> values = new HashSet<>();
         active(array).forEach(n -> {
             String code = n.path("code").asText();
             try {
-                values.add(new java.math.BigDecimal(code));
-            } catch (NumberFormatException ignored) {
-                // Invalid codes are ignored here and will make request validation fail closed.
+                java.math.BigDecimal value = new java.math.BigDecimal(code);
+                if (value.signum() < 0) {
+                    throw invalidGstPercentage(code);
+                }
+                values.add(value);
+            } catch (NumberFormatException e) {
+                throw invalidGstPercentage(code);
             }
         });
         return Set.copyOf(values);
     }
 
-    private static Set<java.math.BigDecimal> decimalSet(JsonNode array,
+    private static Set<java.math.BigDecimal> decimalSet(JsonNode node, String field,
                                                          Set<java.math.BigDecimal> defaults) {
-        if (array == null || !array.isArray()) {
+        JsonNode array = node.get(field);
+        if (array == null || array.isNull()) {
             return defaults;
         }
+        if (!array.isArray()) {
+            throw invalidMdmsValue(field);
+        }
         Set<java.math.BigDecimal> values = new HashSet<>();
-        array.forEach(n -> values.add(n.decimalValue()));
+        array.forEach(n -> {
+            if (!n.isNumber() || n.decimalValue().signum() < 0) {
+                throw invalidGstPercentage(n.toString());
+            }
+            values.add(n.decimalValue());
+        });
         return Set.copyOf(values);
+    }
+
+    private static CustomException invalidGstPercentage(String value) {
+        return new CustomException(ErrorCodes.CONFIG_MISSING,
+                "Invalid GST percentage configured in MDMS: " + value);
     }
 
     private ActionPlanConfig parseConfig(JsonNode node) {
@@ -302,7 +357,14 @@ public class MdmsService {
 
     private static Set<String> codes(JsonNode array) {
         Set<String> codes = new HashSet<>();
-        active(array).forEach(n -> codes.add(n.path("code").asText()));
+        active(array).forEach(n -> {
+            JsonNode codeNode = n.get("code");
+            if (codeNode == null || !codeNode.isTextual() || codeNode.asText().isBlank()) {
+                throw new CustomException(ErrorCodes.CONFIG_MISSING,
+                        "Invalid or missing code in MDMS master");
+            }
+            codes.add(codeNode.asText());
+        });
         return Set.copyOf(codes);
     }
 }
