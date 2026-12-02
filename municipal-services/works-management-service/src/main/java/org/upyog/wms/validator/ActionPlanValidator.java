@@ -59,8 +59,9 @@ public class ActionPlanValidator {
 
         ValidationErrors errors = new ValidationErrors();
         String action = Optional.ofNullable(plan.getWorkflow()).map(Workflow::getAction).orElse(null);
-        if (action != null && ActionPlanAction.from(action).filter(a -> a == ActionPlanAction.INITIATE).isEmpty()) {
-            errors.add(INVALID_ACTION, "workflow.action", "Only INITIATE is allowed on _create");
+        if (ActionPlanAction.from(action)
+                .filter(a -> a == ActionPlanAction.SAVE_DRAFT || a == ActionPlanAction.SUBMIT).isEmpty()) {
+            errors.add(INVALID_ACTION, "workflow.action", "workflow.action must be SAVE_DRAFT or SUBMIT on _create");
         }
         draftMinimum(plan, errors);
 
@@ -70,6 +71,22 @@ public class ActionPlanValidator {
             validateRevision(plan, projectPlans, errors);
         }
         errors.throwIfAny();
+    }
+
+    public void validateCreateSubmission(ActionPlan plan, MdmsData mdms) {
+        ValidationErrors errors = new ValidationErrors();
+        LocalDate today = LocalDate.now(config.businessZone());
+        new SubmissionRules(mdms, config.businessZone(), today).validate(plan, errors);
+        errors.throwIfAny();
+    }
+
+    public ActionPlanAction createSubmissionAction(ActionPlan plan, MdmsData mdms) {
+        FundType fundSource = componentFundSource(plan)
+                .orElseThrow(() -> new CustomException(INVALID_ACTION,
+                        "Fund source cannot be determined from the active components"));
+        return mdms.config().requiresSeniorApproval(fundSource.name())
+                ? ActionPlanAction.SUBMIT
+                : ActionPlanAction.SUBMIT_TO_APPROVER;
     }
 
     private void validateRevision(ActionPlan plan, List<ActionPlan> versions, ValidationErrors errors) {
