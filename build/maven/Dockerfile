@@ -1,6 +1,6 @@
 #FROM egovio/alpine-maven-builder-jdk-8:1-master-NA-6036091e AS build
 #FROM amazoncorretto:17-alpine AS build
-FROM java-17-amazon-corretto-17.0.21.1.2 AS build
+FROM amazoncorretto:17.0.21-alpine3.24 AS build
 
 ARG WORK_DIR
 WORKDIR /app
@@ -28,7 +28,7 @@ RUN mvn -B -f /app/pom.xml clean package -DskipTests
 #FROM egovio/amazoncorretto:17-alpine
 
 #FROM amazoncorretto:17-alpine
-FROM java-17-amazon-corretto-17.0.21.1.2
+FROM amazoncorretto:17.0.21-alpine3.24
 
 # Java4Shell CVE-2026-114938 guard
 RUN set -e; \
