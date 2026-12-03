@@ -26,6 +26,18 @@ RUN cd ${WORK_DIR} && \
 #FROM upyogio/wildfly:26.1.3
 #FROM nudmcdg/edcr-wildfly26:07
 FROM nudmcdg/edcr-wildfly:40-v1
+
+USER root
+
+# Validate Java4Shell patched runtime
+RUN set -e; \
+    V=$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.version = //p'); \
+    echo "Runtime Java version: $V"; \
+    case "$V" in \
+      17.0.21.[1-9]*|17.0.2[2-9]*|17.0.[3-9][0-9]*) ;; \
+      *) echo "ERROR: Java $V is not the required patched version."; exit 1 ;; \
+    esac
+
 COPY --from=build /app/egov/egov-ear/target/*.ear /opt/jboss/wildfly/standalone/deployments/
 USER jboss
 
