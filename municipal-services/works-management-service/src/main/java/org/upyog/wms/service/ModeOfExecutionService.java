@@ -14,7 +14,6 @@ import org.upyog.wms.kafka.Producer;
 import org.upyog.wms.repository.ModeOfExecutionRepository;
 import org.upyog.wms.repository.ModeOfExecutionRepository.SearchResult;
 import org.upyog.wms.validator.ModeOfExecutionValidator;
-import org.upyog.wms.validator.ModeOfExecutionValidator.Thresholds;
 import org.upyog.wms.web.models.ModeOfExecution;
 import org.upyog.wms.web.models.ModeOfExecutionRequest;
 import org.upyog.wms.web.models.ModeOfExecutionSearchCriteria;
@@ -31,14 +30,14 @@ public class ModeOfExecutionService {
 
     private final ModeOfExecutionValidator validator;
     private final ModeOfExecutionEnrichmentService enrichmentService;
+    private final MdmsService mdmsService;
     private final ModeOfExecutionRepository repository;
     private final Producer producer;
     private final WmsConfiguration config;
 
     public ModeOfExecution create(ModeOfExecutionRequest request) {
-        // MDMS thresholds would be loaded here per state tenant; using defaults for Phase 2 cut.
-        Thresholds thresholds = Thresholds.defaults();
-        validator.validateCreate(request, thresholds);
+        validator.validateCreate(request, mdmsService.getMasterData(request.getRequestInfo(),
+                request.getModeOfExecution().getTenantId()).modeExecution());
         enrichmentService.enrichCreate(request);
         ModeOfExecution moe = request.getModeOfExecution();
         producer.push(config.getSaveMoeTopic(), request);
@@ -55,8 +54,8 @@ public class ModeOfExecutionService {
                     "ModeOfExecution.id is mandatory on _update.");
         }
         ModeOfExecution existing = loadOne(incoming.getTenantId(), incoming.getId());
-        Thresholds thresholds = Thresholds.defaults();
-        validator.validateUpdate(request, existing, thresholds);
+        validator.validateUpdate(request, existing, mdmsService.getMasterData(request.getRequestInfo(),
+                incoming.getTenantId()).modeExecution());
         enrichmentService.enrichUpdate(request, existing);
         producer.push(config.getUpdateMoeTopic(), request);
         log.info("MoE updated: appNo={} componentNumber={} tenantId={}",

@@ -21,5 +21,6 @@ public record MdmsData(
         Set<String> approvingDepartments,
         Set<String> states,
         Map<String, String> districts,
-        ActionPlanConfig config) {
+        ActionPlanConfig config,
+        ModeExecutionMdmsData modeExecution) {
 }

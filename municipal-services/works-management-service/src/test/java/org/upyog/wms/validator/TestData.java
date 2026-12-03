@@ -17,6 +17,7 @@ import org.upyog.wms.web.models.Recommendation;
 import org.upyog.wms.web.models.mdms.ActionPlanConfig;
 import org.upyog.wms.web.models.mdms.DocumentTypeConfig;
 import org.upyog.wms.web.models.mdms.MdmsData;
+import org.upyog.wms.web.models.mdms.ModeExecutionMdmsData;
 
 /** A complete, valid plan (the FRS example: 100 = Manpower 20 + Material 40 + Service 40) and its masters. */
 final class TestData {
@@ -49,11 +50,26 @@ final class TestData {
                 Set.of("UDD", "FINANCE"),
                 Set.of("OD"),
                 Map.of("CUTTACK", "OD", "KHORDHA", "OD"),
-                config);
+                config,
+                modeExecutionMdms());
     }
 
     static MdmsData mdms() {
         return mdms(ActionPlanConfig.defaults());
+    }
+
+    private static ModeExecutionMdmsData modeExecutionMdms() {
+        return new ModeExecutionMdmsData(
+                Set.of("GEM", "KPPP", "QUOTATION", "DIRECT_ENTRUSTMENT", "MANUAL_TENDER"),
+                Set.of("DP", "L1", "BID"),
+                Map.of("GOODS", Map.of("IT", Set.of("LAPTOP")), "SERVICE", Map.of()),
+                Set.of("NOS"), Set.of("CUSTOM", "BUNCH"), Set.of("BANK_GUARANTEE"),
+                Set.of("JE", "AE"), Set.of("QUALIFIED", "DISQUALIFIED"),
+                Map.of("ORDER_COPY", new ModeExecutionMdmsData.DocumentRule(
+                        "ORDER_COPY", Set.of("DP", "L1"), true)),
+                new ModeExecutionMdmsData.Config(25_000, 500_000, true, 3, 3, 1,
+                        21, 30, 180, Set.of(BigDecimal.ZERO, new BigDecimal("5"),
+                        new BigDecimal("18"), new BigDecimal("40")), 5, 50, false, true));
     }
 
     static ActionPlan validPlan() {

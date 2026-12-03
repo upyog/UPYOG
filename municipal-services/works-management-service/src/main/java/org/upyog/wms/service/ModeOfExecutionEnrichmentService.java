@@ -8,17 +8,14 @@ import static org.upyog.wms.util.WmsUtil.userUuid;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.egov.common.contract.request.RequestInfo;
 import org.springframework.stereotype.Service;
 import org.upyog.wms.config.WmsConfiguration;
 import org.upyog.wms.constants.ModeOfExecutionMode;
-import org.upyog.wms.constants.ProcurementType;
 import org.upyog.wms.constants.SellerRole;
 import org.upyog.wms.web.models.AuditDetails;
 import org.upyog.wms.web.models.ModeOfExecution;
@@ -31,7 +28,6 @@ import org.upyog.wms.web.models.Seller;
  * parent-id propagation, auto-L1 isSelected derivation, and total value recalculation.
  * Child lists are never left null after enrichment so egov-persister always receives arrays.
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ModeOfExecutionEnrichmentService {
@@ -57,6 +53,7 @@ public class ModeOfExecutionEnrichmentService {
         if (moe.getIsActive() == null) {
             moe.setIsActive(true);
         }
+        moe.setDeclarationAccepted(isTrue(moe.getDeclarationAccepted()));
         moe.setAuditDetails(fresh);
 
         enrichChildren(moe, user, now, true);
@@ -72,6 +69,7 @@ public class ModeOfExecutionEnrichmentService {
         incoming.setApplicationNumber(existing.getApplicationNumber());
         incoming.setIsActive(isTrue(incoming.getIsActive()) || incoming.getIsActive() == null
                 ? Boolean.TRUE : incoming.getIsActive());
+        incoming.setDeclarationAccepted(isTrue(incoming.getDeclarationAccepted()));
 
         AuditDetails old = existing.getAuditDetails();
         incoming.setAuditDetails(AuditDetails.builder()
@@ -116,11 +114,10 @@ public class ModeOfExecutionEnrichmentService {
     /**
      * Derived fields that the server owns, not the client:
      *  - totalValue = quantity x unitPrice x (1 + gst/100), rounded to 2dp
-     *  - L1 marker on COMPARED sellers (lowest unitPrice)
-     *  - BIDDER L1 marker (lowest quotedPrice among qualified)
+     *  - only the SELECTED vendor row carries isSelected=true; comparison/bidder L1 is derived by price
      */
     private void recalculateDerived(ModeOfExecution moe) {
-        if (!ModeOfExecutionMode.GEM.name().equals(moe.getModeOfExecution())) {
+        if (!ModeOfExecutionMode.GEM.name().equalsIgnoreCase(moe.getModeOfExecution())) {
             return;
         }
         if (moe.getQuantity() != null && moe.getUnitPrice() != null) {
@@ -130,14 +127,8 @@ public class ModeOfExecutionEnrichmentService {
                     .setScale(2, RoundingMode.HALF_UP);
             moe.setTotalValue(total);
         }
-        ProcurementType pt;
-        try {
-            pt = ProcurementType.valueOf(moe.getProcurementType() == null ? "" : moe.getProcurementType());
-        } catch (IllegalArgumentException e) {
-            return;
-        }
         List<Seller> sellers = nn(moe.getSellers());
-        // Clear every COMPARED / BIDDER row's isSelected first; SELECTED row keeps isSelected = true.
+        // DB permits exactly one selected child. COMPARED/BIDDER rows never carry the final-selection flag.
         sellers.forEach(s -> {
             if (!SellerRole.SELECTED.name().equals(s.getSellerRole())) {
                 s.setIsSelected(false);
@@ -145,32 +136,6 @@ public class ModeOfExecutionEnrichmentService {
                 s.setIsSelected(true);
             }
         });
-        if (pt == ProcurementType.L1) {
-            Seller l1 = sellers.stream()
-                    .filter(s -> SellerRole.COMPARED.name().equals(s.getSellerRole()))
-                    .filter(s -> !isBlank(s.getSellerName()) && s.getUnitPrice() != null
-                            && s.getUnitPrice().signum() > 0)
-                    .min(Comparator.comparing(Seller::getUnitPrice))
-                    .orElse(null);
-            if (l1 != null) {
-                l1.setIsSelected(true);
-                log.debug("L1 auto-selected: seller={} unitPrice={} moeId={}",
-                        l1.getSellerName(), l1.getUnitPrice(), moe.getId());
-            }
-        }
-        if (pt == ProcurementType.BID) {
-            Seller l1 = sellers.stream()
-                    .filter(s -> SellerRole.BIDDER.name().equals(s.getSellerRole()))
-                    .filter(s -> "Qualified".equalsIgnoreCase(s.getTechnicalStatus()))
-                    .filter(s -> s.getQuotedPrice() != null)
-                    .min(Comparator.comparing(Seller::getQuotedPrice))
-                    .orElse(null);
-            if (l1 != null) {
-                l1.setIsSelected(true);
-                log.debug("Bid L1 auto-selected: bidder={} quotedPrice={} moeId={}",
-                        l1.getSellerName(), l1.getQuotedPrice(), moe.getId());
-            }
-        }
     }
 
     private AuditDetails audit(AuditDetails old, String user, long now, boolean onCreate) {
