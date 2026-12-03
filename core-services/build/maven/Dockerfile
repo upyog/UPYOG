@@ -1,4 +1,4 @@
-FROM amazoncorretto:17-alpine AS build
+FROM amazoncorretto:17.0.21-alpine3.24 AS build
 
 ARG WORK_DIR
 WORKDIR /app
@@ -19,7 +19,7 @@ RUN mvn -B -f /app/pom.xml package
 
 # Create runtime image
 
-FROM amazoncorretto:17-alpine
+FROM amazoncorretto:17.0.21-alpine3.24
 
 # Java4Shell CVE-2026-114938 guard
 RUN set -e; \

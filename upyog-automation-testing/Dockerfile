@@ -1,4 +1,5 @@
-FROM amazoncorretto:17
+#FROM amazoncorretto:17
+FROM amazoncorretto:17.0.21-alpine3.24
 
 # Validate patched Java runtime
 RUN set -e; \

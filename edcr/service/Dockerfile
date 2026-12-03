@@ -2,7 +2,8 @@
 # Build stage: compiles the EAR with JDK 17
 # Runtime stage: deploys to WildFly 26
 #FROM egovio/alpine-maven-builder-jdk-8:gcp AS build
-FROM amazoncorretto:17-alpine AS build
+#FROM amazoncorretto:17-alpine AS build
+FROM amazoncorretto:17.0.21-alpine3.24
 
 ARG WORK_DIR
 WORKDIR /app
