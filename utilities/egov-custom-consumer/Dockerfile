@@ -1,4 +1,5 @@
-FROM eclipse-temurin:17-jre-alpine
+#FROM eclipse-temurin:17-jre-alpine
+FROM amazoncorretto:17.0.21-alpine3.24
 
 # Validate Java4Shell patched runtime
 RUN set -e; \
