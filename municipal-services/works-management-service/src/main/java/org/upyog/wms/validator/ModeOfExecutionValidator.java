@@ -175,6 +175,10 @@ public class ModeOfExecutionValidator {
             return null;
         }
         ActionPlan plan = plans.get(0);
+        if (!isBlank(moe.getActionPlanId()) && !Objects.equals(moe.getActionPlanId(), plan.getId())) {
+            errors.add(ErrorCodes.MOE_COMPONENT_NOT_ELIGIBLE, "actionPlanId",
+                    "actionPlanId does not match the Action Plan identified by actionPlanNumber.");
+        }
         if (!MoeConstants.ACTION_PLAN_APPROVED.equalsIgnoreCase(plan.getStatus())) {
             log.warn("MoE eligibility: Action Plan {} is in status {} (expected APPROVED)",
                     moe.getActionPlanNumber(), plan.getStatus());
@@ -198,6 +202,10 @@ public class ModeOfExecutionValidator {
             return null;
         }
         org.upyog.wms.web.models.Component c = component.get();
+        if (!isBlank(moe.getComponentId()) && !Objects.equals(moe.getComponentId(), c.getId())) {
+            errors.add(ErrorCodes.MOE_COMPONENT_NOT_ELIGIBLE, "componentId",
+                    "componentId does not match the Component identified by componentNumber.");
+        }
         if (!MoeConstants.COMPONENT_ACTIVE.equalsIgnoreCase(c.getStatus()) || !isTrue(c.getIsActive())) {
             errors.add(ErrorCodes.MOE_COMPONENT_NOT_ELIGIBLE, "componentNumber",
                     "Component is not active in the Action Plan.");
