@@ -65,4 +65,4 @@ COPY --from=build /app/egov/egov-ear/target/*.ear /opt/jboss/wildfly/standalone/
 
 USER jboss
 
-CMD ["/opt/jboss/wildfly/bin/standalone.sh", "-b", "0.0.0.0", "-bmanagement", "0.0.0.0", "-Djboss.server.log.dir=/opt/jboss/wildfly/standalone/log", "-Ddb.migration.enabled=true"]
+CMD ["/opt/jboss/wildfly/bin/standalone.sh", "-b", "0.0.0.0", "-bmanagement", "0.0.0.0", "-Djboss.server.log.dir=/opt/jboss/wildfly/standalone/log", "-Ddb.migration.enabled=false"]
