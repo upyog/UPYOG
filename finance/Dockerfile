@@ -1,7 +1,7 @@
 #FROM egovio/alpine-maven-builder-jdk-8:gcp AS build
 #FROM upyogio/alpine-maven-3.9-builder-jdk-8:gcp-v2 AS build
 #FROM amazoncorretto:17-alpine AS build
-FROM amazoncorretto:17.0.21-alpine3.24
+FROM amazoncorretto:17.0.21-alpine3.24 AS build
 
 ARG WORK_DIR
 WORKDIR /app
