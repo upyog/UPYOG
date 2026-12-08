@@ -217,8 +217,8 @@ function FileControl({ field, base, value, onChange, disabled, types, tr }) {
         } catch (err) {
             setUploadError(
                 err?.response?.data?.Errors?.[0]?.message ||
-                    err?.message ||
-                    "File upload failed. Please try again."
+                err?.message ||
+                "File upload failed. Please try again."
             );
         } finally {
             setUploading(false);
@@ -308,8 +308,8 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
         } catch (err) {
             setUploadError(
                 err?.response?.data?.Errors?.[0]?.message ||
-                    err?.message ||
-                    "File upload failed. Please try again."
+                err?.message ||
+                "File upload failed. Please try again."
             );
         } finally {
             setUploading(false);
@@ -752,9 +752,9 @@ export default function FormBuilder({
                 const apiError =
                     Array.isArray(apiErrors) && apiErrors.length > 0
                         ? apiErrors
-                              .map((e) => e?.message || e?.description || e?.code)
-                              .filter(Boolean)
-                              .join(" | ")
+                            .map((e) => e?.message || e?.description || e?.code)
+                            .filter(Boolean)
+                            .join(" | ")
                         : err?.message;
                 setFormError(apiError || tr("FB_ERR_SUBMIT_FAILED"));
             }
@@ -898,11 +898,11 @@ export default function FormBuilder({
                                     Cancel
                                 </button>
                             )}
-                            {onSaveDraft && (
+                            {/* {onSaveDraft && (
                                 <button type="button" className="fb-btn fb-btn--secondary" onClick={handleSaveDraftClick} disabled={busy}>
                                     {tr(config.draftLabel || "WORKS_MOE_SAVE_DRAFT")}
                                 </button>
-                            )}
+                            )} */}
                             <button type="submit" className="fb-btn fb-btn--primary" disabled={busy}>
                                 {busy ? tr("FB_SUBMITTING") : tr(config.submitLabel || "FB_SUBMIT")}
                             </button>
