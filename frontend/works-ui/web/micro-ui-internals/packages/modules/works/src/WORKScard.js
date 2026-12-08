@@ -2,10 +2,12 @@ import { PersonIcon, EmployeeModuleCard } from "@nudmcdgnpm/digit-ui-react-compo
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-// Visible to any logged-in employee holding a role starting with WMS_
+// Visible to any logged-in employee holding a role starting with WMS_ or MOE_
 const hasWmsRole = () => {
     const userRoles = Digit.UserService.getUser()?.info?.roles?.map((role) => role?.code) || [];
-    return userRoles.some((code) => typeof code === "string" && code.startsWith("WMS_"));
+    return userRoles.some(
+        (code) => typeof code === "string" && (code.startsWith("WMS_") || code.startsWith("MOE_"))
+    );
 };
 
 const WORKSCard = () => {
@@ -27,6 +29,10 @@ const WORKSCard = () => {
             {
                 label: t("WORKS_CREATE_ACTION_PLAN"),
                 link: `/works-ui/employee/works/create-action-plan`,
+            },
+            {
+                label: t("WORKS_MODE_OF_EXECUTION", "Mode of Execution"),
+                link: `/works-ui/employee/works/mode-of-execution`,
             },
             {
                 label: t("ES_COMMON_SEARCH_APPLICATION"),

@@ -1,0 +1,203 @@
+{
+  "ModeOfExecution": [
+    { "code": "KPPP", "name": "Karnataka Public Procurement Portal (KPPP / e-Procurement)", "active": true },
+    { "code": "GEM", "name": "Government e-Marketplace (GeM)", "active": true },
+    { "code": "QUOT", "name": "Quotation", "active": true },
+    { "code": "DE", "name": "Direct Entrustment", "active": true },
+    { "code": "MT", "name": "Manual Tender", "active": true }
+  ],
+  "GemProcurementType": [
+    { "code": "DP", "name": "Direct Purchase (DP)", "active": true, "disabled": false },
+    { "code": "L1", "name": "L1 Purchase", "active": true, "disabled": false },
+    { "code": "BID", "name": "Bid", "active": true, "disabled": false },
+    { "code": "RA", "name": "Reverse Auction – Not available in this release", "active": true, "disabled": true },
+    { "code": "BIDRA", "name": "Bid followed by Reverse Auction – Not available in this release", "active": true, "disabled": true }
+  ],
+  "GemCategory": [
+    { "code": "GOODS", "name": "Goods", "active": true },
+    { "code": "SERVICE", "name": "Service", "active": true }
+  ],
+  "GemProductCategory": [
+    {
+      "code": "OFFICE_SUPPLIES",
+      "name": "Office Supplies",
+      "active": true,
+      "subCategories": [
+        { "code": "STAPLER", "name": "Stapler", "active": true },
+        { "code": "SCISSORS", "name": "Scissors", "active": true },
+        { "code": "CRAYONS", "name": "Crayons", "active": true }
+      ]
+    },
+    {
+      "code": "MOBILES_TABLETS",
+      "name": "Mobiles & Tablets",
+      "active": true,
+      "subCategories": [
+        { "code": "UNBOXED_PHONES", "name": "Unboxed Phones", "active": true },
+        { "code": "LANDLINE_PHONES", "name": "Landline Phones", "active": true },
+        { "code": "MOBILES", "name": "Mobiles", "active": true },
+        { "code": "TABLETS", "name": "Tablets", "active": true }
+      ]
+    },
+    {
+      "code": "COMPUTERS_ACCESSORIES",
+      "name": "Computers & Accessories",
+      "active": true,
+      "subCategories": [
+        { "code": "DESKTOPS", "name": "Desktops", "active": true },
+        { "code": "LAPTOPS", "name": "Laptops", "active": true },
+        { "code": "PRINTERS_SCANNERS", "name": "Printers & Scanners", "active": true }
+      ]
+    },
+    {
+      "code": "HOME_ENTERTAINMENT",
+      "name": "Home Entertainment",
+      "active": true,
+      "subCategories": [
+        { "code": "TV", "name": "TV", "active": true }
+      ]
+    },
+    {
+      "code": "WEARABLE_SMART_DEVICES",
+      "name": "Wearable Smart Devices",
+      "active": true,
+      "subCategories": [
+        { "code": "SMART_WATCHES", "name": "Smart Watches", "active": true }
+      ]
+    },
+    {
+      "code": "HOME_KITCHEN_APPLIANCES",
+      "name": "Home & Kitchen Appliances",
+      "active": true,
+      "subCategories": [
+        { "code": "HOME_APPLIANCES", "name": "Home Appliances", "active": true }
+      ]
+    },
+    {
+      "code": "CAMERAS_ACCESSORIES",
+      "name": "Cameras & Accessories",
+      "active": true,
+      "subCategories": [
+        { "code": "CAMERAS", "name": "Cameras", "active": true }
+      ]
+    }
+  ],
+  "UnitOfMeasurement": [
+    { "code": "NOS", "name": "Nos", "active": true },
+    { "code": "SET", "name": "Set", "active": true },
+    { "code": "KG", "name": "Kg", "active": true },
+    { "code": "LITRE", "name": "Litre", "active": true },
+    { "code": "METRE", "name": "Metre", "active": true },
+    { "code": "MONTH", "name": "Month", "active": true },
+    { "code": "JOB", "name": "Job", "active": true }
+  ],
+  "GstRates": [
+    { "code": "0", "name": "0%", "active": true },
+    { "code": "5", "name": "5%", "active": true },
+    { "code": "18", "name": "18%", "active": true },
+    { "code": "40", "name": "40%", "active": true }
+  ],
+  "SecurityInstrument": [
+    { "code": "BANK_GUARANTEE", "name": "Bank Guarantee", "active": true },
+    { "code": "FIXED_DEPOSIT_RECEIPT", "name": "Fixed Deposit Receipt", "active": true },
+    { "code": "DEMAND_DRAFT", "name": "Demand Draft", "active": true },
+    { "code": "ONLINE_PAYMENT", "name": "Online Payment", "active": true }
+  ],
+  "BidType": [
+    { "code": "CUSTOM", "name": "Custom Bid", "active": true },
+    { "code": "BUNCH", "name": "Bunch Bid", "active": true }
+  ],
+  "ExecutionOfficer": [
+    { "code": "JE_RAVI", "name": "Ravi Kumar – Junior Engineer", "active": true },
+    { "code": "AE_MEENA", "name": "Meena Shetty – Assistant Engineer", "active": true },
+    { "code": "AEE_ANIL", "name": "Anil Gowda – Asst. Executive Engineer", "active": true },
+    { "code": "CW_PRAKASH", "name": "Prakash N – Caseworker", "active": true }
+  ],
+  "ContractorMaster": [
+    {
+      "code": "GEMS1A2B3C01",
+      "name": "Sri Lakshmi Traders",
+      "gemSellerId": "GEMS1A2B3C01",
+      "gstin": "29ABCDE1234F1Z5",
+      "address": "12, KR Road, Chamarajpet, Bengaluru – 560018",
+      "active": true
+    },
+    {
+      "code": "GEMS4D5E6F02",
+      "name": "Karnataka IT Solutions",
+      "gemSellerId": "GEMS4D5E6F02",
+      "gstin": "29PQRSX5678L1Z2",
+      "address": "45, Residency Road, Bengaluru – 560025",
+      "active": true
+    },
+    {
+      "code": "GEMS7G8H9I03",
+      "name": "Bharat Office Mart",
+      "gemSellerId": "GEMS7G8H9I03",
+      "gstin": "29LMNOP4321K1Z9",
+      "address": "7, Devaraja Mohalla, Mysuru – 570001",
+      "active": true
+    },
+    {
+      "code": "GEMS2J3K4L04",
+      "name": "Vijay Electronics",
+      "gemSellerId": "GEMS2J3K4L04",
+      "gstin": "29GHIJK9876M1Z3",
+      "address": "101, Vidyanagar, Hubballi – 580021",
+      "active": true
+    },
+    {
+      "code": "GEMS5M6N7O05",
+      "name": "Mysore Infra Supplies",
+      "gemSellerId": "GEMS5M6N7O05",
+      "gstin": "29UVWXY2468N1Z1",
+      "address": "88, Industrial Area, Mysuru – 570016",
+      "active": true
+    },
+    {
+      "code": "GEMS8P9Q0R06",
+      "name": "Deccan Tech Systems",
+      "gemSellerId": "GEMS8P9Q0R06",
+      "gstin": "29DEFGH1357P1Z7",
+      "address": "23, Brigade Road, Bengaluru – 560001",
+      "active": true
+    }
+  ],
+  "ModeOfExecutionConfig": [
+    {
+      "code": "DEFAULT",
+      "dpLimit": 25000,
+      "l1Limit": 500000,
+      "minSellers": 3,
+      "minBidDays": 21,
+      "allowBidAnyValue": true,
+      "performanceSecurityMandatory": false,
+      "maxFileSizeMB": 50,
+      "maxFilesPerDoc": 5
+    }
+  ],
+  "GemDocumentType": {
+    "common": [
+      { "code": "ORDER_SUMMARY", "label": "WORKS_MOE_DOC_ORDER_SUMMARY", "mandatory": false },
+      { "code": "FINANCIAL_DETAILS", "label": "WORKS_MOE_DOC_FINANCIAL_DETAILS", "mandatory": false },
+      { "code": "FINANCE_APPROVAL", "label": "WORKS_MOE_DOC_FINANCE_APPROVAL", "mandatory": true },
+      { "code": "SANCTION_ORDER", "label": "WORKS_MOE_DOC_SANCTION_ORDER", "mandatory": false },
+      { "code": "CONTRACT_ORDER", "label": "WORKS_MOE_DOC_CONTRACT_ORDER", "mandatory": true },
+      { "code": "COMPARISON_SHEET", "label": "WORKS_MOE_DOC_COMPARISON_SHEET", "mandatory": true, "only": "L1" }
+    ],
+    "DP": [
+      { "code": "ORDER_COPY", "label": "WORKS_MOE_DOC_ORDER_COPY", "mandatory": true }
+    ],
+    "L1": [
+      { "code": "ORDER_COPY", "label": "WORKS_MOE_DOC_ORDER_COPY", "mandatory": true }
+    ],
+    "BID": [
+      { "code": "BID_DOCUMENT", "label": "WORKS_MOE_DOC_BID_DOCUMENT", "mandatory": true },
+      { "code": "APPROVAL_NOTE", "label": "WORKS_MOE_DOC_APPROVAL_NOTE", "mandatory": true },
+      { "code": "PRE_BID_MEETING", "label": "WORKS_MOE_DOC_PRE_BID_MEETING", "mandatory": false },
+      { "code": "TENDER_COMMITTEE", "label": "WORKS_MOE_DOC_TENDER_COMMITTEE", "mandatory": true },
+      { "code": "TECHNICAL_EVALUATION_REPORT", "label": "WORKS_MOE_DOC_TER", "mandatory": true },
+      { "code": "AWARD_COPY", "label": "WORKS_MOE_DOC_AWARD_COPY", "mandatory": true }
+    ]
+  }
+}

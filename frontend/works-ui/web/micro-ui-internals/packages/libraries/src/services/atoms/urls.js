@@ -384,6 +384,9 @@ const Urls = {
     createActionPlan: "/works-management-service/action-plan/v1/_create",
     updateActionPlan: "/works-management-service/action-plan/v1/_update",
     searchActionPlan: "/works-management-service/action-plan/v1/_search",
+    createModeOfExecution: "/works-management-service/mode-of-execution/v1/_create",
+    updateModeOfExecution: "/works-management-service/mode-of-execution/v1/_update",
+    searchModeOfExecution: "/works-management-service/mode-of-execution/v1/_search",
   }
 };
 

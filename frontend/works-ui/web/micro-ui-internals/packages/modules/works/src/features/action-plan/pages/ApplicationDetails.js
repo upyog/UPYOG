@@ -2,9 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { Header, BackButton } from "@nudmcdgnpm/digit-ui-react-components";
-import ApplicationDetailsTemplate from "../../../../templates/ApplicationDetails";
-import { useActionPlanDetails } from "../../api/useActionPlanDetails";
-import { useUpdateActionPlan } from "../../api/useUpdateActionPlan";
+import ApplicationDetailsTemplate from "../../../../../templates/ApplicationDetails";
+import { useActionPlanDetails } from "../api/useActionPlanDetails";
+import { useUpdateActionPlan } from "../api/useUpdateActionPlan";
 
 const ApplicationDetails = ({ parentRoute = "/works-ui/employee/works" }) => {
   const { t } = useTranslation();

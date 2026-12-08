@@ -1,4 +1,5 @@
 import masters from "./worksMasters.json";
+import moeMasters from "../../features/mode-of-execution/masters/modeOfExecutionMasters.json";
 
 /**
  * Maps form master names (used in actionPlan.form.json) to live MDMS modules/masters
@@ -30,6 +31,16 @@ const fetchWorksMdms = async (stateId) => {
           { name: "ApprovingDepartment" },
           { name: "DocumentType" },
           { name: "ActionPlanConfig" },
+          { name: "ModeOfExecution" },
+          { name: "GemProcurementType" },
+          { name: "GemCategory" },
+          { name: "GemProductCategory" },
+          { name: "UnitOfMeasurement" },
+          { name: "GstRates" },
+          { name: "SecurityInstrument" },
+          { name: "BidType" },
+          { name: "ExecutionOfficer" },
+          { name: "ContractorMaster" },
         ],
       },
       {
@@ -61,15 +72,26 @@ const fetchWorksMdms = async (stateId) => {
   return promise;
 };
 
-const fallbackOptions = (masterName) =>
-  (masters[masterName] ?? [])
+const fallbackOptions = (masterName) => {
+  if (masterName === "GemProductSubCategory") {
+    const subs = [];
+    (moeMasters.GemProductCategory || []).forEach((cat) => {
+      (cat.subCategories || [])
+        .filter((s) => s.active !== false)
+        .forEach((s) => subs.push({ value: s.code, label: s.name, parent: cat.code }));
+    });
+    return subs;
+  }
+  const list = masters[masterName] ?? moeMasters[masterName] ?? [];
+  return list
     .filter((r) => r.active !== false)
-    .map((r) => ({ value: r.code, label: r.name, parent: r.parent }));
+    .map((r) => ({ value: r.code, label: r.name, parent: r.parent, disabled: Boolean(r.disabled) }));
+};
 
 const toActiveOptions = (list = []) =>
   list
     .filter((r) => r && r.active !== false)
-    .map((r) => ({ value: r.code, label: r.name || r.code, parent: r.parent }));
+    .map((r) => ({ value: r.code, label: r.name || r.code, parent: r.parent, disabled: Boolean(r.disabled) }));
 
 export async function loadOptions(spec) {
   if (spec.source !== "mdms") return [];
@@ -251,6 +273,33 @@ export async function loadOptions(spec) {
     case "ApprovingDepartment": {
       const opts = toActiveOptions(wm.ApprovingDepartment);
       return opts.length > 0 ? opts : fallbackOptions("ApprovingDepartment");
+    }
+
+    case "ModeOfExecution":
+    case "GemProcurementType":
+    case "GemCategory":
+    case "GemProductCategory":
+    case "UnitOfMeasurement":
+    case "GstRates":
+    case "SecurityInstrument":
+    case "BidType":
+    case "ExecutionOfficer":
+    case "ContractorMaster": {
+      const opts = toActiveOptions(wm[spec.master]);
+      return opts.length > 0 ? opts : fallbackOptions(spec.master);
+    }
+
+    case "GemProductSubCategory": {
+      const cats = wm.GemProductCategory || [];
+      const subs = [];
+      cats
+        .filter((c) => c && c.active !== false)
+        .forEach((cat) => {
+          (cat.subCategories || [])
+            .filter((s) => s && s.active !== false)
+            .forEach((s) => subs.push({ value: s.code, label: s.name || s.code, parent: cat.code }));
+        });
+      return subs.length > 0 ? subs : fallbackOptions("GemProductSubCategory");
     }
 
     default:

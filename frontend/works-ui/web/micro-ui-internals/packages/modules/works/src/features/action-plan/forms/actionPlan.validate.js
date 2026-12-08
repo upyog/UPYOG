@@ -1,4 +1,4 @@
-import { toPaise, fromPaise, todayInIndia, normalizeName } from "../form-builder/formEngine";
+import { toPaise, fromPaise, todayInIndia, normalizeName } from "../../../shared/form-builder/formEngine";
 
 // TODO(integration): replace with a real API call that checks whether the Project ID is already registered
 async function projectIdExists(projectId) {

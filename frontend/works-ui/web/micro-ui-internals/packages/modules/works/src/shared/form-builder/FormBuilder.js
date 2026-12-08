@@ -243,20 +243,24 @@ function FileControl({ field, base, value, onChange, disabled, types, tr }) {
                         </button>
                     )}
                 </div>
-                <label style={{ fontSize: "12.5px", fontWeight: 600, color: "#334155" }}>
-                    {tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
-                    <span className="fb-req"> *</span>
-                </label>
-                <input
-                    type="text"
-                    className="fb-input"
-                    disabled={disabled}
-                    required
-                    placeholder={tr("WORKS_AP_DOC_NAME_PLACEHOLDER") || "Enter Document Name / Type"}
-                    aria-label={tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
-                    value={value.documentName ?? ""}
-                    onChange={(e) => onChange({ ...value, documentName: e.target.value })}
-                />
+                {field.requireDocName !== false && (
+                    <>
+                        <label style={{ fontSize: "12.5px", fontWeight: 600, color: "#334155" }}>
+                            {tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                            <span className="fb-req"> *</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="fb-input"
+                            disabled={disabled}
+                            required
+                            placeholder={tr("WORKS_AP_DOC_NAME_PLACEHOLDER") || "Enter Document Name / Type"}
+                            aria-label={tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                            value={value.documentName ?? ""}
+                            onChange={(e) => onChange({ ...value, documentName: e.target.value })}
+                        />
+                    </>
+                )}
             </div>
         );
     }
@@ -337,10 +341,12 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
                         <thead>
                             <tr>
                                 <th>{tr("FB_COL_NAME")}</th>
-                                <th>
-                                    {tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
-                                    <span className="fb-req"> *</span>
-                                </th>
+                                {field.requireDocName !== false && (
+                                    <th>
+                                        {tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                                        <span className="fb-req"> *</span>
+                                    </th>
+                                )}
                                 <th>{tr("FB_COL_TYPE")}</th>
                                 <th>{tr("FB_COL_UPLOADED")}</th>
                                 <th className="fb-table__actions-col" />
@@ -353,24 +359,26 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
                                         <span className="fb-table__filename">{f.name}</span>
                                         {f.size ? <span className="fb-file-chip__size"> ({formatFileSize(f.size)})</span> : null}
                                     </td>
-                                    <td>
-                                        <input
-                                            type="text"
-                                            className="fb-input"
-                                            disabled={disabled}
-                                            required
-                                            placeholder={tr("WORKS_AP_DOC_NAME_PLACEHOLDER") || "Enter Document Name / Type"}
-                                            value={f.documentName ?? ""}
-                                            onChange={(e) => {
-                                                const nextName = e.target.value;
-                                                onChange(
-                                                    list.map((item, idx) =>
-                                                        idx === i ? { ...item, documentName: nextName } : item
-                                                    )
-                                                );
-                                            }}
-                                        />
-                                    </td>
+                                    {field.requireDocName !== false && (
+                                        <td>
+                                            <input
+                                                type="text"
+                                                className="fb-input"
+                                                disabled={disabled}
+                                                required
+                                                placeholder={tr("WORKS_AP_DOC_NAME_PLACEHOLDER") || "Enter Document Name / Type"}
+                                                value={f.documentName ?? ""}
+                                                onChange={(e) => {
+                                                    const nextName = e.target.value;
+                                                    onChange(
+                                                        list.map((item, idx) =>
+                                                            idx === i ? { ...item, documentName: nextName } : item
+                                                        )
+                                                    );
+                                                }}
+                                            />
+                                        </td>
+                                    )}
                                     <td><span className="fb-type-badge">{(f.type || "PDF").split("/").pop().toUpperCase()}</span></td>
                                     <td>{f.uploadedOn}</td>
                                     <td className="fb-table__actions-col">
@@ -434,7 +442,7 @@ function Choice({ field, id, value, onChange, disabled, scope }) {
             <select id={id} className="fb-input fb-select" value={value ?? ""} disabled={disabled || waiting} onChange={(e) => onChange(e.target.value)}>
                 <option value="">{loading ? tr("FB_LOADING") : waiting ? tr("FB_SELECT_PARENT") : tr("FB_SELECT")}</option>
                 {options.map((o) => (
-                    <option key={o.value} value={o.value}>{text(o)}</option>
+                    <option key={o.value} value={o.value} disabled={Boolean(o.disabled)}>{text(o)}</option>
                 ))}
             </select>
         </div>
@@ -449,7 +457,29 @@ function Control(p) {
 
     switch (field.type) {
         case "text":
-            return <input {...base} type="text" maxLength={field.maxLength} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
+            return <input {...base} type="text" maxLength={field.maxLength} placeholder={field.placeholder ? tr(field.placeholder) : undefined} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
+        case "textarea": {
+            const strVal = value ?? "";
+            return (
+                <div>
+                    <textarea
+                        {...base}
+                        rows={field.rows || 3}
+                        maxLength={field.maxLength}
+                        placeholder={field.placeholder ? tr(field.placeholder) : undefined}
+                        value={strVal}
+                        onChange={(e) => onChange(e.target.value)}
+                    />
+                    {(field.minLength || field.maxLength) && (
+                        <p className="fb-hint">
+                            {strVal.length}
+                            {field.maxLength ? ` / ${field.maxLength}` : ""} characters
+                            {field.minLength ? ` (min ${field.minLength})` : ""}
+                        </p>
+                    )}
+                </div>
+            );
+        }
         case "integer":
             return <input {...base} type="text" inputMode="numeric" value={value ?? ""} onChange={(e) => /^\d*$/.test(e.target.value) && onChange(e.target.value)} />;
         case "amount":
@@ -567,6 +597,7 @@ export default function FormBuilder({
     loadOptions,
     validate,
     onSubmit,
+    onSaveDraft,
     onCancel,
     onDirtyChange,
     readOnly = false,
@@ -733,6 +764,32 @@ export default function FormBuilder({
         }
     };
 
+    const visibleSections = useMemo(
+        () => config.sections.filter((s) => E.isVisible(s, values, "")),
+        [config, values]
+    );
+
+    const handleSaveDraftClick = async () => {
+        if (!onSaveDraft || busyRef.current) return;
+        busyRef.current = true;
+        setBusy(true);
+        setFormError(null);
+        try {
+            await onSaveDraft(clean);
+            setDirty(false);
+        } catch (err) {
+            const apiErrors = err?.response?.data?.Errors;
+            const apiError =
+                Array.isArray(apiErrors) && apiErrors.length > 0
+                    ? apiErrors.map((e) => e?.message || e?.description || e?.code).filter(Boolean).join(" | ")
+                    : err?.message;
+            setFormError(apiError || tr("FB_ERR_SUBMIT_FAILED"));
+        } finally {
+            busyRef.current = false;
+            setBusy(false);
+        }
+    };
+
     const ctx = {
         values, clean, computed, errors, warnings, collapsed, readOnly, loadOptions, tr,
         setMany, addItem, removeItem, toggleItem, countErrors,
@@ -754,7 +811,7 @@ export default function FormBuilder({
                             <button
                                 type="button"
                                 className="fb-btn fb-btn--ghost"
-                                onClick={() => setOpenSections(new Set(config.sections.map((s) => s.id)))}
+                                onClick={() => setOpenSections(new Set(visibleSections.map((s) => s.id)))}
                             >
                                 {tr("FB_EXPAND_ALL")}
                             </button>
@@ -770,7 +827,7 @@ export default function FormBuilder({
 
                     {/* Interactive Section Stepper / Quick Jump */}
                     <nav className="fb-stepper" aria-label="Form sections">
-                        {config.sections.map((s, i) => {
+                        {visibleSections.map((s, i) => {
                             const secErrors = Object.keys(errors).filter((p) => sectionOf[E.topName(p)] === s.id).length;
                             const isOpen = openSections.has(s.id);
                             return (
@@ -791,9 +848,9 @@ export default function FormBuilder({
 
                 {/* Sections */}
                 <div className="fb-sections">
-                    {config.sections.map((s, i) => {
+                    {visibleSections.map((s, i) => {
                         const secErrors = Object.keys(errors).filter((p) => sectionOf[E.topName(p)] === s.id).length;
-                        const nextSec = config.sections[i + 1];
+                        const nextSec = visibleSections[i + 1];
                         return (
                             <Panel
                                 key={s.id}
@@ -839,6 +896,11 @@ export default function FormBuilder({
                             {onCancel && (
                                 <button type="button" className="fb-btn fb-btn--ghost" onClick={onCancel} disabled={busy}>
                                     Cancel
+                                </button>
+                            )}
+                            {onSaveDraft && (
+                                <button type="button" className="fb-btn fb-btn--secondary" onClick={handleSaveDraftClick} disabled={busy}>
+                                    {tr(config.draftLabel || "WORKS_MOE_SAVE_DRAFT")}
                                 </button>
                             )}
                             <button type="submit" className="fb-btn fb-btn--primary" disabled={busy}>
