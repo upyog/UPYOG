@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Header, BackButton } from "@nudmcdgnpm/digit-ui-react-components";
-import { useWorksSearch } from "../../api/useWorksInbox";
-import SearchActionPlan from "../../components/inbox/SearchActionPlan";
-import WorksTable from "../../components/inbox/WorksTable";
-import "../../components/inbox/inbox.css";
+import { useWorksSearch } from "../../inbox/api/useWorksInbox";
+import SearchActionPlan from "../../inbox/components/SearchActionPlan";
+import WorksTable from "../../inbox/components/WorksTable";
+import "../../inbox/components/inbox.css";
 
 const SearchApplication = ({ parentRoute = "/works-ui/employee/works" }) => {
   const { t } = useTranslation();

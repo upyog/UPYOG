@@ -3,10 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Loader } from "@nudmcdgnpm/digit-ui-react-components";
 import EmployeeApp from "./pages/employee";
 import WORKSCard from "./WORKScard";
-import CreateActionPlan from "./pages/employee/CreateActionPlan";
-import Inbox from "./pages/employee/Inbox";
-import FormBuilder from "./form-builder/FormBuilder";
-import actionPlanMessages from "./forms/actionPlan.messages.json";
+import CreateActionPlan from "./features/action-plan/pages/CreateActionPlan";
+import Inbox from "./features/inbox/pages/Inbox";
+import FormBuilder from "./shared/form-builder/FormBuilder";
+import actionPlanMessages from "./features/action-plan/forms/actionPlan.messages.json";
+import modeOfExecutionMessages from "./features/mode-of-execution/forms/modeOfExecution.messages.json";
+
+const worksFallbackMessages = { ...actionPlanMessages, ...modeOfExecutionMessages };
 
 /**
  * Components exposed to the Digit ComponentRegistry so other modules / configs
@@ -43,7 +46,7 @@ export const WORKSModule = ({ stateCode, userType, tenants }) => {
   // Register local fallback labels into i18next inside useEffect (never during render)
   useEffect(() => {
     if (!isLoading && i18n && language) {
-      i18n.addResourceBundle(language, "translation", actionPlanMessages, true, false);
+      i18n.addResourceBundle(language, "translation", worksFallbackMessages, true, false);
     }
   }, [i18n, language, isLoading]);
 

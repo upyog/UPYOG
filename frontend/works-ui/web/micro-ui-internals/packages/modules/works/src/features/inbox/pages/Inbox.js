@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Header } from "@nudmcdgnpm/digit-ui-react-components";
-import { useWorksInbox } from "../../api/useWorksInbox";
-import WorksDesktopInbox from "../../components/inbox/WorksDesktopInbox";
-import WorksMobileInbox from "../../components/inbox/WorksMobileInbox";
-import "../../components/inbox/inbox.css";
+import { useWorksInbox } from "../api/useWorksInbox";
+import WorksDesktopInbox from "../components/WorksDesktopInbox";
+import WorksMobileInbox from "../components/WorksMobileInbox";
+import "../components/inbox.css";
 
 const Inbox = ({
   parentRoute = "/works-ui/employee/works",

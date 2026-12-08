@@ -148,7 +148,12 @@ function cleanFields(fields, data, root, scope) {
     return out;
 }
 export const cleanValues = (config, values) =>
-    cleanFields(config.sections.flatMap((s) => s.fields), values, values, "");
+    cleanFields(
+        config.sections.filter((s) => isVisible(s, values, "")).flatMap((s) => s.fields),
+        values,
+        values,
+        ""
+    );
 
 /* ───────── field-level validation (everything the JSON declares) ───────── */
 const isEmpty = (f, v) =>
@@ -160,7 +165,7 @@ function checkFile(f, file, fail, tr) {
         fail(tr("FB_ERR_FILE_TYPE", { file: file.name, types: f.fileTypes.join(", ").toUpperCase() }));
     if (f.maxSizeMB && file.size > f.maxSizeMB * 1024 * 1024)
         fail(tr("FB_ERR_FILE_SIZE", { file: file.name, size: f.maxSizeMB }));
-    if (!file.documentName || !String(file.documentName).trim())
+    if (f.requireDocName !== false && (!file.documentName || !String(file.documentName).trim()))
         fail(tr("FB_ERR_FILE_DOC_NAME", { file: file.name }));
 }
 
@@ -212,7 +217,10 @@ function checkFields(fields, data, root, scope, errors, tr) {
 }
 export function validateFields(config, values, tr) {
     const errors = {};
-    checkFields(config.sections.flatMap((s) => s.fields), values, values, "", errors, tr);
+    const visibleFields = config.sections
+        .filter((s) => isVisible(s, values, ""))
+        .flatMap((s) => s.fields);
+    checkFields(visibleFields, values, values, "", errors, tr);
     return errors;
 }
 
@@ -239,6 +247,11 @@ export function computeAll(config, clean) {
             else if (f.diff) {
                 const val = (k) => (k in out ? out[k] : toPaise(clean[k]) || 0);
                 out[f.name] = val(f.diff[0]) - val(f.diff[1]);
+            } else if (f.formula === "qtyUnitPriceGst") {
+                const q = Number(clean[f.qtyField || "qty"]) || 0;
+                const up = parseFloat(clean[f.unitPriceField || "unitPrice"]) || 0;
+                const gst = parseFloat(clean[f.gstField || "gst"]) || 0;
+                out[f.name] = Math.round(q * up * (1 + gst / 100) * 100);
             }
         })
     );

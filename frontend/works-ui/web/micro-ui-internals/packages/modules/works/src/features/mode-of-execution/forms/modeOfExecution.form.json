@@ -1,0 +1,754 @@
+{
+  "id": "modeOfExecution",
+  "title": "WORKS_MOE_SELECTION_TITLE",
+  "submitLabel": "WORKS_MOE_SUBMIT_FOR_APPROVAL",
+  "draftLabel": "WORKS_MOE_SAVE_DRAFT",
+  "sections": [
+    {
+      "id": "componentMode",
+      "title": "WORKS_MOE_SEC_COMPONENT_MODE",
+      "columns": 2,
+      "fields": [
+        {
+          "name": "componentLabel",
+          "label": "WORKS_MOE_COMPONENT",
+          "type": "text",
+          "readOnly": true
+        },
+        {
+          "name": "approvedAmount",
+          "label": "WORKS_MOE_APPROVED_AMOUNT",
+          "type": "amount",
+          "readOnly": true
+        },
+        {
+          "name": "mode",
+          "label": "WORKS_MOE_MODE_LABEL",
+          "type": "radio",
+          "required": true,
+          "span": 2,
+          "options": {
+            "source": "mdms",
+            "master": "ModeOfExecution",
+            "labelPrefix": "WORKS_MOE_MODE"
+          }
+        },
+        {
+          "name": "justification",
+          "label": "WORKS_MOE_JUSTIFICATION",
+          "type": "textarea",
+          "rows": 3,
+          "required": true,
+          "span": 2,
+          "placeholder": "WORKS_MOE_JUSTIFICATION_PLACEHOLDER"
+        },
+        {
+          "name": "executionOfficer",
+          "label": "WORKS_MOE_EXECUTION_OFFICER",
+          "type": "select",
+          "required": true,
+          "options": {
+            "source": "mdms",
+            "master": "ExecutionOfficer"
+          }
+        },
+        {
+          "name": "remarks",
+          "label": "WORKS_MOE_REMARKS",
+          "type": "textarea",
+          "rows": 2,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "gemDetails",
+      "title": "WORKS_MOE_SEC_GEM_DETAILS",
+      "columns": 2,
+      "visibleWhen": {
+        "field": "mode",
+        "equals": "GEM"
+      },
+      "fields": [
+        {
+          "name": "procurementType",
+          "label": "WORKS_MOE_PROCUREMENT_TYPE",
+          "type": "select",
+          "required": true,
+          "options": {
+            "source": "mdms",
+            "master": "GemProcurementType",
+            "labelPrefix": "WORKS_MOE_PTYPE"
+          }
+        },
+        {
+          "name": "estimatedValue",
+          "label": "WORKS_MOE_ESTIMATED_VALUE",
+          "type": "amount",
+          "required": true
+        },
+        {
+          "name": "balanceAmount",
+          "label": "WORKS_MOE_BALANCE_AMOUNT",
+          "type": "computed",
+          "diff": ["approvedAmount", "estimatedValue"],
+          "format": "currency",
+          "span": 2
+        },
+        {
+          "name": "gemCategory",
+          "label": "WORKS_MOE_GEM_CATEGORY",
+          "type": "select",
+          "options": {
+            "source": "mdms",
+            "master": "GemCategory"
+          },
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "productCategory",
+          "label": "WORKS_MOE_PRODUCT_CATEGORY",
+          "type": "select",
+          "options": {
+            "source": "mdms",
+            "master": "GemProductCategory"
+          },
+          "visibleWhen": {
+            "all": [
+              { "field": "procurementType", "in": ["DP", "L1"] },
+              { "field": "gemCategory", "equals": "GOODS" }
+            ]
+          },
+          "requiredWhen": {
+            "all": [
+              { "field": "procurementType", "in": ["DP", "L1"] },
+              { "field": "gemCategory", "equals": "GOODS" }
+            ]
+          }
+        },
+        {
+          "name": "subCategory",
+          "label": "WORKS_MOE_SUB_CATEGORY",
+          "type": "select",
+          "dependsOn": "productCategory",
+          "options": {
+            "source": "mdms",
+            "master": "GemProductSubCategory"
+          },
+          "visibleWhen": {
+            "all": [
+              { "field": "procurementType", "in": ["DP", "L1"] },
+              { "field": "gemCategory", "equals": "GOODS" }
+            ]
+          },
+          "requiredWhen": {
+            "all": [
+              { "field": "procurementType", "in": ["DP", "L1"] },
+              { "field": "gemCategory", "equals": "GOODS" }
+            ]
+          }
+        },
+        {
+          "name": "itemDescription",
+          "label": "WORKS_MOE_ITEM_DESC",
+          "type": "textarea",
+          "rows": 3,
+          "minLength": 50,
+          "maxLength": 500,
+          "span": 2,
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "qty",
+          "label": "WORKS_MOE_QTY",
+          "type": "integer",
+          "min": 1,
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "unit",
+          "label": "WORKS_MOE_UNIT",
+          "type": "select",
+          "options": {
+            "source": "mdms",
+            "master": "UnitOfMeasurement"
+          },
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "unitPrice",
+          "label": "WORKS_MOE_UNIT_PRICE",
+          "type": "amount",
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "gst",
+          "label": "WORKS_MOE_GST",
+          "type": "select",
+          "options": {
+            "source": "mdms",
+            "master": "GstRates"
+          },
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "totalValue",
+          "label": "WORKS_MOE_TOTAL_VALUE",
+          "type": "computed",
+          "formula": "qtyUnitPriceGst",
+          "format": "currency",
+          "span": 2,
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "sellersCompared",
+          "type": "repeat",
+          "min": 1,
+          "max": 20,
+          "columns": 2,
+          "itemLabel": "WORKS_MOE_SELLER_NAME",
+          "itemTitle": "Seller {n}: {sellerName}",
+          "addLabel": "WORKS_MOE_ADD_SELLER",
+          "visibleWhen": { "field": "procurementType", "equals": "L1" },
+          "fields": [
+            {
+              "name": "sellerName",
+              "label": "WORKS_MOE_SELLER_NAME",
+              "type": "select",
+              "required": true,
+              "options": {
+                "source": "mdms",
+                "master": "ContractorMaster"
+              }
+            },
+            {
+              "name": "makeOem",
+              "label": "WORKS_MOE_MAKE_OEM",
+              "type": "text"
+            },
+            {
+              "name": "unit",
+              "label": "WORKS_MOE_UNIT",
+              "type": "select",
+              "required": true,
+              "options": {
+                "source": "mdms",
+                "master": "UnitOfMeasurement"
+              }
+            },
+            {
+              "name": "unitPrice",
+              "label": "WORKS_MOE_UNIT_PRICE",
+              "type": "amount",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "l1FewerSellersJustification",
+          "label": "WORKS_MOE_L1_FEWER_JUST",
+          "type": "textarea",
+          "rows": 2,
+          "span": 2,
+          "visibleWhen": { "field": "procurementType", "equals": "L1" }
+        },
+        {
+          "name": "tieBreakRemark",
+          "label": "WORKS_MOE_TIE_REMARK",
+          "type": "textarea",
+          "rows": 2,
+          "span": 2,
+          "visibleWhen": { "field": "procurementType", "equals": "L1" }
+        },
+        {
+          "name": "arptsRef",
+          "label": "WORKS_MOE_GEMARPTS_REF",
+          "type": "text",
+          "visibleWhen": { "field": "procurementType", "equals": "DP" }
+        },
+        {
+          "name": "orderNo",
+          "label": "WORKS_MOE_GEM_ORDER_NO",
+          "type": "text",
+          "maxLength": 30,
+          "pattern": "^[A-Za-z0-9]{10,30}$",
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "orderDate",
+          "label": "WORKS_MOE_ORDER_DATE",
+          "type": "date",
+          "maxDate": "today",
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "consignee",
+          "label": "WORKS_MOE_CONSIGNEE_DETAILS",
+          "type": "textarea",
+          "rows": 2,
+          "span": 2,
+          "visibleWhen": { "field": "procurementType", "equals": "DP" },
+          "requiredWhen": { "field": "procurementType", "equals": "DP" }
+        },
+        {
+          "name": "deliveryDate",
+          "label": "WORKS_MOE_DELIVERY_DATE",
+          "type": "date",
+          "visibleWhen": { "field": "procurementType", "equals": "DP" },
+          "requiredWhen": { "field": "procurementType", "equals": "DP" }
+        },
+        {
+          "name": "amountPaid",
+          "label": "WORKS_MOE_AMOUNT_PAID",
+          "type": "amount",
+          "visibleWhen": { "field": "procurementType", "equals": "DP" },
+          "requiredWhen": { "field": "procurementType", "equals": "DP" }
+        },
+        {
+          "name": "dpConfirm",
+          "label": "WORKS_MOE_DP_CONFIRM",
+          "type": "checkbox",
+          "mustBeTrue": true,
+          "span": 2,
+          "visibleWhen": { "field": "procurementType", "equals": "DP" }
+        },
+        {
+          "name": "bidType",
+          "label": "WORKS_MOE_BID_TYPE",
+          "type": "radio",
+          "options": {
+            "source": "mdms",
+            "master": "BidType"
+          },
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "bidNo",
+          "label": "WORKS_MOE_GEM_BID_NO",
+          "type": "text",
+          "pattern": "^[A-Za-z0-9/-]+$",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "scopeOfWork",
+          "label": "WORKS_MOE_SCOPE_OF_WORK",
+          "type": "textarea",
+          "rows": 3,
+          "minLength": 10,
+          "maxLength": 1000,
+          "span": 2,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "publishDate",
+          "label": "WORKS_MOE_BID_PUBLISH_DATE",
+          "type": "date",
+          "maxDate": "today",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "endDate",
+          "label": "WORKS_MOE_BID_END_DATE",
+          "type": "date",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "openingDate",
+          "label": "WORKS_MOE_BID_OPENING_DATE",
+          "type": "date",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "preBidDate",
+          "label": "WORKS_MOE_PRE_BID_DATE",
+          "type": "date",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "bidValidity",
+          "label": "WORKS_MOE_BID_VALIDITY",
+          "type": "integer",
+          "min": 30,
+          "max": 180,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "emdApplicable",
+          "label": "WORKS_MOE_EMD_APPLICABLE",
+          "type": "radio",
+          "options": [
+            { "value": "YES", "label": "FB_YES" },
+            { "value": "NO", "label": "FB_NO" }
+          ],
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "emdAmount",
+          "label": "WORKS_MOE_EMD_AMOUNT",
+          "type": "amount",
+          "visibleWhen": {
+            "all": [
+              { "field": "procurementType", "equals": "BID" },
+              { "field": "emdApplicable", "equals": "YES" }
+            ]
+          },
+          "requiredWhen": {
+            "all": [
+              { "field": "procurementType", "equals": "BID" },
+              { "field": "emdApplicable", "equals": "YES" }
+            ]
+          }
+        },
+        {
+          "name": "gemContractNumber",
+          "label": "WORKS_MOE_GEM_CONTRACT_NO",
+          "type": "text",
+          "pattern": "^[A-Za-z0-9/-]+$",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "awardDate",
+          "label": "WORKS_MOE_AWARD_DATE",
+          "type": "date",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "awardedValue",
+          "label": "WORKS_MOE_AWARDED_VALUE",
+          "type": "amount",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "contractPeriodDays",
+          "label": "WORKS_MOE_CONTRACT_PERIOD_DAYS",
+          "type": "integer",
+          "min": 1,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "performanceSecurityAmount",
+          "label": "WORKS_MOE_PERF_SECURITY_AMT",
+          "type": "amount",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "performanceSecurityValidity",
+          "label": "WORKS_MOE_PERF_SECURITY_VALIDITY",
+          "type": "integer",
+          "min": 1,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "performanceSecurityInstrument",
+          "label": "WORKS_MOE_PERF_SECURITY_INSTRUMENT",
+          "type": "select",
+          "options": {
+            "source": "mdms",
+            "master": "SecurityInstrument"
+          },
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        }
+      ]
+    },
+    {
+      "id": "sellerBidders",
+      "title": "WORKS_MOE_SEC_SELLER_BIDDERS",
+      "columns": 2,
+      "visibleWhen": {
+        "field": "mode",
+        "equals": "GEM"
+      },
+      "fields": [
+        {
+          "name": "bidders",
+          "type": "repeat",
+          "min": 1,
+          "max": 20,
+          "columns": 2,
+          "itemLabel": "WORKS_MOE_BIDDER_NAME",
+          "itemTitle": "Bidder {n}: {bidderName}",
+          "addLabel": "WORKS_MOE_ADD_BIDDER",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "fields": [
+            {
+              "name": "bidderName",
+              "label": "WORKS_MOE_BIDDER_NAME",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "gemSellerId",
+              "label": "WORKS_MOE_GEM_SELLER_ID",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "technicalStatus",
+              "label": "WORKS_MOE_TECH_STATUS",
+              "type": "select",
+              "required": true,
+              "default": "QUALIFIED",
+              "options": [
+                { "value": "QUALIFIED", "label": "Qualified" },
+                { "value": "DISQUALIFIED", "label": "Disqualified" }
+              ]
+            },
+            {
+              "name": "disqualificationReason",
+              "label": "WORKS_MOE_DISQ_REASON",
+              "type": "text",
+              "visibleWhen": { "field": "technicalStatus", "equals": "DISQUALIFIED" },
+              "requiredWhen": { "field": "technicalStatus", "equals": "DISQUALIFIED" }
+            },
+            {
+              "name": "quotedPrice",
+              "label": "WORKS_MOE_QUOTED_PRICE",
+              "type": "amount",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "fewerBidsJustification",
+          "label": "WORKS_MOE_FEW_BIDS_JUST",
+          "type": "textarea",
+          "rows": 2,
+          "span": 2,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "sellerName",
+          "label": "WORKS_MOE_VENDOR_NAME",
+          "type": "select",
+          "required": true,
+          "options": {
+            "source": "mdms",
+            "master": "ContractorMaster"
+          }
+        },
+        {
+          "name": "sellerGemId",
+          "label": "WORKS_MOE_GEM_SELLER_ID",
+          "type": "text",
+          "required": true,
+          "pattern": "^[A-Za-z0-9/-]+$"
+        },
+        {
+          "name": "sellerGstin",
+          "label": "WORKS_MOE_GSTIN",
+          "type": "text",
+          "maxLength": 15,
+          "pattern": "^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$"
+        },
+        {
+          "name": "sellerPan",
+          "label": "WORKS_MOE_PAN",
+          "type": "text",
+          "maxLength": 10,
+          "pattern": "^[A-Z]{5}\\d{4}[A-Z]$",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "sellerMobile",
+          "label": "WORKS_MOE_VENDOR_MOBILE",
+          "type": "text",
+          "maxLength": 10,
+          "pattern": "^\\d{10}$",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "sellerEmail",
+          "label": "WORKS_MOE_VENDOR_EMAIL",
+          "type": "text",
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "sellerAddress",
+          "label": "WORKS_MOE_VENDOR_ADDRESS",
+          "type": "textarea",
+          "rows": 2,
+          "span": 2
+        }
+      ]
+    },
+    {
+      "id": "documents",
+      "title": "WORKS_MOE_SEC_DOCUMENTS",
+      "columns": 2,
+      "visibleWhen": {
+        "field": "mode",
+        "equals": "GEM"
+      },
+      "fields": [
+        {
+          "name": "docOrderCopy",
+          "label": "WORKS_MOE_DOC_ORDER_COPY",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "visibleWhen": { "field": "procurementType", "in": ["DP", "L1"] },
+          "requiredWhen": { "field": "procurementType", "in": ["DP", "L1"] }
+        },
+        {
+          "name": "docBidDocument",
+          "label": "WORKS_MOE_DOC_BID_DOCUMENT",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "docApprovalNote",
+          "label": "WORKS_MOE_DOC_APPROVAL_NOTE",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "docPreBidMeeting",
+          "label": "WORKS_MOE_DOC_PRE_BID_MEETING",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "docTenderCommittee",
+          "label": "WORKS_MOE_DOC_TENDER_COMMITTEE",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "docTer",
+          "label": "WORKS_MOE_DOC_TER",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "docAwardCopy",
+          "label": "WORKS_MOE_DOC_AWARD_COPY",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "visibleWhen": { "field": "procurementType", "equals": "BID" },
+          "requiredWhen": { "field": "procurementType", "equals": "BID" }
+        },
+        {
+          "name": "docComparisonSheet",
+          "label": "WORKS_MOE_DOC_COMPARISON_SHEET",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "visibleWhen": { "field": "procurementType", "equals": "L1" },
+          "requiredWhen": { "field": "procurementType", "equals": "L1" }
+        },
+        {
+          "name": "docFinanceApproval",
+          "label": "WORKS_MOE_DOC_FINANCE_APPROVAL",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "required": true
+        },
+        {
+          "name": "docContractOrder",
+          "label": "WORKS_MOE_DOC_CONTRACT_ORDER",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false,
+          "required": true
+        },
+        {
+          "name": "docOrderSummary",
+          "label": "WORKS_MOE_DOC_ORDER_SUMMARY",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false
+        },
+        {
+          "name": "docFinancialDetails",
+          "label": "WORKS_MOE_DOC_FINANCIAL_DETAILS",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false
+        },
+        {
+          "name": "docSanctionOrder",
+          "label": "WORKS_MOE_DOC_SANCTION_ORDER",
+          "type": "fileList",
+          "fileTypes": ["pdf"],
+          "maxSizeMB": 50,
+          "maxFiles": 5,
+          "requireDocName": false
+        }
+      ]
+    },
+    {
+      "id": "reviewDeclaration",
+      "title": "WORKS_MOE_SEC_REVIEW",
+      "columns": 2,
+      "fields": [
+        {
+          "name": "declaration",
+          "label": "WORKS_MOE_DECLARATION_TEXT",
+          "type": "checkbox",
+          "mustBeTrue": true,
+          "span": 2
+        }
+      ]
+    }
+  ]
+}
