@@ -148,7 +148,8 @@ const WORKSActionModal = ({
 
     body.push(
       {
-        label: `${t("WF_COMMON_COMMENTS", "Comments")} *`,
+        label: t("WF_COMMON_COMMENTS", "Comments"),
+        labelChildren: <span style={{ color: "#d4351c", marginLeft: "4px" }}>*</span>,
         type: "textarea",
         populators: {
           name: "comments",
@@ -158,7 +159,10 @@ const WORKSActionModal = ({
         },
       },
       {
-        label: `${t("CS_ACTION_SUPPORTING_DOCUMENTS", "Supporting Document")}${action?.docUploadRequired ? " *" : ""}`,
+        label: t("CS_ACTION_SUPPORTING_DOCUMENTS", "Supporting Document"),
+        ...(action?.docUploadRequired
+          ? { labelChildren: <span style={{ color: "#d4351c", marginLeft: "4px" }}>*</span> }
+          : {}),
         populators: (
           <UploadFile
             id="works-workflow-doc"
