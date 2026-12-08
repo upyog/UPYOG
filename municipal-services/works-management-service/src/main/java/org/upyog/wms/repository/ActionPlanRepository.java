@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.toList;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -111,9 +112,16 @@ public class ActionPlanRepository {
                 .filter(b -> b.getComponentId() == null).collect(groupingBy(Beneficiary::getActionPlanId));
         Map<String, List<Beneficiary>> componentBeneficiaries = beneficiaries.stream()
                 .filter(b -> b.getComponentId() != null).collect(groupingBy(Beneficiary::getComponentId));
-        Map<String, List<Component>> componentsByProjectDetail = components.values().stream()
-                .flatMap(Collection::stream)
-                .collect(groupingBy(Component::getProjectDetailId));
+        Map<String, List<Component>> componentsByProjectDetail = new HashMap<>();
+        for (List<Component> componentList : components.values()) {
+            for (Component component : componentList) {
+                if (component.getProjectDetailId() != null) {
+                    componentsByProjectDetail
+                            .computeIfAbsent(component.getProjectDetailId(), key -> new ArrayList<>())
+                            .add(component);
+                }
+            }
+        }
 
         for (ActionPlan plan : plans) {
             String id = plan.getId();
