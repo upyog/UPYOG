@@ -1,6 +1,7 @@
 package org.upyog.wms.web.models;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -51,6 +52,10 @@ public class Component {
     /** ACTIVE, or INACTIVE when removed in a revision (kept for history). */
     @Size(max = 32)
     private String status;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean eligible;
 
     private Boolean isActive;
 

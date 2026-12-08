@@ -6,14 +6,19 @@ import static java.util.stream.Collectors.toList;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Repository;
+import org.upyog.wms.constants.MoeConstants;
 import org.upyog.wms.repository.querybuilder.ActionPlanQueryBuilder;
 import org.upyog.wms.repository.rowmapper.ActionPlanRowMapper;
 import org.upyog.wms.web.models.ActionPlan;
@@ -95,6 +100,7 @@ public class ActionPlanRepository {
         Map<String, List<Document>> recommendationDocs = children("eg_wms_ap_recommendation_document",
                 "recommendationid", recommendationIds, "createdtime, id", rowMapper.document());
         List<String> componentIds = ids(components, Component::getId);
+        Set<String> existingMoeComponents = existingMoeComponents(components);
         Map<String, List<Document>> componentDocs = children("eg_wms_ap_component_document", "componentid",
                 componentIds, "createdtime, id", rowMapper.document());
 
@@ -106,9 +112,16 @@ public class ActionPlanRepository {
                 .filter(b -> b.getComponentId() == null).collect(groupingBy(Beneficiary::getActionPlanId));
         Map<String, List<Beneficiary>> componentBeneficiaries = beneficiaries.stream()
                 .filter(b -> b.getComponentId() != null).collect(groupingBy(Beneficiary::getComponentId));
-        Map<String, List<Component>> componentsByProjectDetail = components.values().stream()
-                .flatMap(Collection::stream)
-                .collect(groupingBy(Component::getProjectDetailId));
+        Map<String, List<Component>> componentsByProjectDetail = new HashMap<>();
+        for (List<Component> componentList : components.values()) {
+            for (Component component : componentList) {
+                if (component.getProjectDetailId() != null) {
+                    componentsByProjectDetail
+                            .computeIfAbsent(component.getProjectDetailId(), key -> new ArrayList<>())
+                            .add(component);
+                }
+            }
+        }
 
         for (ActionPlan plan : plans) {
             String id = plan.getId();
@@ -124,6 +137,7 @@ public class ActionPlanRepository {
 
             List<Component> comps = components.getOrDefault(id, List.of());
             comps.forEach(c -> {
+                c.setEligible(isEligible(plan, c, existingMoeComponents));
                 c.setFundDetails(componentFunds.getOrDefault(c.getId(), List.of()));
                 c.setBeneficiaries(componentBeneficiaries.getOrDefault(c.getId(), List.of()));
                 c.setDocuments(componentDocs.getOrDefault(c.getId(), List.of()));
@@ -131,6 +145,51 @@ public class ActionPlanRepository {
             plan.getProjectDetails().forEach(detail -> detail.setComponents(
                     componentsByProjectDetail.getOrDefault(detail.getId(), List.of())));
         }
+    }
+
+
+    private Set<String> existingMoeComponents(Map<String, List<Component>> components) {
+        List<Component> allComponents = components.values().stream()
+                .flatMap(Collection::stream)
+                .filter(c -> c.getTenantId() != null && c.getId() != null)
+                .toList();
+        if (allComponents.isEmpty()) {
+            return Set.of();
+        }
+
+        Set<String> existing = new HashSet<>();
+        for (int from = 0; from < allComponents.size(); from += IN_CHUNK) {
+            List<Component> chunk = allComponents.subList(from, Math.min(from + IN_CHUNK, allComponents.size()));
+            StringBuilder sql = new StringBuilder(
+                    "SELECT tenantid, componentid FROM eg_wms_mode_of_execution "
+                            + "WHERE isactive = true AND (");
+            List<Object> params = new ArrayList<>();
+            for (int i = 0; i < chunk.size(); i++) {
+                if (i > 0) {
+                    sql.append(" OR ");
+                }
+                sql.append("(tenantid = ? AND componentid = ?)");
+                params.add(chunk.get(i).getTenantId());
+                params.add(chunk.get(i).getId());
+            }
+            sql.append(")");
+            jdbcTemplate.query(sql.toString(), (RowCallbackHandler) rs ->
+                    existing.add(componentKey(rs.getString("tenantid"), rs.getString("componentid"))),
+                    params.toArray());
+        }
+        return existing;
+    }
+
+    private static String componentKey(String tenantId, String componentId) {
+        return tenantId + "\u0000" + componentId;
+    }
+
+    private static boolean isEligible(ActionPlan plan, Component component, Set<String> existingMoeComponents) {
+        return MoeConstants.ACTION_PLAN_APPROVED.equalsIgnoreCase(plan.getStatus())
+                && Boolean.TRUE.equals(plan.getIsLatestVersion())
+                && MoeConstants.COMPONENT_ACTIVE.equalsIgnoreCase(component.getStatus())
+                && Boolean.TRUE.equals(component.getIsActive())
+                && !existingMoeComponents.contains(componentKey(component.getTenantId(), component.getId()));
     }
 
     /** Child rows grouped by parent id. */
