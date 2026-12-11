@@ -58,7 +58,7 @@ public class ModeOfExecutionValidator {
 
     /** Resolves the Action Plan Component that this MoE is attached to (used by the service too). */
     public record EligibleComponent(ActionPlan plan, String componentId, BigDecimal approvedAmount,
-                                     Long planStart, Long planEnd) {
+                                    Long planStart, Long planEnd) {
     }
 
     /** Entry point for _create. Expects {@code existing == null}. */
@@ -80,6 +80,10 @@ public class ModeOfExecutionValidator {
         ValidationErrors errors = new ValidationErrors();
         if (isBlank(criteria.getTenantId())) {
             errors.add(ErrorCodes.MOE_REQUIRED, "tenantId", "tenantId is mandatory.");
+        }
+        if (criteria.getProjectIds() == null || criteria.getProjectIds().isEmpty()
+                || criteria.getProjectIds().stream().allMatch(id -> isBlank(id))) {
+            errors.add(ErrorCodes.MOE_REQUIRED, "projectIds", "Project ID is mandatory.");
         }
         if (criteria.getSortOrder() != null
                 && !"ASC".equalsIgnoreCase(criteria.getSortOrder())
@@ -253,9 +257,20 @@ public class ModeOfExecutionValidator {
         }
         BigDecimal approved = eligible == null ? null : eligible.approvedAmount();
         if (approved != null && moe.getEstimatedValue().compareTo(approved) > 0) {
-            errors.add(ErrorCodes.MOE_VALUE_EXCEEDS_APPROVED, "estimatedValue",
-                    "Procurement value cannot exceed the Approved Component Amount ("
-                            + approved.toPlainString() + ").");
+            // FR-6: overage is allowed when the user supplies a dedicated justification AND
+            // at least one active supporting document (MDMS document type OVERAGE_SUPPORTING).
+            if (isBlank(moe.getOverageJustification())) {
+                errors.add(ErrorCodes.MOE_REQUIRED, "overageJustification",
+                        "Justification is mandatory when Estimated Value exceeds the Approved Component Amount ("
+                                + approved.toPlainString() + ").");
+            }
+            boolean hasSupportingDoc = nn(moe.getDocuments()).stream()
+                    .anyMatch(d -> !Boolean.FALSE.equals(d.getIsActive())
+                            && "OVERAGE_SUPPORTING".equalsIgnoreCase(d.getDocumentType()));
+            if (!hasSupportingDoc) {
+                errors.add(ErrorCodes.MOE_DOCUMENT_REQUIRED, "documents.overageSupporting",
+                        "Upload at least one supporting document when Estimated Value exceeds the Approved Component Amount.");
+            }
         }
         ProcurementType pt = parsePt(moe.getProcurementType(), errors);
         if (pt == null) {
@@ -409,6 +424,13 @@ public class ModeOfExecutionValidator {
     private void validateBid(ModeOfExecution moe, EligibleComponent eligible, ModeExecutionMdmsData masters,
                              ModeOfExecution existing, ValidationErrors errors) {
         Config config = masters.config();
+        if (moe.getIsFreshBid() == null) {
+            errors.add(ErrorCodes.MOE_REQUIRED, "isFreshBid",
+                    "Select whether this is a Fresh Bid (Yes) or Scrap Bid (No).");
+        } else if (Boolean.FALSE.equals(moe.getIsFreshBid())) {
+            validateScrapBid(moe, errors);
+            return;
+        }
         require(errors, "bidType", moe.getBidType());
         master(errors, "bidType", moe.getBidType(), masters.bidTypes());
         require(errors, "gemBidNumber", moe.getGemBidNumber());
@@ -486,7 +508,7 @@ public class ModeOfExecutionValidator {
         }
         if (config.performanceSecurityRequired()
                 && (moe.getPerformanceSecurityAmount() == null
-                        || moe.getPerformanceSecurityAmount().signum() <= 0)) {
+                || moe.getPerformanceSecurityAmount().signum() <= 0)) {
             errors.add(ErrorCodes.MOE_PERFORMANCE_SECURITY_REQUIRED, "performanceSecurityAmount",
                     "Performance Security is required as per configuration.");
         }
@@ -495,6 +517,45 @@ public class ModeOfExecutionValidator {
                     masters.performanceSecurityInstruments());
         }
         validateSelectedSellerPresent(moe, errors);
+    }
+
+    /** Scrap Bid flow (Required Changes #8, isFreshBid = false). */
+    private void validateScrapBid(ModeOfExecution moe, ValidationErrors errors) {
+        if (moe.getBidPublishDate() == null) {
+            errors.add(ErrorCodes.MOE_REQUIRED, "bidPublishDate", "Bid Publish Date is mandatory.");
+        }
+        if (moe.getBidOpeningDate() == null) {
+            errors.add(ErrorCodes.MOE_REQUIRED, "bidOpeningDate", "Opening Date is mandatory.");
+        }
+        if (moe.getBidEndDate() == null) {
+            errors.add(ErrorCodes.MOE_REQUIRED, "bidEndDate", "End Date is mandatory.");
+        }
+        if (moe.getBidValidityDays() == null) {
+            errors.add(ErrorCodes.MOE_REQUIRED, "bidValidityDays", "Bid Validity is mandatory.");
+        }
+        if (moe.getExtensionRenewal() == null) {
+            errors.add(ErrorCodes.MOE_REQUIRED, "extensionRenewal",
+                    "Select whether this is an Extension / Renewal (Yes / No).");
+        } else if (Boolean.TRUE.equals(moe.getExtensionRenewal())) {
+            if (moe.getExtendedPeriodDays() == null || moe.getExtendedPeriodDays() <= 0) {
+                errors.add(ErrorCodes.MOE_REQUIRED, "extendedPeriodDays",
+                        "Extended Period (days) is mandatory when Extension / Renewal = Yes.");
+            }
+        } else if (moe.getExtendedPeriodDays() != null) {
+            errors.add(ErrorCodes.MOE_INVALID_FORMAT, "extendedPeriodDays",
+                    "Extended Period must be empty when Extension / Renewal = No.");
+        }
+        if (isBlank(moe.getScrapBidJustification())) {
+            errors.add(ErrorCodes.MOE_REQUIRED, "scrapBidJustification",
+                    "Justification is mandatory on the Scrap Bid flow.");
+        }
+        boolean hasSupportingDoc = nn(moe.getDocuments()).stream()
+                .anyMatch(d -> !Boolean.FALSE.equals(d.getIsActive())
+                        && "SCRAP_BID_SUPPORTING".equalsIgnoreCase(d.getDocumentType()));
+        if (!hasSupportingDoc) {
+            errors.add(ErrorCodes.MOE_DOCUMENT_REQUIRED, "documents.scrapBidSupporting",
+                    "Upload at least one Scrap Bid supporting document.");
+        }
     }
 
     // ---- Shared helpers ----

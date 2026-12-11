@@ -91,6 +91,10 @@ public class ModeOfExecution {
     @Digits(integer = 13, fraction = 2)
     private BigDecimal estimatedValue;
 
+    /** Mandatory when {@link #estimatedValue} exceeds the component's Approved Amount. */
+    @Size(max = 4000)
+    private String overageJustification;
+
     // Item block (DP, L1)
     @Size(max = 16)
     private String gemCategory;
@@ -161,6 +165,20 @@ public class ModeOfExecution {
 
     @Min(0)
     private Integer bidValidityDays;
+
+    /** TRUE = Fresh Bid; FALSE = Scrap Bid. Drives which fields below are mandatory. */
+    private Boolean isFreshBid;
+
+    /** Scrap Bid only. TRUE = requires {@link #extendedPeriodDays}. */
+    private Boolean extensionRenewal;
+
+    /** Scrap Bid only. Mandatory when {@link #extensionRenewal} is TRUE. */
+    @Min(1)
+    private Integer extendedPeriodDays;
+
+    /** Scrap Bid only. Mandatory on the Scrap Bid flow. */
+    @Size(max = 4000)
+    private String scrapBidJustification;
 
     /** Yes | No. */
     @Size(max = 8)
