@@ -40,6 +40,7 @@ public class ModeOfExecutionRowMapper {
                 // GeM flat columns
                 .procurementType(rs.getString("procurementtype"))
                 .estimatedValue(rs.getBigDecimal("estimatedvalue"))
+                .overageJustification(rs.getString("overagejustification"))
                 .gemCategory(rs.getString("gemcategory"))
                 .productCategory(rs.getString("productcategory"))
                 .subCategory(rs.getString("subcategory"))
@@ -63,6 +64,10 @@ public class ModeOfExecutionRowMapper {
                 .bidOpeningDate(rs.getObject("bidopeningdate", Long.class))
                 .preBidMeetingDate(rs.getObject("prebidmeetingdate", Long.class))
                 .bidValidityDays(rs.getObject("bidvaliditydays", Integer.class))
+                .isFreshBid(rs.getObject("isfreshbid", Boolean.class))
+                .extensionRenewal(rs.getObject("extensionrenewal", Boolean.class))
+                .extendedPeriodDays(rs.getObject("extendedperioddays", Integer.class))
+                .scrapBidJustification(rs.getString("scrapbidjustification"))
                 .emdApplicable(rs.getString("emdapplicable"))
                 .emdAmount(rs.getBigDecimal("emdamount"))
                 .gemContractNumber(rs.getString("gemcontractnumber"))
