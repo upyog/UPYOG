@@ -5,10 +5,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import jakarta.validation.Valid;
-import org.egov.pg.web.models.*;
 import org.egov.pg.models.Transaction;
 import org.egov.pg.service.GatewayService;
+import org.egov.pg.service.TransactionAccessService;
 import org.egov.pg.service.TransactionService;
 import org.egov.pg.utils.ResponseInfoFactory;
 import org.egov.pg.web.models.RequestInfoWrapper;
@@ -21,13 +20,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -40,13 +39,15 @@ public class TransactionsApiController {
 
     private final TransactionService transactionService;
     private final GatewayService gatewayService;
+    private final TransactionAccessService transactionAccessService;
 
 
     @Autowired
     public TransactionsApiController(TransactionService transactionService, GatewayService
-            gatewayService) {
+            gatewayService,TransactionAccessService transactionAccessService) {
         this.transactionService = transactionService;
         this.gatewayService = gatewayService;
+        this.transactionAccessService = transactionAccessService;
     }
 
 
@@ -81,7 +82,8 @@ public class TransactionsApiController {
                                                                         @ModelAttribute TransactionCriteria transactionCriteria) {
         transactionCriteria.setOffset(0);
         transactionCriteria.setLimit(5);
-        List<Transaction> transactions = transactionService.getTransactions(transactionCriteria);
+        List<Transaction> transactions = transactionAccessService.maskPayerDetails(requestInfoWrapper.getRequestInfo(),
+                transactionService.getTransactions(transactionCriteria));
         ResponseInfo responseInfo = ResponseInfoFactory.createResponseInfoFromRequestInfo(requestInfoWrapper
                 .getRequestInfo(), true);
         TransactionResponse response = new TransactionResponse(responseInfo, transactions);

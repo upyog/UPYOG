@@ -1,8 +1,8 @@
 package org.egov.user.security;
 
 import org.egov.user.domain.service.RedisOAuth2AuthorizationService;
-import org.egov.user.security.oauth2.custom.CustomTokenEnhancer;
 import org.egov.user.security.oauth2.custom.CustomOpaqueTokenGenerator;
+import org.egov.user.security.oauth2.custom.CustomJwtTokenCustomizer;
 import org.egov.user.security.oauth2.custom.CustomOpaqueRefreshTokenGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -79,7 +79,7 @@ public class AuthorizationServerConfiguration {
     private PasswordEncoder passwordEncoder;
     
     @Autowired
-    private CustomTokenEnhancer customTokenEnhancer;
+    private CustomJwtTokenCustomizer customTokenEnhancer;
     
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;

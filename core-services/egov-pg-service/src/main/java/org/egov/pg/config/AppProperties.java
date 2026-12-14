@@ -109,6 +109,13 @@ public class AppProperties {
     private final Integer earlyReconcileJobRunIntervalRefund;
     
     private final String paymentRefundTopic;
+    
+    private final Integer stateLevelTenantLength;
+
+    private final Boolean isEnvironmentCentralInstance;
+
+    private final String pgSearchAuthzMode;
+    
     @Autowired
     public AppProperties(Environment environment){
         this.earlyReconcileJobRunInterval = Integer.valueOf(environment.getRequiredProperty("pg.earlyReconcileJobRunInterval.mins"));
@@ -159,6 +166,9 @@ public class AppProperties {
         this.saveRefundTxnsTopic = environment.getRequiredProperty("persister.save.pg.refund");
         this.updateRefundTxnsTopic = environment.getRequiredProperty("persister.update.pg.refund");
         this.paymentRefundTopic=environment.getRequiredProperty("egov.collectionservice.payment.refund");
+        this.stateLevelTenantLength = Integer.parseInt(environment.getRequiredProperty("state.level.tenantid.length"));
+        this.isEnvironmentCentralInstance = Boolean.parseBoolean(environment.getRequiredProperty("is.environment.central.instance"));
+        this.pgSearchAuthzMode = environment.getProperty("pg.search.authz.mode", "log");
     }
 
 }
