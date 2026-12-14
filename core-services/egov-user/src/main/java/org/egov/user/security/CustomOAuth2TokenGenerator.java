@@ -1,16 +1,13 @@
 package org.egov.user.security;
 
-import org.egov.user.security.oauth2.custom.CustomTokenEnhancer;
+import org.egov.user.security.oauth2.custom.CustomJwtTokenCustomizer;
 import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
 
 public class CustomOAuth2TokenGenerator implements OAuth2TokenGenerator<OAuth2Token> {
     
-    private final CustomTokenEnhancer customTokenEnhancer;
-    
-    public CustomOAuth2TokenGenerator(CustomTokenEnhancer customTokenEnhancer) {
-        this.customTokenEnhancer = customTokenEnhancer;
+    public CustomOAuth2TokenGenerator(CustomJwtTokenCustomizer customTokenEnhancer) {
     }
     
     @Override
