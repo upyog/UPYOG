@@ -266,6 +266,7 @@ public class ModeOfExecutionValidator {
             }
             boolean hasSupportingDoc = nn(moe.getDocuments()).stream()
                     .anyMatch(d -> !Boolean.FALSE.equals(d.getIsActive())
+                            && !isBlank(d.getFileStoreId())
                             && "OVERAGE_SUPPORTING".equalsIgnoreCase(d.getDocumentType()));
             if (!hasSupportingDoc) {
                 errors.add(ErrorCodes.MOE_DOCUMENT_REQUIRED, "documents.overageSupporting",
