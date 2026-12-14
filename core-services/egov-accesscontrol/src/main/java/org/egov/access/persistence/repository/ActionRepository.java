@@ -715,7 +715,7 @@ private List<Action> convertToAction(ActionRequest actionRequest,JSONArray actio
 		act.setUrl(actionsArray.getJSONObject(i).getString("url"));
 		} else {act.setUrl("");}
 		if(actionsArray.getJSONObject(i).has("enabled")){
-		act.setEnabled(actionsArray.getJSONObject(i).getBoolean("enabled"));
+		act.setEnabled(getBooleanValue(actionsArray.getJSONObject(i), "enabled"));
 		} else {act.setEnabled(false);}
 		if(actionsArray.getJSONObject(i).has("id")){
 		act.setId(actionsArray.getJSONObject(i).getLong("id"));
@@ -860,6 +860,34 @@ private List<Action> convertToAction(ActionRequest actionRequest,JSONArray actio
 		}
 
 		return String.join(",", validatedCodes);
+	}
+	
+	private boolean getBooleanValue(org.json.JSONObject jsonObject, String key) {
+
+	    Object value = jsonObject.opt(key);
+
+	    if (value instanceof Boolean) {
+	        return (Boolean) value;
+	    }
+
+	    if (value instanceof String) {
+	        String booleanValue = ((String) value).trim();
+
+	        if ("true".equalsIgnoreCase(booleanValue)) {
+	            return true;
+	        }
+
+	        if ("false".equalsIgnoreCase(booleanValue)) {
+	            return false;
+	        }
+	    }
+
+	    if (value != null && value != org.json.JSONObject.NULL) {
+	        LOGGER.warn("Invalid Boolean value for MDMS field '{}': {}. Defaulting to false.",
+	                key, value);
+	    }
+
+	    return false;
 	}
 
 }
