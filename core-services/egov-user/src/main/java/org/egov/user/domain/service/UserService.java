@@ -139,10 +139,7 @@ public class UserService {
 		this.addressRepository = addressRepository;
 	}
 
-    public UserService(Object object, Object object2, Object object3, Object object4, Object object5, Object object6,
-			Object object7, int i, boolean b, boolean c, String string, int j, int k) {
-		// TODO Auto-generated constructor stub
-	}
+   
 
 	/**
      * get user By UserName And TenantId

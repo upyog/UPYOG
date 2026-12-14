@@ -49,7 +49,7 @@ public final class AuthTestSupport {
         public int resets;
 
         public StubUserService(User user) {
-            super(null, null, null, null, null, null, null, 90, true, false, ".*", 64, 1);
+            super(null, null, null, null, null, 90, true, false, ".*", 64, 1, null);
             this.user = user;
         }
 
