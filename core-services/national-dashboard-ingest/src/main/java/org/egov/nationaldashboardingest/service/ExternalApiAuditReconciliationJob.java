@@ -6,7 +6,8 @@ import org.egov.nationaldashboardingest.repository.IntegrationAuditRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-@Component
+//@Component
+@Component("ndExternalApiAuditReconciliationJob")
 @Slf4j
 public class ExternalApiAuditReconciliationJob {
 
