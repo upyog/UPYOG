@@ -64,8 +64,8 @@ public class ModeOfExecutionRowMapper {
                 .bidOpeningDate(rs.getObject("bidopeningdate", Long.class))
                 .preBidMeetingDate(rs.getObject("prebidmeetingdate", Long.class))
                 .bidValidityDays(rs.getObject("bidvaliditydays", Integer.class))
-                .isFreshBid(rs.getObject("isfreshbid", Boolean.class))
-                .extensionRenewal(rs.getObject("extensionrenewal", Boolean.class))
+                .isFreshBid(rs.getString("isfreshbid"))
+                .extensionRenewal(rs.getString("extensionrenewal"))
                 .extendedPeriodDays(rs.getObject("extendedperioddays", Integer.class))
                 .scrapBidJustification(rs.getString("scrapbidjustification"))
                 .emdApplicable(rs.getString("emdapplicable"))
@@ -120,6 +120,7 @@ public class ModeOfExecutionRowMapper {
                 .documentType(rs.getString("documenttype"))
                 .fileStoreId(rs.getString("filestoreid"))
                 .fileName(rs.getString("filename"))
+                .documentName(rs.getString("documentname"))
                 .isActive(rs.getBoolean("isactive"))
                 .auditDetails(audit(rs))
                 .build();

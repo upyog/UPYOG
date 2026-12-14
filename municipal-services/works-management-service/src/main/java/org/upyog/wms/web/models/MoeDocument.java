@@ -35,6 +35,9 @@ public class MoeDocument {
     @Size(max = 256)
     private String fileName;
 
+    @Size(max = 256)
+    private String documentName;
+
     private Boolean isActive;
 
     private AuditDetails auditDetails;

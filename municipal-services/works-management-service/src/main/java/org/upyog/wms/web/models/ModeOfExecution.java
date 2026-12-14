@@ -166,11 +166,11 @@ public class ModeOfExecution {
     @Min(0)
     private Integer bidValidityDays;
 
-    /** TRUE = Fresh Bid; FALSE = Scrap Bid. Drives which fields below are mandatory. */
-    private Boolean isFreshBid;
+    @Size(max = 3)
+    private String isFreshBid;
 
-    /** Scrap Bid only. TRUE = requires {@link #extendedPeriodDays}. */
-    private Boolean extensionRenewal;
+    @Size(max = 3)
+    private String extensionRenewal;
 
     /** Scrap Bid only. Mandatory when {@link #extensionRenewal} is TRUE. */
     @Min(1)

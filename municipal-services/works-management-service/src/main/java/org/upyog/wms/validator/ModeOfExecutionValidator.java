@@ -266,6 +266,7 @@ public class ModeOfExecutionValidator {
             }
             boolean hasSupportingDoc = nn(moe.getDocuments()).stream()
                     .anyMatch(d -> !Boolean.FALSE.equals(d.getIsActive())
+                            && !isBlank(d.getFileStoreId())
                             && "OVERAGE_SUPPORTING".equalsIgnoreCase(d.getDocumentType()));
             if (!hasSupportingDoc) {
                 errors.add(ErrorCodes.MOE_DOCUMENT_REQUIRED, "documents.overageSupporting",
@@ -424,12 +425,15 @@ public class ModeOfExecutionValidator {
     private void validateBid(ModeOfExecution moe, EligibleComponent eligible, ModeExecutionMdmsData masters,
                              ModeOfExecution existing, ValidationErrors errors) {
         Config config = masters.config();
-        if (moe.getIsFreshBid() == null) {
+        if (isBlank(moe.getIsFreshBid())) {
             errors.add(ErrorCodes.MOE_REQUIRED, "isFreshBid",
-                    "Select whether this is a Fresh Bid (Yes) or Scrap Bid (No).");
-        } else if (Boolean.FALSE.equals(moe.getIsFreshBid())) {
+                    "Select YES for Fresh Bid or NO for Scrap Bid.");
+        } else if (!"YES".equalsIgnoreCase(moe.getIsFreshBid())
+                && !"NO".equalsIgnoreCase(moe.getIsFreshBid())) {
+            errors.add(ErrorCodes.MOE_INVALID_FORMAT, "isFreshBid",
+                    "isFreshBid must be YES or NO.");
+        } else if ("NO".equalsIgnoreCase(moe.getIsFreshBid())) {
             validateScrapBid(moe, errors);
-            return;
         }
         require(errors, "bidType", moe.getBidType());
         master(errors, "bidType", moe.getBidType(), masters.bidTypes());
@@ -536,7 +540,11 @@ public class ModeOfExecutionValidator {
         if (moe.getExtensionRenewal() == null) {
             errors.add(ErrorCodes.MOE_REQUIRED, "extensionRenewal",
                     "Select whether this is an Extension / Renewal (Yes / No).");
-        } else if (Boolean.TRUE.equals(moe.getExtensionRenewal())) {
+        } else if (!"YES".equalsIgnoreCase(moe.getExtensionRenewal())
+                && !"NO".equalsIgnoreCase(moe.getExtensionRenewal())) {
+            errors.add(ErrorCodes.MOE_INVALID_FORMAT, "extensionRenewal",
+                    "extensionRenewal must be YES or NO.");
+        } else if ("YES".equalsIgnoreCase(moe.getExtensionRenewal())) {
             if (moe.getExtendedPeriodDays() == null || moe.getExtendedPeriodDays() <= 0) {
                 errors.add(ErrorCodes.MOE_REQUIRED, "extendedPeriodDays",
                         "Extended Period (days) is mandatory when Extension / Renewal = Yes.");
@@ -551,6 +559,7 @@ public class ModeOfExecutionValidator {
         }
         boolean hasSupportingDoc = nn(moe.getDocuments()).stream()
                 .anyMatch(d -> !Boolean.FALSE.equals(d.getIsActive())
+                        && !isBlank(d.getFileStoreId())
                         && "SCRAP_BID_SUPPORTING".equalsIgnoreCase(d.getDocumentType()));
         if (!hasSupportingDoc) {
             errors.add(ErrorCodes.MOE_DOCUMENT_REQUIRED, "documents.scrapBidSupporting",
