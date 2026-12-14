@@ -12,10 +12,10 @@
 -- =====================================================================
 
 ALTER TABLE eg_wms_mode_of_execution
-    ADD COLUMN IF NOT EXISTS isfreshbid            BOOLEAN,
-    ADD COLUMN IF NOT EXISTS extensionrenewal      BOOLEAN,
+    ADD COLUMN IF NOT EXISTS isfreshbid            VARCHAR(3),
+    ADD COLUMN IF NOT EXISTS extensionrenewal      VARCHAR(3),
     ADD COLUMN IF NOT EXISTS extendedperioddays    INTEGER,
-    ADD COLUMN IF NOT EXISTS scrapbidjustification TEXT;
+    ADD COLUMN IF NOT EXISTS scrapbidjustification TEXT,
     ADD COLUMN IF NOT EXISTS overagejustification TEXT;
 
 ALTER TABLE eg_wms_mode_of_execution
@@ -24,17 +24,24 @@ ALTER TABLE eg_wms_mode_of_execution
     ADD  CONSTRAINT chk_eg_wms_moe_extended_period
         CHECK (
             extendedperioddays IS NULL
-                OR (extensionrenewal = TRUE AND extendedperioddays > 0)
+                OR (UPPER(extensionrenewal) = 'YES' AND extendedperioddays > 0)
             );
 
 -- Audit shadow was created with LIKE ... INCLUDING DEFAULTS; propagate the
 -- new columns so the persister can snapshot them on every update.
 ALTER TABLE eg_wms_mode_of_execution_audit
-    ADD COLUMN IF NOT EXISTS isfreshbid            BOOLEAN,
-    ADD COLUMN IF NOT EXISTS extensionrenewal      BOOLEAN,
+    ADD COLUMN IF NOT EXISTS isfreshbid            VARCHAR(3),
+    ADD COLUMN IF NOT EXISTS extensionrenewal      VARCHAR(3),
     ADD COLUMN IF NOT EXISTS extendedperioddays    INTEGER,
-    ADD COLUMN IF NOT EXISTS scrapbidjustification TEXT;
+    ADD COLUMN IF NOT EXISTS scrapbidjustification TEXT,
     ADD COLUMN IF NOT EXISTS overagejustification TEXT;
+
+-- BID instrument supporting documents may carry a separate user-entered name.
+ALTER TABLE eg_wms_moe_document
+    ADD COLUMN IF NOT EXISTS documentname VARCHAR(256);
+
+ALTER TABLE eg_wms_moe_document_audit
+    ADD COLUMN IF NOT EXISTS documentname VARCHAR(256);
 
 
 
