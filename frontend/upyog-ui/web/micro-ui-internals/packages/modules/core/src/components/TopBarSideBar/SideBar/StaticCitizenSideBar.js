@@ -174,13 +174,14 @@ const CitizenSidebarIcons = {
       </svg>
     </BadgeIcon>
   ),
-  // 7. Death -> Memorial candle with flame
+  // 7. Death -> Official Certificate / Memorial Scroll
   death: (
     <BadgeIcon bg="#F1F5F9" color="#475569">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2c1.8 2 2.8 3.6 2.8 5.2a2.8 2.8 0 1 1-5.6 0C9.2 5.6 10.2 4 12 2z" />
-        <rect x="9" y="10" width="6" height="11" rx="1" />
-        <line x1="5" y1="21" x2="19" y2="21" />
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="12" y1="11" x2="12" y2="17" />
+        <line x1="9" y1="14" x2="15" y2="14" />
       </svg>
     </BadgeIcon>
   ),
@@ -206,11 +207,12 @@ const CitizenSidebarIcons = {
       </svg>
     </BadgeIcon>
   ),
-  // 10. Fire NOC -> Fire Flame
+  // 10. Fire NOC -> Fire Safety Shield with Flame
   firenoc: (
     <BadgeIcon bg="#FEF2F2" color="#DC2626">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+        <path d="M12 2l7 3v6c0 5-3.2 8.7-7 11-3.8-2.3-7-6-7-11V5l7-3z" />
+        <path d="M12 8.5c1.5 1.8 2.5 3.1 2.5 4.7a2.5 2.5 0 0 1-5 0c0-1.6 1-2.9 2.5-4.7z" />
       </svg>
     </BadgeIcon>
   ),
@@ -227,7 +229,7 @@ const CitizenSidebarIcons = {
   ),
   // 12. Garbage Collection -> Trash bin with lid
   gc: (
-    <BadgeIcon bg="#F0FDFA" color="#0D9488">
+    <BadgeIcon bg="#DCFCE7" color="#15803D">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <polyline points="3 6 5 6 21 6" />
         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -236,13 +238,13 @@ const CitizenSidebarIcons = {
       </svg>
     </BadgeIcon>
   ),
-  // 13. GIS -> Globe with latitude/longitude grid
+  // 13. GIS -> Map Pin on Folded Map
   gis: (
-    <BadgeIcon bg="#EFF6FF" color="#2563EB">
+    <BadgeIcon bg="#E0F2FE" color="#0369A1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="9" />
-        <line x1="3" y1="12" x2="21" y2="12" />
-        <path d="M12 3a14.5 14.5 0 0 1 0 18 14.5 14.5 0 0 1 0-18" />
+        <path d="M12 2a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 0 0-6-6z" />
+        <circle cx="12" cy="8" r="2" />
+        <path d="M4 19l4-1.5 4 1.5 4-1.5 4 1.5" />
       </svg>
     </BadgeIcon>
   ),
@@ -416,6 +418,33 @@ const IconsObject = {
   LoginIcon: <LoginIcon className="icon" />,
 };
 
+const MODULE_ICON_MAP = {
+  ads: CitizenSidebarIcons.ads,
+  bills: CitizenSidebarIcons.bills,
+  birth: CitizenSidebarIcons.birth,
+  chb: CitizenSidebarIcons.chb,
+  cnd: CitizenSidebarIcons.cnd,
+  death: CitizenSidebarIcons.death,
+  est: CitizenSidebarIcons.est,
+  ew: CitizenSidebarIcons.ew,
+  firenoc: CitizenSidebarIcons.firenoc,
+  fsm: CitizenSidebarIcons.fsm,
+  gc: CitizenSidebarIcons.gc,
+  gis: CitizenSidebarIcons.gis,
+  mcollect: CitizenSidebarIcons.mcollect,
+  ndc: CitizenSidebarIcons.ndc,
+  obps: CitizenSidebarIcons.obps,
+  pgrai: CitizenSidebarIcons.pgrai,
+  pgr: CitizenSidebarIcons.pgr,
+  pt: CitizenSidebarIcons.pt,
+  ptr: CitizenSidebarIcons.ptr,
+  sv: CitizenSidebarIcons.sv,
+  tl: CitizenSidebarIcons.tl,
+  verificationsearch: CitizenSidebarIcons.verification,
+  ws: CitizenSidebarIcons.ws,
+  wt: CitizenSidebarIcons.wt,
+};
+
 const resolveSidebarItemIcon = (item) => {
   const link = (item?.link || item?.sidebarURL || "").toLowerCase();
   const element = (item?.element || "").toUpperCase();
@@ -423,34 +452,37 @@ const resolveSidebarItemIcon = (item) => {
   const iconKey = typeof item?.icon === "string" ? item.icon : item?.icon?.type?.name || "";
   const labelText = typeof item?.text === "string" ? item.text.toLowerCase() : "";
 
-  if (element === "HOME" || iconKey === "HomeIcon" || link.endsWith("/citizen") || link.endsWith("/citizen/")) return CitizenSidebarIcons.home;
+  if (element === "HOME" || link.endsWith("/citizen") || link.endsWith("/citizen/")) return CitizenSidebarIcons.home;
   if (element === "PROFILE" || iconKey === "EditPencilIcon" || labelText.includes("edit profile")) return CitizenSidebarIcons.profile;
   if (element === "HELPLINE" || iconKey === "Phone" || item?.id === "help-line") return CitizenSidebarIcons.helpline;
 
-  if (link.includes("ads-home") || moduleKey.includes("ads") || labelText.includes("advertisement")) return CitizenSidebarIcons.ads;
-  if (link.includes("bills-home") || moduleKey.includes("bill") || labelText.includes("bills accounting")) return CitizenSidebarIcons.bills;
-  if (link.includes("birth-citizen") || moduleKey.includes("birth") || iconKey === "BirthIcon" || labelText === "birth") return CitizenSidebarIcons.birth;
-  if (link.includes("chb-home") || moduleKey.includes("chb") || iconKey === "CHBIcon" || labelText.includes("community hall")) return CitizenSidebarIcons.chb;
-  if (link.includes("cnd-home") || moduleKey.includes("cnd") || labelText.includes("construction and demolition")) return CitizenSidebarIcons.cnd;
-  if (link.includes("death-citizen") || moduleKey.includes("death") || iconKey === "DeathIcon" || labelText === "death") return CitizenSidebarIcons.death;
-  if (link.includes("est-home") || moduleKey.includes("est") || labelText.includes("estate")) return CitizenSidebarIcons.est;
-  if (link.includes("ew-home") || moduleKey.includes("ew") || labelText.includes("ewaste") || labelText.includes("e-waste")) return CitizenSidebarIcons.ew;
-  if (link.includes("firenoc-home") || moduleKey.includes("firenoc") || iconKey === "FirenocIcon" || labelText.includes("fire noc")) return CitizenSidebarIcons.firenoc;
-  if (link.includes("fsm-home") || moduleKey.includes("fsm") || iconKey === "FSMIcon" || labelText.includes("desludging")) return CitizenSidebarIcons.fsm;
-  if (link.includes("gc-home") || moduleKey.includes("gc") || labelText.includes("garbage collection")) return CitizenSidebarIcons.gc;
-  if (link.includes("gis-home") || moduleKey.includes("gis") || labelText === "gis") return CitizenSidebarIcons.gis;
-  if (link.includes("mcollect-home") || moduleKey.includes("mcollect") || iconKey === "MCollectIcon" || labelText.includes("miscellaneous")) return CitizenSidebarIcons.mcollect;
-  if (link.includes("ndc-home") || moduleKey.includes("ndc") || labelText.includes("no due certificate")) return CitizenSidebarIcons.ndc;
-  if (link.includes("obps-home") || moduleKey.includes("obps") || iconKey === "OBPSIcon" || labelText.includes("building plan")) return CitizenSidebarIcons.obps;
-  if (link.includes("pgrai-home") || moduleKey.includes("pgrai") || labelText.includes("pgr-ai")) return CitizenSidebarIcons.pgrai;
-  if (link.includes("pgr-home") || moduleKey === "pgr" || iconKey === "PGRIcon" || labelText.includes("grievance")) return CitizenSidebarIcons.pgr;
-  if (link.includes("pt-home") || moduleKey === "pt" || iconKey === "CommonPTIcon" || labelText.includes("property tax")) return CitizenSidebarIcons.pt;
-  if (link.includes("ptr-home") || moduleKey.includes("ptr") || labelText.includes("pet registration")) return CitizenSidebarIcons.ptr;
-  if (link.includes("sv-home") || moduleKey.includes("sv") || labelText.includes("street vending")) return CitizenSidebarIcons.sv;
-  if (link.includes("tl-home") || moduleKey === "tl" || iconKey === "TLIcon" || labelText.includes("trade license")) return CitizenSidebarIcons.tl;
-  if (link.includes("verificationsearch-home") || moduleKey.includes("verification") || labelText.includes("verification search")) return CitizenSidebarIcons.verification;
-  if (link.includes("ws-home") || moduleKey === "ws" || iconKey === "WSIcon" || labelText.includes("water and sewerage")) return CitizenSidebarIcons.ws;
-  if (link.includes("wt-home") || moduleKey === "wt" || labelText.includes("request service")) return CitizenSidebarIcons.wt;
+  // Match exact moduleKey first so shared MDMS iconKeys (e.g. CHBIcon / TLIcon) never hijack other modules
+  if (moduleKey && MODULE_ICON_MAP[moduleKey]) return MODULE_ICON_MAP[moduleKey];
+
+  if (link.includes("ads-home") || labelText.includes("advertisement")) return CitizenSidebarIcons.ads;
+  if (link.includes("bills-home") || labelText.includes("bills accounting")) return CitizenSidebarIcons.bills;
+  if (link.includes("birth-citizen") || labelText === "birth") return CitizenSidebarIcons.birth;
+  if (link.includes("chb-home") || labelText.includes("community hall") || labelText.includes("venue booking")) return CitizenSidebarIcons.chb;
+  if (link.includes("cnd-home") || labelText.includes("construction and demolition")) return CitizenSidebarIcons.cnd;
+  if (link.includes("death-citizen") || labelText === "death") return CitizenSidebarIcons.death;
+  if (link.includes("est-home") || labelText === "estate") return CitizenSidebarIcons.est;
+  if (link.includes("ew-home") || labelText.includes("ewaste") || labelText.includes("e-waste")) return CitizenSidebarIcons.ew;
+  if (link.includes("firenoc-home") || labelText.includes("fire noc")) return CitizenSidebarIcons.firenoc;
+  if (link.includes("fsm-home") || labelText.includes("desludging")) return CitizenSidebarIcons.fsm;
+  if (link.includes("gc-home") || labelText.includes("garbage collection")) return CitizenSidebarIcons.gc;
+  if (link.includes("gis-home") || labelText === "gis") return CitizenSidebarIcons.gis;
+  if (link.includes("mcollect-home") || labelText.includes("miscellaneous")) return CitizenSidebarIcons.mcollect;
+  if (link.includes("ndc-home") || labelText.includes("no due certificate")) return CitizenSidebarIcons.ndc;
+  if (link.includes("obps-home") || labelText.includes("building plan")) return CitizenSidebarIcons.obps;
+  if (link.includes("pgrai-home") || labelText.includes("pgr-ai") || labelText.includes("pgr ai")) return CitizenSidebarIcons.pgrai;
+  if (link.includes("pgr-home") || labelText.includes("grievance")) return CitizenSidebarIcons.pgr;
+  if (link.includes("pt-home") || labelText.includes("property")) return CitizenSidebarIcons.pt;
+  if (link.includes("ptr-home") || labelText.includes("pet registration")) return CitizenSidebarIcons.ptr;
+  if (link.includes("sv-home") || labelText.includes("street vending")) return CitizenSidebarIcons.sv;
+  if (link.includes("tl-home") || labelText.includes("trade license")) return CitizenSidebarIcons.tl;
+  if (link.includes("verificationsearch-home") || labelText.includes("verification search")) return CitizenSidebarIcons.verification;
+  if (link.includes("ws-home") || labelText.includes("water and sewerage")) return CitizenSidebarIcons.ws;
+  if (link.includes("wt-home") || labelText.includes("request service")) return CitizenSidebarIcons.wt;
 
   if (iconKey && IconsObject[iconKey]) return IconsObject[iconKey];
   return CitizenSidebarIcons.bills;

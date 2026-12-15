@@ -98,10 +98,10 @@ const VSearchCertificate = () => {
     }, [token]);
 
     useEffect(() => {
-        register("offset", 0);
-        register("limit", 10);
-        register("sortBy", "commencementDate");
-        register("sortOrder", "DESC");
+        register("offset", { value: 0 });
+        register("limit", { value: 10 });
+        register("sortBy", { value: "commencementDate" });
+        register("sortOrder", { value: "DESC" });
     }, [register, setValue, today]);
 
 
@@ -186,7 +186,7 @@ const VSearchCertificate = () => {
                         <Controller
                             control={control}
                             name="certificateType"
-                            render={(props) => (
+                            render={({ field: props }) => (
                                 <Dropdown
                                     selected={certificate_name}
                                     select={setCertificate_name}
@@ -210,7 +210,7 @@ const VSearchCertificate = () => {
                             <Controller
                                 control={control}
                                 name="city"
-                                render={(props) => (
+                                render={({ field: props }) => (
                                     <Dropdown
                                         selected={selectedCity}
                                         select={setSelectedCity}

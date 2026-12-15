@@ -11,12 +11,12 @@
 
     /* 1. Header Card */
     .services-header-card {
-        background: #FFFFFF;
+        background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
         border: 1px solid #E2E8F0;
-        border-radius: 14px;
-        padding: 20px 24px;
-        margin-bottom: 18px;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+        border-radius: 16px;
+        padding: 22px 26px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
 
         .header-top-row {
             display: flex;
@@ -108,8 +108,8 @@
 
                         &:focus {
                             background: #FFFFFF;
-                            border-color: #F47738;
-                            box-shadow: 0 0 0 3px rgba(244, 119, 56, 0.15);
+                            border-color: #A82227;
+                            box-shadow: 0 0 0 3px rgba(168, 34, 39, 0.14);
                         }
                     }
 
@@ -178,9 +178,10 @@
                 }
 
                 &.cat-pill-btn--active {
-                    background: #0F172A;
+                    background: #A82227;
                     color: #FFFFFF;
-                    border-color: #0F172A;
+                    border-color: #A82227;
+                    box-shadow: 0 2px 8px rgba(168, 34, 39, 0.25);
 
                     .pill-counter {
                         background: rgba(255, 255, 255, 0.25);
@@ -265,13 +266,13 @@
     /* 3. Cards Grid */
     .all-services-cards-grid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 18px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
         width: 100%;
         box-sizing: border-box;
 
-        @media (max-width: 1440px) {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+        @media (min-width: 1600px) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
 
         @media (max-width: 1024px) {
@@ -285,52 +286,47 @@
         .module-service-card {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
-            border-radius: 12px;
+            border-top: 3.5px solid var(--mod-color, #4F46E5);
+            border-radius: 16px;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 8px 20px -6px rgba(15, 23, 42, 0.06);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease;
             box-sizing: border-box;
             overflow: hidden;
 
             &:hover {
-                transform: translateY(-2px);
-                border-color: #CBD5E1;
-                box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.08);
+                transform: translateY(-4px);
+                border-color: var(--mod-border, #CBD5E1);
+                border-top-color: var(--mod-color, #4F46E5);
+                box-shadow: 0 6px 14px -2px rgba(15, 23, 42, 0.06), 0 18px 34px -8px rgba(15, 23, 42, 0.12);
             }
 
             .module-card-header {
                 display: flex;
                 align-items: center;
-                gap: 12px;
-                padding: 16px 18px 14px;
+                gap: 14px;
+                padding: 18px 20px 15px;
                 border-bottom: 1px solid #F1F5F9;
+                background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
 
                 .module-card-icon {
-                    width: 42px;
-                    height: 42px;
-                    border-radius: 10px;
+                    width: 46px;
+                    height: 46px;
+                    border-radius: 12px;
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     flex-shrink: 0;
-
-                    &.module-theme-pt { background-color: #EFF6FF; color: #1D4ED8; }
-                    &.module-theme-tl { background-color: #ECFDF5; color: #059669; }
-                    &.module-theme-ws { background-color: #F5F3FF; color: #7C3AED; }
-                    &.module-theme-pgr { background-color: #FEF2F2; color: #DC2626; }
-                    &.module-theme-ptr, &.module-theme-pet { background-color: #FDF2F8; color: #DB2777; }
-                    &.module-theme-noc { background-color: #FFF7ED; color: #EA580C; }
-                    &.module-theme-bpa, &.module-theme-obps { background-color: #FDF4FF; color: #86198F; }
-                    &.module-theme-fsm { background-color: #F8FAFC; color: #334155; }
-                    &.module-theme-mcollect, &.module-theme-mc { background-color: #FFFBEB; color: #D97706; }
-                    &.module-theme-bnd, &.module-theme-birth, &.module-theme-death { background-color: #F0FDFA; color: #0F766E; }
-                    &.module-theme-chb, &.module-theme-hall { background-color: #FEFCE8; color: #B45309; }
-                    &.module-theme-default { background-color: #F1F5F9; color: #475569; }
+                    background-color: var(--mod-bg, #EEF2FF) !important;
+                    color: var(--mod-color, #4F46E5) !important;
+                    border: 1px solid var(--mod-border, #C7D2FE);
+                    transition: transform 0.2s ease;
 
                     svg {
                         width: 22px;
                         height: 22px;
+                        stroke: currentColor;
                     }
                 }
 
@@ -339,10 +335,10 @@
                     min-width: 0;
 
                     .module-card-title {
-                        font-size: 15.5px;
+                        font-size: 16px;
                         font-weight: 700;
                         color: #0F172A;
-                        margin: 0 0 2px 0;
+                        margin: 0 0 4px 0;
                         line-height: 1.25;
                         overflow: hidden;
                         text-overflow: ellipsis;
@@ -350,15 +346,24 @@
                     }
 
                     .module-card-count {
-                        font-size: 12px;
-                        color: #64748B;
-                        font-weight: 500;
+                        display: inline-flex;
+                        align-items: center;
+                        padding: 2px 9px;
+                        border-radius: 9999px;
+                        font-size: 11.5px;
+                        font-weight: 600;
+                        color: var(--mod-color, #475569);
+                        background: var(--mod-bg, #F1F5F9);
                     }
                 }
             }
 
+            &:hover .module-card-header .module-card-icon {
+                transform: scale(1.06);
+            }
+
             .module-links-list {
-                padding: 10px 10px 14px;
+                padding: 12px 12px 16px;
                 display: flex;
                 flex-direction: column;
                 gap: 4px;
@@ -371,13 +376,13 @@
                         justify-content: space-between;
                         gap: 10px;
                         padding: 9px 12px;
-                        border-radius: 8px;
+                        border-radius: 10px;
                         color: #334155;
                         text-decoration: none;
                         font-size: 13.5px;
                         font-weight: 500;
                         line-height: 1.35;
-                        transition: all 0.15s ease;
+                        transition: all 0.16s ease;
                         background: transparent;
 
                         .link-item-left {
@@ -388,25 +393,13 @@
                             min-width: 0;
 
                             .link-item-dot {
-                                width: 6px;
-                                height: 6px;
+                                width: 7px;
+                                height: 7px;
                                 border-radius: 50%;
                                 flex-shrink: 0;
-                                opacity: 0.7;
+                                background-color: var(--mod-color, #475569) !important;
+                                opacity: 0.75;
                                 transition: transform 0.15s ease, opacity 0.15s ease;
-
-                                &.link-dot-pt { background-color: #1D4ED8 !important; }
-                                &.link-dot-tl { background-color: #059669 !important; }
-                                &.link-dot-ws { background-color: #7C3AED !important; }
-                                &.link-dot-pgr { background-color: #DC2626 !important; }
-                                &.link-dot-ptr, &.link-dot-pet { background-color: #DB2777 !important; }
-                                &.link-dot-noc { background-color: #EA580C !important; }
-                                &.link-dot-bpa, &.link-dot-obps { background-color: #86198F !important; }
-                                &.link-dot-fsm { background-color: #334155 !important; }
-                                &.link-dot-mcollect, &.link-dot-mc { background-color: #D97706 !important; }
-                                &.link-dot-bnd, &.link-dot-birth, &.link-dot-death { background-color: #0F766E !important; }
-                                &.link-dot-chb, &.link-dot-hall { background-color: #B45309 !important; }
-                                &.link-dot-default { background-color: #475569 !important; }
                             }
 
                             .link-item-text {
@@ -422,12 +415,12 @@
                             height: 16px;
                             color: #94A3B8;
                             flex-shrink: 0;
-                            transition: all 0.15s ease;
+                            transition: all 0.16s ease;
                             transform: translateX(0);
                         }
 
                         &:hover {
-                            background: #F8FAFC;
+                            background: var(--mod-bg, #F8FAFC);
                             color: #0F172A;
 
                             .link-item-dot {
@@ -436,7 +429,7 @@
                             }
 
                             .link-item-chevron {
-                                color: #F47738;
+                                color: var(--mod-color, #A82227);
                                 transform: translateX(3px);
                             }
                         }

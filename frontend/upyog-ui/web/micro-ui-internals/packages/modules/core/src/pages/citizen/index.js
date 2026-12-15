@@ -301,7 +301,7 @@ const Home = (props) => {
             <Route path={`/Audit`} element={<Search />} />
             <Route path={`/payment/verification`} element={<QRCode />} /> */}
 
-            <Route path="*" element={<CitizenHome onToggleSidebarWidth={toggleSidebarWidth} layout={layout} isSidebarCollapsed={isSidebarCollapsed} />} />
+            <Route path="*" element={<CitizenHome onToggleSidebarWidth={toggleSidebarWidth} layout={layout} isSidebarCollapsed={isSidebarCollapsed} linkData={linkData} />} />
             <Route path="login/*" element={<Login stateCode={stateCode} layout={layout} />} />
             <Route path="register/*" element={<Login stateCode={stateCode} isUserRegistered={false} layout={layout} />} />
             <Route path="select-language" element={<Navigate to="/upyog-ui/citizen/login" replace />} />
