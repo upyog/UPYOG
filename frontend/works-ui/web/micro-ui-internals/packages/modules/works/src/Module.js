@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Loader } from "@nudmcdgnpm/digit-ui-react-components";
 import EmployeeApp from "./pages/employee";
 import WORKSCard from "./WORKScard";
-import CreateActionPlan from "./features/action-plan/pages/CreateActionPlan";
-import Inbox from "./features/inbox/pages/Inbox";
-import FormBuilder from "./shared/form-builder/FormBuilder";
-import actionPlanMessages from "./features/action-plan/forms/actionPlan.messages.json";
-import modeOfExecutionMessages from "./features/mode-of-execution/forms/modeOfExecution.messages.json";
+import CreateActionPlan from "./pages/employee/ActionPlan/CreateActionPlan";
+import Inbox from "./pages/employee/Inbox/Inbox";
+import FormBuilder from "./components/form-builder/FormBuilder";
+import actionPlanMessages from "./config/actionPlan.messages.json";
+import modeOfExecutionMessages from "./config/modeOfExecution.messages.json";
 
 const worksFallbackMessages = { ...actionPlanMessages, ...modeOfExecutionMessages };
 

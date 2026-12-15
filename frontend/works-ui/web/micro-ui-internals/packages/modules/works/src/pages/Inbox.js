@@ -1,4 +1,4 @@
-import Inbox from "../features/inbox/pages/Inbox";
+import Inbox from "./employee/Inbox/Inbox";
 
 export default Inbox;
 

@@ -42,25 +42,33 @@ const DigitUIWrapper = ({ stateCode, enabledModules, moduleReducers }) => {
 
 export const DigitUI = ({ stateCode, registry, enabledModules, moduleReducers }) => {
   const userType = Digit.UserService.getType();
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 15 * 60 * 1000,
-        cacheTime: 50 * 60 * 1000,
-        retryDelay: (attemptIndex) => Infinity,
-        retry: false,
-      },
-    },
-  });
-  const tanstackQueryClient = new TanstackQueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 15 * 60 * 1000,
-        gcTime: 50 * 60 * 1000,
-        retry: false,
-      },
-    },
-  });
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 15 * 60 * 1000,
+            cacheTime: 50 * 60 * 1000,
+            retryDelay: (attemptIndex) => Infinity,
+            retry: false,
+            refetchOnWindowFocus: false,
+          },
+        },
+      })
+  );
+  const [tanstackQueryClient] = useState(
+    () =>
+      new TanstackQueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 15 * 60 * 1000,
+            gcTime: 50 * 60 * 1000,
+            retry: false,
+            refetchOnWindowFocus: false,
+          },
+        },
+      })
+  );
   const [privacy, setPrivacy] = useState(Digit.Utils.getPrivacyObject() || {});
 
   const ComponentProvider = Digit.Contexts.ComponentProvider;

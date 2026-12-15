@@ -38,6 +38,20 @@ import useUpdateEvent from "./events/useUpdateEvent";
 import useNewInboxGeneral from "./useInboxGeneral/useNewInbox";
 import useDynamicData from "./useDynamicData";
 import useCitizenAggregate from "./useCitizenAggregate";
+import { useCreateActionPlan } from "./works/useCreateActionPlan";
+import { useUpdateActionPlan } from "./works/useUpdateActionPlan";
+import { useActionPlanDetails } from "./works/useActionPlanDetails";
+import { useWorksInbox, useWorksSearch } from "./works/useWorksInbox";
+import {
+  useModeOfExecutionMdms,
+  useApprovedActionPlans,
+  useActionPlanByNumber,
+  useSearchModeOfExecution,
+  useSaveModeOfExecutionDraft,
+  useSubmitModeOfExecution,
+  mapModeOfExecutionToFormValues,
+  buildModeOfExecutionPayload,
+} from "./works/useModeOfExecution";
 
 import useCreate from "./pgrAi/useCreate";
 import useSearchPGRAI from "./pgrAi/useSearchPGRAI";
@@ -771,6 +785,22 @@ const gc = {
   useGCApplicationAction,
 }
 
+const works = {
+  useCreateActionPlan,
+  useUpdateActionPlan,
+  useActionPlanDetails,
+  useWorksInbox,
+  useWorksSearch,
+  useModeOfExecutionMdms,
+  useApprovedActionPlans,
+  useActionPlanByNumber,
+  useSearchModeOfExecution,
+  useSaveModeOfExecutionDraft,
+  useSubmitModeOfExecution,
+  mapModeOfExecutionToFormValues,
+  buildModeOfExecutionPayload,
+};
+
 const Hooks = {
   useSessionStorage,
   useQueryParams,
@@ -857,7 +887,8 @@ const Hooks = {
   ndc,
   useCustomNavigate,
   useModuleBasePath,
-  useCitizenAggregate
+  useCitizenAggregate,
+  works
 };
 
 
