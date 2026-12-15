@@ -198,8 +198,8 @@ const buildCreatePayload = async (values, tenantId) => {
     locations,
     documents,
     workflow: {
-      action: "INITIATE",
-      comments: "Action Plan created",
+      action: "SUBMIT",
+      comments: "Submitted for verification",
     },
   };
 };
@@ -217,39 +217,13 @@ export const useCreateActionPlan = () => {
         tenantId
       );
 
-      const created =
+      return (
         res?.ActionPlan ||
         res?.ActionPlans?.[0] ||
         res?.actionPlan ||
         res?.actionPlans?.[0] ||
-        res;
-
-      if (!created || (!created.id && !created.applicationNumber)) {
-        return created;
-      }
-
-      // Immediately call _update with SUBMIT action so the newly initiated Action Plan is submitted
-      const submitRes = await Digit.WorksService.updateActionPlan(
-        {
-          ActionPlan: {
-            ...created,
-            workflow: {
-              action: "SUBMIT",
-              comments: "Submitted for verification",
-            },
-          },
-        },
-        created?.tenantId || tenantId
+        res
       );
-
-      const submitted =
-        submitRes?.ActionPlan ||
-        submitRes?.ActionPlans?.[0] ||
-        submitRes?.actionPlan ||
-        submitRes?.actionPlans?.[0] ||
-        created;
-
-      return submitted;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["works", "inbox"] });

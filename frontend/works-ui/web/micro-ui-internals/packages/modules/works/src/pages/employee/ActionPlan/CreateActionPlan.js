@@ -38,7 +38,7 @@ export default function CreateActionPlan({ parentRoute = "/works-ui/employee/wor
     }, [submittedPlan]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleSubmit = async (data) => {
-        const plan = await createPlan({ ...data, tenantId }); // calls _create (INITIATE) then _update (SUBMIT)
+        const plan = await createPlan({ ...data, tenantId }); // calls _create directly with SUBMIT
         setDirty(false);
         setSubmittedPlan(plan);
     };
