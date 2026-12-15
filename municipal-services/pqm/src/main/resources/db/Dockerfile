@@ -1,5 +1,5 @@
 #FROM egovio/flyway:4.1.2
-FROM upyogio/flyway:10.7.1
+FROM egovio/flyway:11.14.1-postgres
 
 COPY ./migration/main /flyway/sql
 
