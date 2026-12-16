@@ -135,7 +135,13 @@ const Login = ({ layout, config: propsConfig, t, isDisabled, emp = {}, setEmp = 
           <label className="login-label">{getLocalized("CORE_SELECT_LANGUAGE", "Select Language")}</label>
           <div className="login-language">
             <ul className="login-language-list employee-login-language-list">
-              {languages?.map((language) => (
+              {languages
+                ?.filter((language) => {
+                  const val = String(language?.value || "").toLowerCase();
+                  const lbl = String(language?.label || "").toLowerCase();
+                  return !val.startsWith("pn") && !val.startsWith("pa") && !lbl.includes("punjabi") && !lbl.includes("ਪੰਜਾਬੀ");
+                })
+                .map((language) => (
                 <li
                   key={language.label}
                   className={selectedLanguage === language.value ? "is-selected" : ""}

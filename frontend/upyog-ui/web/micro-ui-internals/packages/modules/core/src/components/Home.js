@@ -61,55 +61,300 @@ export const processLinkData = (newData, code, t) => {
 
   return newObj;
 };
-const iconSelector = (code) => {
-  switch (code) {
-    case "PT":
-      return <PTIcon className="fill-path-primary-main" />;
-    case "WS":
-      return <WSICon className="fill-path-primary-main" />;
-    case "FSM":
-      return <FSMIcon className="fill-path-primary-main" />;
-    case "MCollect":
-      return <MCollectIcon className="fill-path-primary-main" />;
-    case "PGR":
-      return <PGRIcon className="fill-path-primary-main" />;
-    case "TL":
-      return <TLIcon className="fill-path-primary-main" />;
-    case "OBPS":
-      return <OBPSIcon className="fill-path-primary-main" />;
-    case "Bills":
-      return <BillsIcon className="fill-path-primary-main" />;
-    case "PTR":
-      return <PTRIcon className="fill-path-primary-main" />;
-    case "CHB":
-      return <CHBIcon className="fill-path-primary-main" />;
-    case "ADS":
-      return <CHBIcon className="fill-path-primary-main" />;
-    default:
-      return <PTIcon className="fill-path-primary-main" />;
+const iconSelector = (code = "") => {
+  const key = (code || "").toLowerCase();
+  if (key === "pt" || key.includes("property")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 10.5L12 3l9 7.5" />
+        <path d="M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+        <path d="M9 20v-6h6v6" />
+      </svg>
+    );
   }
+  if (key === "ws" || key.includes("water") || key.includes("sewerage")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+        <path d="M8.5 15.5c1.2 1 2.8 1 4 0s2.8-1 3.5 0" />
+      </svg>
+    );
+  }
+  if (key === "tl" || key.includes("trade")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 9l2-5h14l2 5" />
+        <path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3" />
+        <path d="M5 12v8h14v-8" />
+        <path d="M10 16h4v4h-4z" />
+      </svg>
+    );
+  }
+  if (key === "obps" || key === "bpa" || key === "obpas" || key.includes("building")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="5" r="2" />
+        <path d="M10.5 6.8L5 21" />
+        <path d="M13.5 6.8L19 21" />
+        <path d="M7 15h10" />
+      </svg>
+    );
+  }
+  if (key === "pgrai" || key.includes("pgrai")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="4" y="8" width="16" height="12" rx="3" />
+        <line x1="12" y1="3" x2="12" y2="8" />
+        <circle cx="12" cy="3" r="1" />
+        <circle cx="9" cy="13" r="1.2" fill="currentColor" />
+        <circle cx="15" cy="13" r="1.2" fill="currentColor" />
+        <line x1="9" y1="17" x2="15" y2="17" />
+      </svg>
+    );
+  }
+  if (key === "pgr" || key.includes("grievance")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
+        <rect x="2" y="12" width="4" height="6" rx="2" />
+        <rect x="18" y="12" width="4" height="6" rx="2" />
+        <path d="M20 18v1a3 3 0 0 1-3 3h-4" />
+      </svg>
+    );
+  }
+  if (key === "fsm" || key.includes("desludg")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="1" y="7" width="13" height="8" rx="4" />
+        <path d="M14 10h4l3 3v3h-7v-6z" />
+        <circle cx="5.5" cy="18" r="2" />
+        <circle cx="17.5" cy="18" r="2" />
+      </svg>
+    );
+  }
+  if (key.includes("mcollect") || key === "mc") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx="12" cy="6" rx="7" ry="3" />
+        <path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6" />
+        <path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6" />
+      </svg>
+    );
+  }
+  if (key.includes("bill") || key.includes("payment")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="4" y="2" width="16" height="20" rx="2" />
+        <line x1="8" y1="6" x2="16" y2="6" />
+        <line x1="8" y1="11" x2="16" y2="11" />
+        <line x1="8" y1="16" x2="12" y2="16" />
+      </svg>
+    );
+  }
+  if (key === "ptr" || key.includes("pet")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="7.5" cy="7.5" r="1.8" />
+        <circle cx="12" cy="5.5" r="1.8" />
+        <circle cx="16.5" cy="7.5" r="1.8" />
+        <circle cx="19" cy="12" r="1.6" />
+        <path d="M12 11.5c-3 0-5.5 2.5-5.5 5.2 0 1.6 1.2 2.8 2.8 2.8 1 0 1.8-.4 2.7-.4s1.7.4 2.7.4c1.6 0 2.8-1.2 2.8-2.8 0-2.7-2.5-5.2-5.5-5.2z" />
+      </svg>
+    );
+  }
+  if (key === "chb" || key.includes("hall") || key.includes("venue")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="4" width="18" height="17" rx="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="9" x2="21" y2="9" />
+      </svg>
+    );
+  }
+  if (key === "ads" || key === "adv" || key.includes("advert")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 11l14-5v12L3 13v-2z" />
+        <path d="M7 14l1.5 5a1.5 1.5 0 0 0 2.9-.8L10 13.5" />
+        <path d="M20 8c1.3 1.3 1.3 4.7 0 6" />
+      </svg>
+    );
+  }
+  if (key.includes("birth")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 12h15a7 7 0 0 1-14 0z" />
+        <path d="M19 12V5a7 7 0 0 0-7 7" />
+        <circle cx="8" cy="20" r="2" />
+        <circle cx="16" cy="20" r="2" />
+      </svg>
+    );
+  }
+  if (key.includes("death")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="12" y1="11" x2="12" y2="17" />
+        <line x1="9" y1="14" x2="15" y2="14" />
+      </svg>
+    );
+  }
+  if (key.includes("fire") || key === "noc") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2l7 3v6c0 5-3.2 8.7-7 11-3.8-2.3-7-6-7-11V5l7-3z" />
+        <path d="M12 8.5c1.5 1.8 2.5 3.1 2.5 4.7a2.5 2.5 0 0 1-5 0c0-1.6 1-2.9 2.5-4.7z" />
+      </svg>
+    );
+  }
+  if (key === "gc" || key.includes("garbage")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        <line x1="10" y1="11" x2="10" y2="17" />
+        <line x1="14" y1="11" x2="14" y2="17" />
+      </svg>
+    );
+  }
+  if (key === "gis") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 0 0-6-6z" />
+        <circle cx="12" cy="8" r="2" />
+        <path d="M4 19l4-1.5 4 1.5 4-1.5 4 1.5" />
+      </svg>
+    );
+  }
+  if (key === "est" || key === "estate") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="7.5" cy="15.5" r="4.5" />
+        <path d="M10.7 12.3L21 2" />
+        <path d="M17 6l3 3" />
+        <path d="M14 9l2.5 2.5" />
+      </svg>
+    );
+  }
+  if (key === "ew" || key.includes("ewaste")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 2v5" />
+        <path d="M15 2v5" />
+        <path d="M6 7h12v4a6 6 0 0 1-12 0V7z" />
+        <path d="M12 17v5" />
+      </svg>
+    );
+  }
+  if (key === "ndc" || key.includes("nodue")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="9" r="6" />
+        <polyline points="9.5 9 11.2 10.8 14.8 7.2" />
+        <path d="M8.5 14L7 22l5-2.5L17 22l-1.5-8" />
+      </svg>
+    );
+  }
+  if (key === "cnd") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 21h10" />
+        <path d="M6 21V4l14 3h-14" />
+        <line x1="17" y1="7" x2="17" y2="13" />
+        <rect x="14" y="13" width="6" height="5" rx="1" />
+      </svg>
+    );
+  }
+  if (key === "sv" || key.includes("vending")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 9a8 8 0 0 1 16 0Z" />
+        <line x1="12" y1="9" x2="12" y2="14" />
+        <rect x="5" y="14" width="14" height="4" rx="1" />
+        <circle cx="8" cy="20" r="1.8" />
+        <circle cx="16" cy="20" r="1.8" />
+      </svg>
+    );
+  }
+  if (key === "wt" || key.includes("request")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10 4h4" />
+        <line x1="12" y1="4" x2="12" y2="7" />
+        <path d="M4 17a8 8 0 0 1 16 0Z" />
+        <line x1="2" y1="20" x2="22" y2="20" />
+      </svg>
+    );
+  }
+  if (key.includes("verification")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <line x1="21" y1="21" x2="15.2" y2="15.2" />
+        <polyline points="8 10.5 10 12.5 13.5 8.8" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </svg>
+  );
 };
 
 const moduleColorMap = {
-  PT: { color: "#1d4ed8", bg: "#eff6ff", border: "#dbeafe" },
-  WS: { color: "#0f766e", bg: "#f0fdfa", border: "#ccfbf1" },
-  TL: { color: "#059669", bg: "#ecfdf5", border: "#d1fae5" },
-  OBPS: { color: "#7c3aed", bg: "#f5f3ff", border: "#ede9fe" },
-  BPA: { color: "#7c3aed", bg: "#f5f3ff", border: "#ede9fe" },
-  OBPAS: { color: "#7c3aed", bg: "#f5f3ff", border: "#ede9fe" },
-  PGR: { color: "#ea580c", bg: "#fff7ed", border: "#ffedd5" },
-  MCollect: { color: "#86198f", bg: "#fdf4ff", border: "#fae8ff" },
-  mCollect: { color: "#86198f", bg: "#fdf4ff", border: "#fae8ff" },
-  PTR: { color: "#db2777", bg: "#fdf2f8", border: "#fce7f3" },
-  FSM: { color: "#d97706", bg: "#fffbeb", border: "#fef3c7" },
-  Ewaste: { color: "#0891b2", bg: "#ecfeff", border: "#cffafe" },
-  EWASTE: { color: "#0891b2", bg: "#ecfeff", border: "#cffafe" },
-  EW: { color: "#0891b2", bg: "#ecfeff", border: "#cffafe" },
-  ADS: { color: "#dc2626", bg: "#fef2f2", border: "#fee2e2" },
-  ADV: { color: "#dc2626", bg: "#fef2f2", border: "#fee2e2" },
-  CHB: { color: "#dc2626", bg: "#fef2f2", border: "#fee2e2" },
-  Bills: { color: "#2563eb", bg: "#eff6ff", border: "#dbeafe" },
-  Payment: { color: "#2563eb", bg: "#eff6ff", border: "#dbeafe" },
+  PT: { color: "#4F46E5", bg: "#EEF2FF", border: "#C7D2FE" },
+  WS: { color: "#0284C7", bg: "#E0F2FE", border: "#BAE6FD" },
+  TL: { color: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
+  OBPS: { color: "#EA580C", bg: "#FFF7ED", border: "#FED7AA" },
+  BPA: { color: "#EA580C", bg: "#FFF7ED", border: "#FED7AA" },
+  OBPAS: { color: "#EA580C", bg: "#FFF7ED", border: "#FED7AA" },
+  PGR: { color: "#E11D48", bg: "#FFF1F2", border: "#FECDD3" },
+  PGRAI: { color: "#A21CAF", bg: "#FAE8FF", border: "#F0ABFC" },
+  MCollect: { color: "#CA8A04", bg: "#FEFCE8", border: "#FEF08A" },
+  mCollect: { color: "#CA8A04", bg: "#FEFCE8", border: "#FEF08A" },
+  PTR: { color: "#B45309", bg: "#FEF3C7", border: "#FDE68A" },
+  FSM: { color: "#0891B2", bg: "#ECFEFF", border: "#A5F3FC" },
+  Ewaste: { color: "#16A34A", bg: "#F0FDF4", border: "#BBF7D0" },
+  EWASTE: { color: "#16A34A", bg: "#F0FDF4", border: "#BBF7D0" },
+  EW: { color: "#16A34A", bg: "#F0FDF4", border: "#BBF7D0" },
+  ADS: { color: "#DC2626", bg: "#FEF2F2", border: "#FECACA" },
+  ADV: { color: "#DC2626", bg: "#FEF2F2", border: "#FECACA" },
+  CHB: { color: "#9333EA", bg: "#FAF5FF", border: "#E9D5FF" },
+  Bills: { color: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
+  Payment: { color: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
+  EST: { color: "#1D4ED8", bg: "#EFF6FF", border: "#BFDBFE" },
+  NDC: { color: "#10B981", bg: "#ECFDF5", border: "#A7F3D0" },
+  GC: { color: "#15803D", bg: "#DCFCE7", border: "#86EFAC" },
+  GIS: { color: "#0369A1", bg: "#E0F2FE", border: "#7DD3FC" },
+  WT: { color: "#4338CA", bg: "#E0E7FF", border: "#C7D2FE" },
+  SV: { color: "#0F766E", bg: "#CCFBF1", border: "#99F6E4" },
+  CND: { color: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
+  BIRTH: { color: "#DB2777", bg: "#FDF2F8", border: "#FBCFE8" },
+  DEATH: { color: "#475569", bg: "#F1F5F9", border: "#CBD5E1" },
+  FIRENOC: { color: "#DC2626", bg: "#FEF2F2", border: "#FECACA" },
+  VERIFICATIONSEARCH: { color: "#0284C7", bg: "#E0F2FE", border: "#BAE6FD" },
+};
+
+const FALLBACK_PALETTE = [
+  { color: "#4F46E5", bg: "#EEF2FF", border: "#C7D2FE" },
+  { color: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
+  { color: "#0284C7", bg: "#E0F2FE", border: "#BAE6FD" },
+  { color: "#9333EA", bg: "#FAF5FF", border: "#E9D5FF" },
+  { color: "#EA580C", bg: "#FFF7ED", border: "#FED7AA" },
+  { color: "#E11D48", bg: "#FFF1F2", border: "#FECDD3" },
+];
+
+const resolveModuleTheme = (code = "", index = 0) => {
+  const upper = (code || "").toUpperCase();
+  if (moduleColorMap[code]) return moduleColorMap[code];
+  if (moduleColorMap[upper]) return moduleColorMap[upper];
+  return FALLBACK_PALETTE[index % FALLBACK_PALETTE.length];
 };
 
 const modulePriorityOrder = [
@@ -171,7 +416,7 @@ const CitizenHome = ({ modules = [], getCitizenMenu, fetchedCitizen, isLoading }
       }));
       const rawHeader = mdmsDataObj?.header;
       const header = rawHeader ? (t(rawHeader) !== rawHeader ? t(rawHeader) : rawHeader.replace("ACTION_TEST_", "").replace(/_/g, " ")) : code;
-      const theme = moduleColorMap[code] || { color: "#1F1887", bg: "#EEF2FF", border: "#E0E7FF" };
+      const theme = resolveModuleTheme(code, sortedModules.findIndex((m) => m?.code === code));
 
       return {
         code,
@@ -307,7 +552,15 @@ const CitizenHome = ({ modules = [], getCitizenMenu, fetchedCitizen, isLoading }
       {filteredModules.length > 0 ? (
         <div className="all-services-cards-grid">
           {filteredModules.map((mod) => (
-            <div key={mod.code} className="module-service-card">
+            <div
+              key={mod.code}
+              className="module-service-card"
+              style={{
+                "--mod-color": mod.theme.color,
+                "--mod-bg": mod.theme.bg,
+                "--mod-border": mod.theme.border,
+              }}
+            >
               <div className="module-card-header">
                 <div
                   className={`module-card-icon module-theme-${mod.code?.toLowerCase() || "default"}`}

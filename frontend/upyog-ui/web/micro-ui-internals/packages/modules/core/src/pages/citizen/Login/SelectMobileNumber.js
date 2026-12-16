@@ -17,7 +17,20 @@ const SelectMobileNumber = ({ t, onSelect, showRegisterLink, mobileNumber, onMob
   });
   const [showToast, setShowToast] = useState(null);
 
-  const checkDisbaled = () => !(mobileNumber.length === 10 && canSubmit)
+  const checkDisbaled = () => !(mobileNumber?.length === 10 && canSubmit)
+
+  const handleEnterSubmit = (e) => {
+    if (e.key !== "Enter" || checkDisbaled()) return;
+    if (
+      e.target.tagName === "BUTTON" ||
+      e.target.closest(".options-card") ||
+      e.target.closest(".city-selection")?.querySelector(".options-card")
+    ) {
+      return;
+    }
+    e.preventDefault();
+    onSelect({ mobileNumber });
+  };
 
   useEffect(() => {
     if (data?.["common-masters"]?.CitizenConsentForm?.[0]?.isCitizenConsentFormEnabled) {
@@ -108,7 +121,7 @@ const SelectMobileNumber = ({ t, onSelect, showRegisterLink, mobileNumber, onMob
   }
 
   return (
-    <div className="login-mobile-step">
+    <div className="login-mobile-step" onKeyDown={handleEnterSubmit}>
       <div className="login-form-header">
         <h2>{t("Login to UPYOG")}</h2>
         <p>
@@ -121,7 +134,13 @@ const SelectMobileNumber = ({ t, onSelect, showRegisterLink, mobileNumber, onMob
           <label className="login-label">{t("Select Language")}</label>
           <div className="login-language">
             <ul className="login-language-list">
-              {languages?.map((language) => (
+              {languages
+                ?.filter((language) => {
+                  const val = String(language?.value || "").toLowerCase();
+                  const lbl = String(language?.label || "").toLowerCase();
+                  return !val.startsWith("pn") && !val.startsWith("pa") && !lbl.includes("punjabi") && !lbl.includes("ਪੰਜਾਬੀ");
+                })
+                .map((language) => (
                 <li
                   key={language.label}
                   className={selectedLanguage === language.value ? "is-selected" : ""}

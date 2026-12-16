@@ -23,9 +23,9 @@ import StaticCitizenSideBar from "../../../components/TopBarSideBar/SideBar/Stat
 import UpyogBot from "./UpyogBot";
 import HeaderBoxSection from "../../../components/HeaderBoxSection";
 import UserActionLayout from "../../../components/UserActionLayout";
-import DueRenewalsModal from "../../../components/DueRenewalsModal";
+import DueRenewalsModal, { resolveBusinessServiceLabel } from "../../../components/DueRenewalsModal";
 
-const Home = ({ layout }) => {
+const Home = ({ layout, linkData }) => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = Digit.Hooks.useCustomNavigate();
@@ -39,6 +39,74 @@ const Home = ({ layout }) => {
   let isMobile = window.Digit.Utils.browser.isMobile();
   if (window.Digit.SessionStorage.get("TL_CREATE_TRADE")) window.Digit.SessionStorage.set("TL_CREATE_TRADE", {});
 
+  const quickServiceCards = returnConstants(t, "quickServiceCards", navigate);
+
+  const SERVICE_THEMES = ["indigo", "amber", "cyan", "violet"];
+  const allSearchableServiceCards = React.useMemo(() => {
+    if (!linkData || typeof linkData !== "object") return [];
+    const quickByUrl = {};
+    (quickServiceCards || []).forEach((c) => {
+      if (c?.badgeCode) quickByUrl[c.badgeCode.toUpperCase()] = c;
+    });
+
+    const cards = [];
+    Object.keys(linkData).forEach((key) => {
+      const items = linkData[key];
+      const first = items?.[0];
+      if (!first) return;
+      if (first.sidebar !== "digit-ui-links" && first.sidebar !== "upyog-ui-links") return;
+
+      const rawUrl = (first.sidebarURL || first.link || "").replace("/digit-ui/", "/upyog-ui/");
+      const transformedKey = Digit.Utils.locale.getTransformedLocale(key);
+      const label = getLabel(t, `ACTION_TEST_${transformedKey}`, key.replace(/_/g, " "));
+      const shortCode = key
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .slice(0, 4)
+        .toUpperCase();
+      const matchedQuick = quickByUrl[shortCode];
+
+      const subLinkLabels = (items || [])
+        .map((it) => {
+          const translated = it?.i18nKey ? t(it.i18nKey) : "";
+          return [it?.name, it?.i18nKey, translated].filter(Boolean).join(" ");
+        })
+        .join(" ");
+
+      cards.push({
+        title: matchedQuick?.title || shortCode,
+        badgeCode: matchedQuick?.badgeCode || shortCode,
+        theme: matchedQuick?.theme || SERVICE_THEMES[cards.length % SERVICE_THEMES.length],
+        subtitle: label,
+        text: matchedQuick?.text || getLabel(t, "CITIZEN_SERVICE_EXPLORE_DESC", "Apply, track & pay online"),
+        ctaLabel: getLabel(t, "CITIZEN_OPEN_SERVICE", "Open Service"),
+        icon: matchedQuick?.icon || shortCode,
+        svgIcon: matchedQuick?.svgIcon || (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        ),
+        searchText: `${label} ${key} ${shortCode} ${rawUrl} ${subLinkLabels}`.toLowerCase(),
+        onClick: () => {
+          if (!rawUrl) return;
+          if (rawUrl.includes("/upyog-ui/")) {
+            navigate(rawUrl);
+          } else {
+            window.location.href = rawUrl;
+          }
+        },
+      });
+    });
+
+    return cards.sort((a, b) => String(a.subtitle || "").localeCompare(String(b.subtitle || ""), undefined, { sensitivity: "base" }));
+  }, [linkData, t]);
+
+  const trimmedSearch = searchTerm.trim().toLowerCase();
+  const filteredServiceCards = trimmedSearch
+    ? allSearchableServiceCards.filter((card) => card.searchText.includes(trimmedSearch))
+    : quickServiceCards;
   const conditionsToDisableNotificationCountTrigger = () => {
     if (Digit.UserService?.getUser()?.info?.type === "EMPLOYEE") return false;
     if (!Digit.UserService?.getUser()?.access_token) return false;
@@ -289,32 +357,66 @@ const Home = ({ layout }) => {
               <img src="/upyog-ui/images/search.svg" alt="search icon" />
               <input
                 type="text"
-                placeholder={getLabel(t, "CITIZEN_SEARCH_PLACEHOLDER", "Search by application number, ID, name or module...")}
+                placeholder={getLabel(t, "SEARCH_SERVICES_PLACEHOLDER", "Search by service name...")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && searchTerm) {
-                    navigate(`/upyog-ui/citizen/search-application?id=${encodeURIComponent(searchTerm)}`);
+                  if (e.key === "Escape") {
+                    setSearchTerm("");
+                  } else if (e.key === "Enter" && trimmedSearch) {
+                    document.querySelector(".home-services-actions-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
                   }
                 }}
               />
-              <button
-                type="button"
-                onClick={() => {
-                  if (searchTerm) {
-                    navigate(`/upyog-ui/citizen/search-application?id=${encodeURIComponent(searchTerm)}`);
-                  }
-                }}
-              >
-                {getLabel(t, "ES_COMMON_SEARCH", "Search")}
-              </button>
+              {searchTerm ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                >
+                  {getLabel(t, "CLEAR", "Clear")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.querySelector(".home-services-actions-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  {getLabel(t, "ES_COMMON_SEARCH", "Search")}
+                </button>
+              )}
             </div>
 
           </div>
         )}
         <div className="home-services-actions-section">
           {UIType?.quickServices && (
-            <HeaderBoxSection title={getLabel(t, "CITIZEN_QUICK_SERVICES", "Quick Services")} cards={returnConstants(t, "quickServiceCards", navigate)} variant="service" columns={4} />
+            trimmedSearch && filteredServiceCards.length === 0 ? (
+              <div className="headerBoxSection">
+                <div className="sectionTitle">
+                  <h3>{`${getLabel(t, "CITIZEN_SEARCH_RESULTS", "Matching Services")} (0)`}</h3>
+                  <button type="button" onClick={() => setSearchTerm("")}>
+                    {getLabel(t, "CLEAR", "Clear")}
+                  </button>
+                </div>
+                <p style={{ padding: "16px 4px", color: "#64748b", fontSize: "14px", margin: 0 }}>
+                  {getLabel(t, "CITIZEN_NO_MATCHING_SERVICES", "No matching services found. Try a different keyword.")}
+                </p>
+              </div>
+            ) : (
+              <HeaderBoxSection
+                title={
+                  trimmedSearch
+                    ? `${getLabel(t, "CITIZEN_SEARCH_RESULTS", "Matching Services")} (${filteredServiceCards.length})`
+                    : getLabel(t, "CITIZEN_QUICK_SERVICES", "Quick Services")
+                }
+                actionLabel={trimmedSearch ? getLabel(t, "CLEAR", "Clear") : undefined}
+                onActionClick={trimmedSearch ? () => setSearchTerm("") : undefined}
+                cards={filteredServiceCards}
+                variant="service"
+                columns={4}
+              />
+            )
           )}
           {UIType?.userActions && (
             isAggregateLoading ? (
@@ -716,7 +818,7 @@ const buildUserActionCards = (aggregateData, t, navigate, tenantId, handlers = {
       },
       items: dueRenewals.slice(0, 4).map((bill) => {
         const dateStr = bill?.dueDate ? new Date(bill.dueDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "";
-        const svcLabel = bill?.businessService ? getLabel(t, bill.businessService.toUpperCase(), bill.businessService) : getLabel(t, "BILL_PAYMENT", "Bill Payment");
+        const svcLabel = resolveBusinessServiceLabel(t, bill?.businessService);
         return {
           title: svcLabel,
           subTitle: `${bill?.consumerCode || bill?.billNumber || ""}${dateStr ? ` • Due: ${dateStr}` : ""}`,
@@ -833,9 +935,9 @@ const buildTaskSummaryCards = (aggregateData, t, navigate, handlers = {}, events
 
   return [
     {
-      title: getLabel(t, "CITIZEN_TASK_ASSIGNED", "Task Assigned"),
+      title: getLabel(t, "CITIZEN_PENDING_ACTION", "Pending Action"),
       value: quickSummary?.taskAssigned || 0,
-      actionLabel: getLabel(t, "VIEW_ALL_TASKS", "View all tasks"),
+      actionLabel: getLabel(t, "VIEW_PENDING_ACTIONS", "View pending actions"),
       badgeIcon: "📋",
       accent: "indigo",
       onClick: () => navigate("/upyog-ui/citizen"),
@@ -865,12 +967,12 @@ const buildTaskSummaryCards = (aggregateData, t, navigate, handlers = {}, events
       onClick: () => navigate("/upyog-ui/citizen"),
     },
     {
-      title: getLabel(t, "CITIZEN_NOTIFICATIONS", "Notifications"),
-      value: notifsCount,
-      actionLabel: getLabel(t, "VIEW_NOTIFICATIONS", "View notifications"),
-      badgeIcon: "🔔",
+      title: getLabel(t, "ACTION_TEST_VERIFICATION_SEARCH", "Verification Search"),
+      value: getLabel(t, "VERIFY_CERTIFICATE", "Verify"),
+      actionLabel: getLabel(t, "SEARCH_CERTIFICATE", "Search certificate"),
+      badgeIcon: "🔍",
       accent: "rose",
-      onClick: () => navigate("/upyog-ui/citizen/engagement/notifications"),
+      onClick: () => navigate("/upyog-ui/citizen/verificationsearch-home"),
     },
   ];
 };

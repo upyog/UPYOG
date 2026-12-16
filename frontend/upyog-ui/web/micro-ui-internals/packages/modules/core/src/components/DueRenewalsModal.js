@@ -26,6 +26,33 @@ const getLabel = (t, key, fallback) => {
   return translated;
 };
 
+export const resolveBusinessServiceLabel = (t, businessService) => {
+  if (!businessService) return getLabel(t, "BILL_PAYMENT", "Bill Payment");
+  const upper = String(businessService).toUpperCase();
+  const transformed =
+    Digit?.Utils?.locale?.getTransformedLocale?.(businessService) ||
+    upper.replace(/[.\-\s]+/g, "_");
+  const rootCode = transformed.split("_")[0];
+
+  const candidateKeys = [
+    `BILLINGSERVICE_BUSINESSSERVICE_${transformed}`,
+    `BILLINGSERVICE_BUSINESSSERVICE_${upper}`,
+    businessService,
+    String(businessService).toLowerCase(),
+    transformed,
+    upper,
+    `ACTION_TEST_${transformed}`,
+    `BILLINGSERVICE_BUSINESSSERVICE_${rootCode}`,
+  ];
+
+  for (const key of candidateKeys) {
+    const translated = t(key);
+    if (translated && translated !== key) return translated;
+  }
+
+  return businessService;
+};
+
 export const DueRenewalsModal = ({ isOpen, onClose, bills = [], tenantId, navigate }) => {
   const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
@@ -39,9 +66,10 @@ export const DueRenewalsModal = ({ isOpen, onClose, bills = [], tenantId, naviga
     const term = searchTerm.toLowerCase();
     return bills.filter((b) => {
       const svc = (b?.businessService || "").toLowerCase();
+      const localizedSvc = resolveBusinessServiceLabel(t, b?.businessService).toLowerCase();
       const code = (b?.consumerCode || "").toLowerCase();
       const num = (b?.billNumber || "").toLowerCase();
-      return svc.includes(term) || code.includes(term) || num.includes(term);
+      return svc.includes(term) || localizedSvc.includes(term) || code.includes(term) || num.includes(term);
     });
   }, [bills, searchTerm]);
 
@@ -134,9 +162,7 @@ export const DueRenewalsModal = ({ isOpen, onClose, bills = [], tenantId, naviga
                     year: "numeric",
                   })
                 : "";
-              const svcLabel = bill?.businessService
-                ? getLabel(t, bill.businessService.toUpperCase(), bill.businessService)
-                : getLabel(t, "BILL_PAYMENT", "Bill Payment");
+              const svcLabel = resolveBusinessServiceLabel(t, bill?.businessService);
 
               return (
                 <div key={`${bill?.consumerCode || bill?.billNumber || index}-${index}`} className="due-renewals-item-card">

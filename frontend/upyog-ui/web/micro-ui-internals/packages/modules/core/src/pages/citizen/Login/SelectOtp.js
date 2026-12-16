@@ -129,8 +129,16 @@ const SelectOtp = ({ config, otp, onOtpChange, onResend, onSelect, t, error, use
     navigate(basePath || "/upyog-ui/citizen/login", { state: location.state });
   };
 
+  const handleEnterSubmit = (e) => {
+    if (e.key !== "Enter" || e.target.tagName === "BUTTON") return;
+    if (String(otp || "").length === 6 && canSubmit !== false) {
+      e.preventDefault();
+      onSelect();
+    }
+  };
+
   return (
-    <>
+    <div onKeyDown={handleEnterSubmit}>
       <button type="button" className="login-back-btn" onClick={handleBack}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <line x1="19" y1="12" x2="5" y2="12" />
@@ -172,7 +180,8 @@ const SelectOtp = ({ config, otp, onOtpChange, onResend, onSelect, t, error, use
         </span>
         {"Your information is safe and secure with us."}
       </p>
-    </>)
+    </div>
+  );
 };
 
 export default SelectOtp;
