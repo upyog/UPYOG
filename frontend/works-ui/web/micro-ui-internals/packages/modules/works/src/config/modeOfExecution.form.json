@@ -45,7 +45,7 @@
           "label": "WORKS_MOE_JUSTIFICATION",
           "type": "textarea",
           "rows": 3,
-          "required": true,
+          "required": false,
           "span": 2,
           "placeholder": "WORKS_MOE_JUSTIFICATION_PLACEHOLDER"
         },
@@ -438,6 +438,7 @@
               "label": "WORKS_MOE_SELLER_NAME",
               "type": "select",
               "required": true,
+              "unique": true,
               "options": {
                 "source": "mdms",
                 "master": "ContractorMaster"
@@ -446,7 +447,17 @@
             {
               "name": "makeOem",
               "label": "WORKS_MOE_MAKE_OEM",
-              "type": "text"
+              "type": "select",
+              "options": [
+                {
+                  "value": "YES",
+                  "label": "Yes"
+                },
+                {
+                  "value": "NO",
+                  "label": "No"
+                }
+              ]
             },
             {
               "name": "unit",
@@ -484,8 +495,28 @@
           "rows": 2,
           "span": 2,
           "visibleWhen": {
-            "field": "procurementType",
-            "equals": "L1"
+            "all": [
+              {
+                "field": "procurementType",
+                "equals": "L1"
+              },
+              {
+                "field": "l1HasTie",
+                "truthy": true
+              }
+            ]
+          },
+          "requiredWhen": {
+            "all": [
+              {
+                "field": "procurementType",
+                "equals": "L1"
+              },
+              {
+                "field": "l1HasTie",
+                "truthy": true
+              }
+            ]
           }
         },
         {
@@ -502,7 +533,7 @@
           "label": "WORKS_MOE_GEM_ORDER_NO",
           "type": "text",
           "maxLength": 30,
-          "pattern": "^[A-Za-z0-9]{10,30}$",
+          "pattern": "^[A-Za-z0-9/-]{10,30}$",
           "visibleWhen": {
             "field": "procurementType",
             "in": [
@@ -650,6 +681,9 @@
           "name": "scrapBidOpeningDate",
           "label": "WORKS_MOE_SCRAP_OPENING_DATE",
           "type": "date",
+          "minDateField": "scrapBidPublishDate",
+          "maxDateField": "scrapBidEndDate",
+          "maxDateOffsetDays": -1,
           "visibleWhen": {
             "all": [
               {
@@ -711,6 +745,11 @@
           "label": "WORKS_MOE_SCRAP_VALIDITY",
           "type": "integer",
           "min": 1,
+          "readOnly": true,
+          "autoCalcDays": {
+            "from": "scrapBidPublishDate",
+            "to": "scrapBidEndDate"
+          },
           "visibleWhen": {
             "all": [
               {
@@ -1043,6 +1082,9 @@
           "name": "openingDate",
           "label": "WORKS_MOE_BID_OPENING_DATE",
           "type": "date",
+          "minDateField": "publishDate",
+          "maxDateField": "endDate",
+          "maxDateOffsetDays": -1,
           "visibleWhen": {
             "all": [
               {
@@ -1072,6 +1114,10 @@
           "name": "preBidDate",
           "label": "WORKS_MOE_PRE_BID_DATE",
           "type": "date",
+          "minDateField": "publishDate",
+          "minDateOffsetDays": 1,
+          "maxDateField": "endDate",
+          "maxDateOffsetDays": -1,
           "visibleWhen": {
             "all": [
               {
@@ -1091,6 +1137,11 @@
           "type": "integer",
           "min": 30,
           "max": 180,
+          "readOnly": true,
+          "autoCalcDays": {
+            "from": "publishDate",
+            "to": "endDate"
+          },
           "visibleWhen": {
             "all": [
               {
@@ -1226,6 +1277,8 @@
           "name": "awardDate",
           "label": "WORKS_MOE_AWARD_DATE",
           "type": "date",
+          "minDateField": "endDate",
+          "minDateOffsetDays": 1,
           "visibleWhen": {
             "all": [
               {
@@ -1332,6 +1385,10 @@
           "label": "WORKS_MOE_PERF_SECURITY_VALIDITY",
           "type": "integer",
           "min": 1,
+          "autoFillOffset": {
+            "from": "bidValidity",
+            "add": 45
+          },
           "visibleWhen": {
             "all": [
               {
@@ -1387,6 +1444,18 @@
                 "truthy": true
               }
             ]
+          },
+          "requiredWhen": {
+            "all": [
+              {
+                "field": "procurementType",
+                "equals": "BID"
+              },
+              {
+                "field": "isFreshBid",
+                "truthy": true
+              }
+            ]
           }
         }
       ]
@@ -1422,6 +1491,7 @@
               "label": "WORKS_MOE_BIDDER_NAME",
               "type": "text",
               "required": true,
+              "unique": true,
               "options": {
                 "source": "mdms",
                 "master": "ContractorMaster"
@@ -1501,6 +1571,7 @@
           "name": "sellerGstin",
           "label": "WORKS_MOE_GSTIN",
           "type": "text",
+          "required": true,
           "maxLength": 15,
           "pattern": "^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$"
         },
@@ -1511,6 +1582,10 @@
           "maxLength": 10,
           "pattern": "^[A-Z]{5}\\d{4}[A-Z]$",
           "visibleWhen": {
+            "field": "procurementType",
+            "equals": "BID"
+          },
+          "requiredWhen": {
             "field": "procurementType",
             "equals": "BID"
           }

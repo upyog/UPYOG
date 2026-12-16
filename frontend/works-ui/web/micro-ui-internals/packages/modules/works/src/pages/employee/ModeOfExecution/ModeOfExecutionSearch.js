@@ -143,6 +143,15 @@ export default function ModeOfExecutionSearch({ parentRoute = "/works-ui/employe
     setProjectError("");
     const proj = planProjects.find((p) => p.projectId === projId);
     setProjectNameQuery(proj?.projectName || "");
+    const resolvedScheme =
+      proj?.schemeCode ||
+      proj?.scheme ||
+      fetchedPlan?.schemeCode ||
+      fetchedPlan?.scheme ||
+      "";
+    if (resolvedScheme) {
+      setSelectedScheme(resolvedScheme);
+    }
   };
 
   const handleSearch = (e) => {
@@ -462,16 +471,29 @@ export default function ModeOfExecutionSearch({ parentRoute = "/works-ui/employe
                   id="moe-scheme"
                   className="fb-input fb-select"
                   value={selectedScheme}
+                  disabled
                   onChange={(e) => setSelectedScheme(e.target.value)}
                 >
-                  <option value="">-- {t("ES_COMMON_SELECT", "Select Scheme")} --</option>
+                  <option value="">-- {t("WORKS_MOE_SCHEME_AUTO_HINT", "Auto-filled from the selected plan")} --</option>
                   {(mdms?.schemes || []).map((s) => (
                     <option key={s.code} value={s.code}>
                       {t(`WORKS_SCHEME_${s.code}`, s.name || s.code)}
                     </option>
                   ))}
+                  {selectedScheme &&
+                    !(mdms?.schemes || []).some((s) => s.code === selectedScheme) && (
+                      <option value={selectedScheme}>
+                        {t(
+                          `WORKS_SCHEME_${selectedScheme}`,
+                          String(selectedScheme)
+                            .replace(/_/g, " ")
+                            .replace(/\b\w/g, (c) => c.toUpperCase())
+                        )}
+                      </option>
+                    )}
                 </select>
               </div>
+              <p className="fb-hint">{t("WORKS_MOE_SCHEME_AUTO_HINT", "Auto-filled from the selected plan")}</p>
             </div>
           </div>
 

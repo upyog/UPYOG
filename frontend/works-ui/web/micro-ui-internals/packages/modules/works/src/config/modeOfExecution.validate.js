@@ -130,6 +130,19 @@ export function makeValidateModeOfExecution({ cfg, planStart, planEnd }) {
         }
         errors.scrapBidEndDate = "Bid End Date must be after Bid Start/Publish Date.";
       }
+      if (
+        values.scrapBidPublishDate &&
+        values.scrapBidOpeningDate &&
+        values.scrapBidOpeningDate < values.scrapBidPublishDate
+      ) {
+        errors.scrapBidOpeningDate = "Bid Opening Date cannot be before Bid Publish Date.";
+      } else if (
+        values.scrapBidEndDate &&
+        values.scrapBidOpeningDate &&
+        values.scrapBidOpeningDate >= values.scrapBidEndDate
+      ) {
+        errors.scrapBidOpeningDate = "Bid Opening Date must be before Bid End Date.";
+      }
       if (values.scrapBidExtension === "YES" && !(Number(values.scrapBidExtendedDays) > 0)) {
         errors.scrapBidExtendedDays = "Extended Period (No. of Days) is mandatory when Extension/Renewal is Yes.";
       }
@@ -152,11 +165,33 @@ export function makeValidateModeOfExecution({ cfg, planStart, planEnd }) {
           }
         }
       }
-      if (values.endDate && values.openingDate && values.openingDate < values.endDate) {
-        errors.openingDate = "Bid Opening Date cannot be before Bid End Date.";
+      if (values.publishDate && values.openingDate && values.openingDate < values.publishDate) {
+        errors.openingDate = "Bid Opening Date cannot be before Bid Publish Date.";
+      } else if (values.endDate && values.openingDate && values.openingDate >= values.endDate) {
+        errors.openingDate = "Bid Opening Date must be before Bid End Date.";
+      }
+      if (values.endDate && values.awardDate && values.awardDate <= values.endDate) {
+        errors.awardDate = "Award Date must be after Bid End Date.";
+      }
+      if (values.preBidDate) {
+        if (values.publishDate && values.preBidDate <= values.publishDate) {
+          errors.preBidDate = "Pre-Bid Meeting Date must be after Bid Publish Date.";
+        } else if (values.endDate && values.preBidDate >= values.endDate) {
+          errors.preBidDate = "Pre-Bid Meeting Date must be before Bid End Date.";
+        }
       }
 
       const bidders = values.bidders || [];
+      const seenBidders = new Set();
+      bidders.forEach((b, idx) => {
+        const key = String(b?.bidderName || "").trim().toLowerCase();
+        if (key) {
+          if (seenBidders.has(key)) {
+            errors[`bidders.${idx}.bidderName`] = "Duplicate bidder – each bidder can only be entered once.";
+          }
+          seenBidders.add(key);
+        }
+      });
       const hasQualified = bidders.some(
         (b) => b.bidderName && b.technicalStatus === "QUALIFIED" && parseFloat(b.quotedPrice) > 0
       );
@@ -168,6 +203,24 @@ export function makeValidateModeOfExecution({ cfg, planStart, planEnd }) {
       }
       if (psMandatory && !(parseFloat(values.performanceSecurityAmount) > 0)) {
         errors.performanceSecurityAmount = "Performance Security is mandatory as per configuration.";
+      }
+      const bidValDays = Number(values.bidValidity);
+      const emdValDays = Number(values.performanceSecurityValidity);
+      if (
+        values.bidValidity !== undefined &&
+        values.bidValidity !== "" &&
+        values.performanceSecurityValidity !== undefined &&
+        values.performanceSecurityValidity !== "" &&
+        !Number.isNaN(bidValDays) &&
+        !Number.isNaN(emdValDays)
+      ) {
+        const minEmdValidity = bidValDays + 45;
+        if (emdValDays < minEmdValidity) {
+          errors.performanceSecurityValidity = `EMD Validity (Days) must be at least ${minEmdValidity} days (Bid Validity ${bidValDays} + 45 days).`;
+        }
+      }
+      if (values.sellerPan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(String(values.sellerPan).trim())) {
+        errors.sellerPan = "Enter a valid 10-character PAN in uppercase (e.g. ABCDE1234F).";
       }
     }
 

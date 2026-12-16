@@ -129,9 +129,15 @@ export default function TableRepeat({ field, scope, ctx }) {
         </p>
       )}
 
-      {/* Render shared datalists for any `type: "text"` column that has options */}
+      {/* Render shared datalists for any non-unique `type: "text"` column that has options */}
       {columns
-        .filter((col) => col.type === "text" && col.options && (colOptions[col.name] || []).length > 0)
+        .filter(
+          (col) =>
+            col.type === "text" &&
+            !col.unique &&
+            col.options &&
+            (colOptions[col.name] || []).length > 0
+        )
         .map((col) => (
           <datalist key={col.name} id={`fb-dl-${field.name}-${col.name}`}>
             {(colOptions[col.name] || []).map((o) => (
@@ -172,6 +178,21 @@ export default function TableRepeat({ field, scope, ctx }) {
                       Boolean(col.readOnly) ||
                       (col.disabledWhen ? E.check(col.disabledWhen, ctx.values, rowScope) : false);
                     const opts = colOptions[col.name] || [];
+                    const usedInOtherRows = col.unique
+                      ? new Set(
+                          items
+                            .filter((_, i) => i !== idx)
+                            .map((r) => String(r?.[col.name] || "").trim().toLowerCase())
+                            .filter(Boolean)
+                        )
+                      : null;
+                    const rowOpts = usedInOtherRows
+                      ? opts.filter((o) => {
+                          const v = String(o.value || "").trim().toLowerCase();
+                          const l = String(o.label || "").trim().toLowerCase();
+                          return !usedInOtherRows.has(v) && !usedInOtherRows.has(l);
+                        })
+                      : opts;
 
                     let control;
                     if (col.type === "select") {
@@ -183,7 +204,7 @@ export default function TableRepeat({ field, scope, ctx }) {
                           onChange={(e) => handleCellChange(idx, col.name, e.target.value, row)}
                         >
                           {!col.default && <option value="">-- Select --</option>}
-                          {opts.map((o) => (
+                          {rowOpts.map((o) => (
                             <option key={o.value} value={o.value} disabled={Boolean(o.disabled)}>
                               {o.label}
                             </option>
@@ -232,22 +253,37 @@ export default function TableRepeat({ field, scope, ctx }) {
                         />
                       );
                     } else {
+                      const dlId =
+                        opts.length > 0
+                          ? col.unique
+                            ? `fb-dl-${field.name}-${col.name}-${idx}`
+                            : `fb-dl-${field.name}-${col.name}`
+                          : undefined;
                       control = (
-                        <input
-                          type="text"
-                          list={opts.length > 0 ? `fb-dl-${field.name}-${col.name}` : undefined}
-                          className="fb-input"
-                          disabled={cellDisabled}
-                          placeholder={
-                            cellDisabled
-                              ? "—"
-                              : col.placeholder
-                              ? ctx.tr(col.placeholder)
-                              : ctx.tr(col.label || col.name)
-                          }
-                          value={cellDisabled ? "" : cellVal}
-                          onChange={(e) => handleCellChange(idx, col.name, e.target.value, row)}
-                        />
+                        <>
+                          <input
+                            type="text"
+                            list={dlId}
+                            className="fb-input"
+                            disabled={cellDisabled}
+                            placeholder={
+                              cellDisabled
+                                ? "—"
+                                : col.placeholder
+                                ? ctx.tr(col.placeholder)
+                                : ctx.tr(col.label || col.name)
+                            }
+                            value={cellDisabled ? "" : cellVal}
+                            onChange={(e) => handleCellChange(idx, col.name, e.target.value, row)}
+                          />
+                          {col.unique && opts.length > 0 && (
+                            <datalist id={dlId}>
+                              {rowOpts.map((o) => (
+                                <option key={o.value} value={o.label} />
+                              ))}
+                            </datalist>
+                          )}
+                        </>
                       );
                     }
 
