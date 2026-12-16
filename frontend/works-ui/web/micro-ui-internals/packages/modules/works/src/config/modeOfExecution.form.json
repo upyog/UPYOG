@@ -1364,23 +1364,6 @@
           }
         },
         {
-          "name": "performanceSecurityAmount",
-          "label": "WORKS_MOE_PERF_SECURITY_AMT",
-          "type": "amount",
-          "visibleWhen": {
-            "all": [
-              {
-                "field": "procurementType",
-                "equals": "BID"
-              },
-              {
-                "field": "isFreshBid",
-                "truthy": true
-              }
-            ]
-          }
-        },
-        {
           "name": "performanceSecurityValidity",
           "label": "WORKS_MOE_PERF_SECURITY_VALIDITY",
           "type": "integer",
@@ -1398,6 +1381,10 @@
               {
                 "field": "isFreshBid",
                 "truthy": true
+              },
+              {
+                "field": "emdApplicable",
+                "equals": "YES"
               }
             ]
           }

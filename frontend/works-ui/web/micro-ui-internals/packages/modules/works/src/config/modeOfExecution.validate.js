@@ -201,22 +201,21 @@ export function makeValidateModeOfExecution({ cfg, planStart, planEnd }) {
       if (bidders.length < 3 && !String(values.fewerBidsJustification || "").trim()) {
         errors.fewerBidsJustification = "Fewer than 3 bids – a justification note is mandatory.";
       }
-      if (psMandatory && !(parseFloat(values.performanceSecurityAmount) > 0)) {
-        errors.performanceSecurityAmount = "Performance Security is mandatory as per configuration.";
-      }
-      const bidValDays = Number(values.bidValidity);
-      const emdValDays = Number(values.performanceSecurityValidity);
-      if (
-        values.bidValidity !== undefined &&
-        values.bidValidity !== "" &&
-        values.performanceSecurityValidity !== undefined &&
-        values.performanceSecurityValidity !== "" &&
-        !Number.isNaN(bidValDays) &&
-        !Number.isNaN(emdValDays)
-      ) {
-        const minEmdValidity = bidValDays + 45;
-        if (emdValDays < minEmdValidity) {
-          errors.performanceSecurityValidity = `EMD Validity (Days) must be at least ${minEmdValidity} days (Bid Validity ${bidValDays} + 45 days).`;
+      if (values.emdApplicable === "YES") {
+        const bidValDays = Number(values.bidValidity);
+        const emdValDays = Number(values.performanceSecurityValidity);
+        if (
+          values.bidValidity !== undefined &&
+          values.bidValidity !== "" &&
+          values.performanceSecurityValidity !== undefined &&
+          values.performanceSecurityValidity !== "" &&
+          !Number.isNaN(bidValDays) &&
+          !Number.isNaN(emdValDays)
+        ) {
+          const minEmdValidity = bidValDays + 45;
+          if (emdValDays < minEmdValidity) {
+            errors.performanceSecurityValidity = `EMD Validity (Days) must be at least ${minEmdValidity} days (Bid Validity ${bidValDays} + 45 days).`;
+          }
         }
       }
       if (values.sellerPan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(String(values.sellerPan).trim())) {
