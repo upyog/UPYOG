@@ -273,6 +273,20 @@ export default function ModeOfExecutionSearch({ parentRoute = "/works-ui/employe
     });
   };
 
+  const handleViewModeOfExecution = (row, existingMoe) => {
+    const compKey = encodeURIComponent(row.compId || row.component?.id || "component");
+    const projId = row.project?.projectId || existingMoe?.projectId || "";
+    const qs = projId ? `?projectIds=${encodeURIComponent(projId)}` : "";
+    navigate(`${parentRoute}/mode-of-execution/details/${compKey}${qs}`, {
+      state: {
+        modeOfExecution: existingMoe,
+        actionPlan: searchedPlan,
+        project: row.project,
+        component: row.component,
+      },
+    });
+  };
+
   if (mdmsLoading || plansLoading) {
     return (
       <div className="cap-page" style={{ display: "grid", placeItems: "center", minHeight: 320 }}>
@@ -555,7 +569,7 @@ export default function ModeOfExecutionSearch({ parentRoute = "/works-ui/employe
                           </td>
                           <td>
                             {isIneligible ? (
-                              <span className="moe-flag moe-flag--err">
+                              <span className="moe-flag moe-flag--ok">
                                 {existing?.applicationNumber
                                   ? `${t("WORKS_MOE_ACTIVE_PROCUREMENT", "Active procurement – not eligible")} (${existing.applicationNumber})`
                                   : t("WORKS_MOE_ACTIVE_PROCUREMENT", "Active procurement – not eligible")}
@@ -573,19 +587,23 @@ export default function ModeOfExecutionSearch({ parentRoute = "/works-ui/employe
                             )}
                           </td>
                           <td>
-                            <button
-                              type="button"
-                              className="fb-btn fb-btn--primary fb-btn--sm"
-                              disabled={isIneligible}
-                              title={
-                                isIneligible
-                                  ? t("WORKS_MOE_ACTIVE_PROCUREMENT", "Active procurement – not eligible")
-                                  : undefined
-                              }
-                              onClick={() => handleTakeAction(row)}
-                            >
-                              {t("WORKS_MOE_TAKE_ACTION", "Take Action")}
-                            </button>
+                            {isIneligible ? (
+                              <button
+                                type="button"
+                                className="fb-btn fb-btn--primary fb-btn--sm"
+                                onClick={() => handleViewModeOfExecution(row, existing)}
+                              >
+                                {t("WORKS_MOE_VIEW_DETAILS", "View Mode of Execution")}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="fb-btn fb-btn--primary fb-btn--sm"
+                                onClick={() => handleTakeAction(row)}
+                              >
+                                {t("WORKS_MOE_TAKE_ACTION", "Take Action")}
+                              </button>
+                            )}
                           </td>
                         </tr>
                       );

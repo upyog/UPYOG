@@ -9,6 +9,7 @@ import SearchApplication from "./ActionPlan/SearchApplication";
 import ActionPlanAcknowledgement from "./ActionPlan/ActionPlanAcknowledgement";
 import ModeOfExecutionSearch from "./ModeOfExecution/ModeOfExecutionSearch";
 import ModeOfExecution from "./ModeOfExecution/ModeOfExecution";
+import ModeOfExecutionDetails from "./ModeOfExecution/ModeOfExecutionDetails";
 import ModeOfExecutionAcknowledgement from "./ModeOfExecution/ModeOfExecutionAcknowledgement";
 
 const EmployeeApp = ({ path }) => {
@@ -23,6 +24,7 @@ const EmployeeApp = ({ path }) => {
                 <Route path="mode-of-execution" element={<PrivateRoute><ModeOfExecutionSearch parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="mode-of-execution/acknowledgement" element={<PrivateRoute><ModeOfExecutionAcknowledgement parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="mode-of-execution/acknowledgement/:moeNumber" element={<PrivateRoute><ModeOfExecutionAcknowledgement parentRoute={basePath} /></PrivateRoute>} />
+                <Route path="mode-of-execution/details/:componentId" element={<PrivateRoute><ModeOfExecutionDetails parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="mode-of-execution/:componentId" element={<PrivateRoute><ModeOfExecution parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="acknowledgement" element={<PrivateRoute><ActionPlanAcknowledgement parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="acknowledgement/:applicationNumber" element={<PrivateRoute><ActionPlanAcknowledgement parentRoute={basePath} /></PrivateRoute>} />
