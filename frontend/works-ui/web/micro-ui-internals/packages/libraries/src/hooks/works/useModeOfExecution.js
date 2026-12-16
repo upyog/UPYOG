@@ -295,8 +295,9 @@ export const buildModeOfExecutionPayload = async ({
       moe.awardDate = toEpoch(values.awardDate);
       moe.awardedValue = toNum(values.awardedValue);
       moe.contractPeriodDays = toNum(values.contractPeriodDays);
-      moe.performanceSecurityAmount = toNum(values.performanceSecurityAmount);
-      moe.performanceSecurityValidityDays = toNum(values.performanceSecurityValidity);
+      moe.performanceSecurityAmount = null;
+      moe.performanceSecurityValidityDays =
+        values.emdApplicable === "YES" ? toNum(values.performanceSecurityValidity) : null;
       moe.performanceSecurityInstrument = values.performanceSecurityInstrument || null;
       moe.fewBidsJustification = values.fewerBidsJustification || null;
       moe.tieBreakRemark = null;
