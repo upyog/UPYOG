@@ -41,6 +41,7 @@ import useCitizenAggregate from "./useCitizenAggregate";
 import { useCreateActionPlan } from "./works/useCreateActionPlan";
 import { useUpdateActionPlan } from "./works/useUpdateActionPlan";
 import { useActionPlanDetails } from "./works/useActionPlanDetails";
+import { useModeOfExecutionDetails } from "./works/useModeOfExecutionDetails";
 import { useWorksInbox, useWorksSearch } from "./works/useWorksInbox";
 import {
   useModeOfExecutionMdms,
@@ -789,6 +790,7 @@ const works = {
   useCreateActionPlan,
   useUpdateActionPlan,
   useActionPlanDetails,
+  useModeOfExecutionDetails,
   useWorksInbox,
   useWorksSearch,
   useModeOfExecutionMdms,
