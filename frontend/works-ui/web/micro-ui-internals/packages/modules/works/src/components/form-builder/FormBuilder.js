@@ -772,6 +772,58 @@ export default function FormBuilder({
         [errors]
     );
 
+    /* auto-calculate day differences for fields configured with autoCalcDays: { from, to } */
+    const autoCalcFields = useMemo(
+        () => config.sections.flatMap((s) => s.fields).filter((f) => f.autoCalcDays?.from && f.autoCalcDays?.to),
+        [config]
+    );
+    useEffect(() => {
+        if (!autoCalcFields.length) return;
+        const updates = [];
+        autoCalcFields.forEach((f) => {
+            const fromStr = values?.[f.autoCalcDays.from];
+            const toStr = values?.[f.autoCalcDays.to];
+            let nextVal = "";
+            if (fromStr && toStr) {
+                const fromDt = new Date(`${fromStr}T00:00:00Z`);
+                const toDt = new Date(`${toStr}T00:00:00Z`);
+                if (!Number.isNaN(fromDt.getTime()) && !Number.isNaN(toDt.getTime())) {
+                    const diff = Math.round((toDt - fromDt) / 86400000);
+                    if (diff > 0) nextVal = String(diff);
+                }
+            }
+            if (String(values?.[f.name] ?? "") !== nextVal) {
+                updates.push([f.name, nextVal]);
+            }
+        });
+        if (updates.length) setMany(updates);
+    }, [autoCalcFields, values, setMany]);
+
+    /* auto-fill editable numeric fields configured with autoFillOffset: { from, add } when source changes */
+    const autoFillOffsetFields = useMemo(
+        () => config.sections.flatMap((s) => s.fields).filter((f) => f.autoFillOffset?.from),
+        [config]
+    );
+    const lastAutoFillSourceRef = useRef({});
+    useEffect(() => {
+        if (!autoFillOffsetFields.length) return;
+        const updates = [];
+        autoFillOffsetFields.forEach((f) => {
+            const srcKey = f.autoFillOffset.from;
+            const rawSrc = values?.[srcKey];
+            const prevSrc = lastAutoFillSourceRef.current[f.name];
+            if (rawSrc === prevSrc) return;
+            lastAutoFillSourceRef.current[f.name] = rawSrc;
+            if (rawSrc !== undefined && rawSrc !== "" && !Number.isNaN(Number(rawSrc))) {
+                const nextVal = String(Number(rawSrc) + (Number(f.autoFillOffset.add) || 0));
+                if (String(values?.[f.name] ?? "") !== nextVal) {
+                    updates.push([f.name, nextVal]);
+                }
+            }
+        });
+        if (updates.length) setMany(updates);
+    }, [autoFillOffsetFields, values, setMany]);
+
     /* warn before closing or refreshing the tab with unsaved changes */
     useEffect(() => {
         onDirtyChange?.(dirty);

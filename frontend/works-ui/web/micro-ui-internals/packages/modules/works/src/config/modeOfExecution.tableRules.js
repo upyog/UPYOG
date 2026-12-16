@@ -63,8 +63,15 @@ export const modeOfExecutionTableRules = {
         : null;
       const l1DisplayName = l1Opt?.label || l1Row?.name || "";
 
-      // Compute auto-sync pairs for unitPrice + Selected Seller details
+      // Compute auto-sync pairs for unitPrice + Selected Seller details + tie state
+      const hasTie = tied.length > 1;
       const syncUpdates = [];
+      if (Boolean(ctx.values.l1HasTie) !== hasTie) {
+        syncUpdates.push(["l1HasTie", hasTie]);
+        if (!hasTie && ctx.values.tieBreakRemark) {
+          syncUpdates.push(["tieBreakRemark", ""]);
+        }
+      }
       if (l1Row) {
         if (String(ctx.values.unitPrice || "") !== String(l1Row.price)) {
           syncUpdates.push(["unitPrice", String(l1Row.price)]);
@@ -85,10 +92,10 @@ export const modeOfExecutionTableRules = {
         readoutLabel: "L1 Seller (auto – lowest price)",
         readoutText: l1Row
           ? `${l1DisplayName} – ${fmtINR(l1Row.price)}${l1Row.unit ? ` / ${l1Row.unit}` : ""}`
-          : tied.length > 1
+          : hasTie
           ? "Tie – select L1 seller"
           : "—",
-        tieFieldName: tied.length > 1 ? "l1TieSelectedSeller" : null,
+        tieFieldName: hasTie ? "l1TieSelectedSeller" : null,
         tieLabel: "Equal lowest price – select L1 seller",
         tieOptions: tied.map((t) => {
           const opt = contractorOptions.find((c) => c.value === t.name || c.label === t.name);
@@ -98,7 +105,7 @@ export const modeOfExecutionTableRules = {
           valid.length < minSellers
             ? `Only ${valid.length} valid seller(s) entered; minimum is ${minSellers}. Please provide a justification below.`
             : "",
-        syncKey: l1Row ? `${l1Row.name}|${l1Row.price}` : "",
+        syncKey: `${l1Row ? `${l1Row.name}|${l1Row.price}` : ""}|tie:${hasTie}`,
         syncUpdates,
       };
     },
