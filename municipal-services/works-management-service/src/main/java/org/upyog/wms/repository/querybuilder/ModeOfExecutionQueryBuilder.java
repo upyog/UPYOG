@@ -29,19 +29,19 @@ public class ModeOfExecutionQueryBuilder {
 
     private static final String BASE_QUERY = """
             SELECT moe.*, COUNT(*) OVER() AS full_count
-            FROM eg_wms_mode_of_execution moe
+            FROM ug_wms_mode_of_execution moe
             WHERE moe.isactive = true
             """;
 
     private static final String COUNT_QUERY = """
             SELECT COUNT(*)
-            FROM eg_wms_mode_of_execution moe
+            FROM ug_wms_mode_of_execution moe
             WHERE moe.isactive = true
             """;
 
     private static final String ACTIVE_ORDER_NUMBER_QUERY = """
             SELECT COUNT(*)
-            FROM eg_wms_mode_of_execution
+            FROM ug_wms_mode_of_execution
             WHERE isactive = true AND UPPER(gemordernumber) = UPPER(?)
             """;
 

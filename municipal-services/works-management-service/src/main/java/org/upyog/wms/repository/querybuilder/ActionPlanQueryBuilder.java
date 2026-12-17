@@ -20,20 +20,20 @@ public class ActionPlanQueryBuilder {
     private static final Map<String, String> SORT_COLUMNS = Map.of(
             "createdTime", "ap.createdtime",
             "approvedDate", "ap.approveddate",
-            "projectId", "(SELECT MIN(pd_sort.projectid) FROM eg_wms_ap_project_detail pd_sort "
+            "projectId", "(SELECT MIN(pd_sort.projectid) FROM ug_wms_ap_project_detail pd_sort "
                     + "WHERE pd_sort.actionplanid = ap.id AND pd_sort.isactive = true)",
             "applicationNumber", "ap.applicationnumber",
             "actionPlanNumber", "ap.actionplannumber");
 
     private static final String BASE_QUERY = """
             SELECT ap.*, COUNT(*) OVER() AS full_count
-            FROM eg_wms_action_plan ap
+            FROM ug_wms_action_plan ap
             WHERE ap.isactive = true
             """;
 
     private static final String COUNT_QUERY = """
             SELECT COUNT(*)
-            FROM eg_wms_action_plan ap
+            FROM ug_wms_action_plan ap
             WHERE ap.isactive = true
             """;
 
@@ -89,13 +89,13 @@ public class ActionPlanQueryBuilder {
         in(sql, params, "ap.applicationnumber", c.getApplicationNumbers());
         in(sql, params, "ap.actionplannumber", c.getActionPlanNumbers());
         if (c.getProjectIds() != null && !c.getProjectIds().isEmpty()) {
-            sql.append(" AND EXISTS (SELECT 1 FROM eg_wms_ap_project_detail pd WHERE pd.actionplanid = ap.id")
+            sql.append(" AND EXISTS (SELECT 1 FROM ug_wms_ap_project_detail pd WHERE pd.actionplanid = ap.id")
                     .append(" AND pd.isactive = true AND pd.projectid IN (")
                     .append(placeholders(c.getProjectIds().size())).append("))");
             params.addAll(c.getProjectIds());
         }
         if (c.getProjectName() != null && !c.getProjectName().isBlank()) {
-            sql.append(" AND EXISTS (SELECT 1 FROM eg_wms_ap_project_detail pd WHERE pd.actionplanid = ap.id")
+            sql.append(" AND EXISTS (SELECT 1 FROM ug_wms_ap_project_detail pd WHERE pd.actionplanid = ap.id")
                     .append(" AND pd.isactive = true AND POSITION(LOWER(?) IN LOWER(pd.projectname)) > 0)");
             params.add(c.getProjectName().trim());
         }
@@ -117,7 +117,7 @@ public class ActionPlanQueryBuilder {
         }
         if (c.getDistrictCode() != null) {
             sql.append("""
-                     AND EXISTS (SELECT 1 FROM eg_wms_ap_location l
+                     AND EXISTS (SELECT 1 FROM ug_wms_ap_location l
                                  WHERE l.actionplanid = ap.id AND l.isactive = true AND l.districtcode = ?)""");
             params.add(c.getDistrictCode());
         }

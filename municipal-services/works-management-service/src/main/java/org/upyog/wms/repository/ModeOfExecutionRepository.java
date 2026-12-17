@@ -81,9 +81,9 @@ public class ModeOfExecutionRepository {
     private void loadChildren(List<ModeOfExecution> rows) {
         List<String> ids = rows.stream().map(ModeOfExecution::getId).toList();
 
-        Map<String, List<Seller>> sellers = children("eg_wms_moe_seller", "moeid", ids,
+        Map<String, List<Seller>> sellers = children("ug_wms_moe_seller", "moeid", ids,
                 "sellerrole, createdtime, id", rowMapper.seller());
-        Map<String, List<MoeDocument>> documents = children("eg_wms_moe_document", "moeid", ids,
+        Map<String, List<MoeDocument>> documents = children("ug_wms_moe_document", "moeid", ids,
                 "documenttype, createdtime, id", rowMapper.document());
 
         for (ModeOfExecution moe : rows) {

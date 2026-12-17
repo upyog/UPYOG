@@ -80,28 +80,28 @@ public class ActionPlanRepository {
     private void loadChildren(List<ActionPlan> plans) {
         List<String> planIds = plans.stream().map(ActionPlan::getId).toList();
 
-        Map<String, List<ProjectDetail>> projectDetails = children("eg_wms_ap_project_detail", "actionplanid",
+        Map<String, List<ProjectDetail>> projectDetails = children("ug_wms_ap_project_detail", "actionplanid",
                 planIds, "createdtime, id", rowMapper.projectDetail());
-        Map<String, List<Location>> locations = children("eg_wms_ap_location", "actionplanid",
+        Map<String, List<Location>> locations = children("ug_wms_ap_location", "actionplanid",
                 planIds, "createdtime, id", rowMapper.location());
-        Map<String, List<Recommendation>> recommendations = children("eg_wms_ap_recommendation", "actionplanid",
+        Map<String, List<Recommendation>> recommendations = children("ug_wms_ap_recommendation", "actionplanid",
                 planIds, "createdtime, id", rowMapper.recommendation());
-        Map<String, List<Component>> components = children("eg_wms_ap_component", "actionplanid",
+        Map<String, List<Component>> components = children("ug_wms_ap_component", "actionplanid",
                 planIds, "componentnumber, id", rowMapper.component());
-        Map<String, List<Document>> planDocuments = children("eg_wms_ap_document", "actionplanid",
+        Map<String, List<Document>> planDocuments = children("ug_wms_ap_document", "actionplanid",
                 planIds, "createdtime, id", rowMapper.document());
 
-        List<FundDetail> funds = rows("eg_wms_ap_fund_detail", "actionplanid", planIds, "createdtime, id",
+        List<FundDetail> funds = rows("ug_wms_ap_fund_detail", "actionplanid", planIds, "createdtime, id",
                 rowMapper.fundDetail());
-        List<Beneficiary> beneficiaries = rows("eg_wms_ap_beneficiary", "actionplanid", planIds,
+        List<Beneficiary> beneficiaries = rows("ug_wms_ap_beneficiary", "actionplanid", planIds,
                 "createdtime, id", rowMapper.beneficiary());
 
         List<String> recommendationIds = ids(recommendations, Recommendation::getId);
-        Map<String, List<Document>> recommendationDocs = children("eg_wms_ap_recommendation_document",
+        Map<String, List<Document>> recommendationDocs = children("ug_wms_ap_recommendation_document",
                 "recommendationid", recommendationIds, "createdtime, id", rowMapper.document());
         List<String> componentIds = ids(components, Component::getId);
         Set<String> existingMoeComponents = existingMoeComponents(components);
-        Map<String, List<Document>> componentDocs = children("eg_wms_ap_component_document", "componentid",
+        Map<String, List<Document>> componentDocs = children("ug_wms_ap_component_document", "componentid",
                 componentIds, "createdtime, id", rowMapper.document());
 
         Map<String, List<FundDetail>> planFunds = funds.stream().filter(f -> f.getComponentId() == null)
@@ -161,7 +161,7 @@ public class ActionPlanRepository {
         for (int from = 0; from < allComponents.size(); from += IN_CHUNK) {
             List<Component> chunk = allComponents.subList(from, Math.min(from + IN_CHUNK, allComponents.size()));
             StringBuilder sql = new StringBuilder(
-                    "SELECT tenantid, componentid FROM eg_wms_mode_of_execution "
+                    "SELECT tenantid, componentid FROM ug_wms_mode_of_execution "
                             + "WHERE isactive = true AND (");
             List<Object> params = new ArrayList<>();
             for (int i = 0; i < chunk.size(); i++) {
