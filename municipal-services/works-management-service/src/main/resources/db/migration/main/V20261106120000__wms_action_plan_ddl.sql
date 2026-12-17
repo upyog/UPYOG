@@ -19,7 +19,7 @@
 -- ---------------------------------------------------------------------
 -- 1. ACTION PLAN (header) - one row per VERSION
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS eg_wms_action_plan (
+CREATE TABLE IF NOT EXISTS ug_wms_action_plan (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,             -- ULB
 
@@ -60,27 +60,27 @@ CREATE TABLE IF NOT EXISTS eg_wms_action_plan (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_action_plan PRIMARY KEY (id),
-    CONSTRAINT uk_eg_wms_ap_appno UNIQUE (tenantid, applicationnumber),
-    CONSTRAINT chk_eg_wms_ap_amount CHECK (approvedamount IS NULL OR approvedamount >= 0)
+    CONSTRAINT pk_ug_wms_action_plan PRIMARY KEY (id),
+    CONSTRAINT uk_ug_wms_ap_appno UNIQUE (tenantid, applicationnumber),
+    CONSTRAINT chk_ug_wms_ap_amount CHECK (approvedamount IS NULL OR approvedamount >= 0)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uk_eg_wms_ap_apno_latest
-    ON eg_wms_action_plan (tenantid, actionplannumber)
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ug_wms_ap_apno_latest
+    ON ug_wms_action_plan (tenantid, actionplannumber)
     WHERE actionplannumber IS NOT NULL AND islatestversion = TRUE;
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_tenant_status ON eg_wms_action_plan (tenantid, status);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_fy            ON eg_wms_action_plan (tenantid, financialyear);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_scheme        ON eg_wms_action_plan (tenantid, schemecode);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_apno          ON eg_wms_action_plan (actionplannumber);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_approveddate  ON eg_wms_action_plan (tenantid, approveddate);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_tenant_status ON ug_wms_action_plan (tenantid, status);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_fy            ON ug_wms_action_plan (tenantid, financialyear);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_scheme        ON ug_wms_action_plan (tenantid, schemecode);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_apno          ON ug_wms_action_plan (actionplannumber);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_approveddate  ON ug_wms_action_plan (tenantid, approveddate);
 
 
 -- ---------------------------------------------------------------------
 -- 2. PROJECT DETAIL - purpose, time range, type/category of work
 --    1:1 now
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS eg_wms_ap_project_detail (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_project_detail (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,
     actionplanid            VARCHAR(64)   NOT NULL,
@@ -99,21 +99,21 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_project_detail (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_project_detail PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_pd_ap FOREIGN KEY (actionplanid) REFERENCES eg_wms_action_plan (id),
-    CONSTRAINT chk_eg_wms_ap_pd_dates CHECK (startdate IS NULL OR enddate IS NULL OR enddate >= startdate)
+    CONSTRAINT pk_ug_wms_ap_project_detail PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_pd_ap FOREIGN KEY (actionplanid) REFERENCES ug_wms_action_plan (id),
+    CONSTRAINT chk_ug_wms_ap_pd_dates CHECK (startdate IS NULL OR enddate IS NULL OR enddate >= startdate)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uk_eg_wms_ap_pd_one
-    ON eg_wms_ap_project_detail (actionplanid) WHERE isactive = TRUE;
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_pd_tenant_project
-    ON eg_wms_ap_project_detail (tenantid, projectid) WHERE isactive = TRUE;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ug_wms_ap_pd_one
+    ON ug_wms_ap_project_detail (actionplanid) WHERE isactive = TRUE;
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_pd_tenant_project
+    ON ug_wms_ap_project_detail (tenantid, projectid) WHERE isactive = TRUE;
 
 
 -- ---------------------------------------------------------------------
 -- 3. RECOMMENDATION - 1:many (e.g. MP and MLA both recommend)
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS eg_wms_ap_recommendation (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_recommendation (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,
     actionplanid            VARCHAR(64)   NOT NULL,
@@ -126,18 +126,18 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_recommendation (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_recommendation PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_rec_ap FOREIGN KEY (actionplanid) REFERENCES eg_wms_action_plan (id)
+    CONSTRAINT pk_ug_wms_ap_recommendation PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_rec_ap FOREIGN KEY (actionplanid) REFERENCES ug_wms_action_plan (id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_rec_ap ON eg_wms_ap_recommendation (actionplanid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_rec_ap ON ug_wms_ap_recommendation (actionplanid);
 
 
 -- ---------------------------------------------------------------------
 -- 4. LOCATION - state, district, constituencies
 --    1:1 now
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS eg_wms_ap_location (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_location (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,
     actionplanid            VARCHAR(64)   NOT NULL,
@@ -152,20 +152,20 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_location (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_location PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_loc_ap FOREIGN KEY (actionplanid) REFERENCES eg_wms_action_plan (id)
+    CONSTRAINT pk_ug_wms_ap_location PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_loc_ap FOREIGN KEY (actionplanid) REFERENCES ug_wms_action_plan (id)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uk_eg_wms_ap_loc_one
-    ON eg_wms_ap_location (actionplanid) WHERE isactive = TRUE;
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_loc_district
-    ON eg_wms_ap_location (tenantid, districtcode);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ug_wms_ap_loc_one
+    ON ug_wms_ap_location (actionplanid) WHERE isactive = TRUE;
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_loc_district
+    ON ug_wms_ap_location (tenantid, districtcode);
 
 
 -- ---------------------------------------------------------------------
 -- 5. COMPONENT - constituent works (Section 3); anchor for Mode of Execution
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS eg_wms_ap_component (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_component (
     id                      VARCHAR(64)   NOT NULL,             -- row id (per version)
     tenantid                VARCHAR(64)   NOT NULL,
     actionplanid            VARCHAR(64)   NOT NULL,
@@ -184,24 +184,24 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_component (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_component PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_component_ap FOREIGN KEY (actionplanid) REFERENCES eg_wms_action_plan (id),
-    CONSTRAINT fk_eg_wms_ap_component_project_detail FOREIGN KEY (projectdetailid)
-        REFERENCES eg_wms_ap_project_detail (id),
-    CONSTRAINT uk_eg_wms_ap_component_no UNIQUE (actionplanid, componentnumber),
-    CONSTRAINT chk_eg_wms_ap_component_amount CHECK (approvedamount IS NULL OR approvedamount >= 0)
+    CONSTRAINT pk_ug_wms_ap_component PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_component_ap FOREIGN KEY (actionplanid) REFERENCES ug_wms_action_plan (id),
+    CONSTRAINT fk_ug_wms_ap_component_project_detail FOREIGN KEY (projectdetailid)
+        REFERENCES ug_wms_ap_project_detail (id),
+    CONSTRAINT uk_ug_wms_ap_component_no UNIQUE (actionplanid, componentnumber),
+    CONSTRAINT chk_ug_wms_ap_component_amount CHECK (approvedamount IS NULL OR approvedamount >= 0)
 );
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_component_ap ON eg_wms_ap_component (actionplanid);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_component_project_detail ON eg_wms_ap_component (projectdetailid);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_component_no ON eg_wms_ap_component (tenantid, componentnumber);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_component_ap ON ug_wms_ap_component (actionplanid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_component_project_detail ON ug_wms_ap_component (projectdetailid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_component_no ON ug_wms_ap_component (tenantid, componentnumber);
 
 
 -- ---------------------------------------------------------------------
 -- 6. FUND DETAIL - componentid NULL = plan level, else component level
 --    PARTIAL = two rows (GOVT_GRANT + OSR)
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS eg_wms_ap_fund_detail (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_fund_detail (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,
     actionplanid            VARCHAR(64)   NOT NULL,
@@ -217,21 +217,21 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_fund_detail (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_fund_detail PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_fund_ap   FOREIGN KEY (actionplanid) REFERENCES eg_wms_action_plan (id),
-    CONSTRAINT fk_eg_wms_ap_fund_comp FOREIGN KEY (componentid)  REFERENCES eg_wms_ap_component (id),
-    CONSTRAINT chk_eg_wms_ap_fund_amount CHECK (amount >= 0)
+    CONSTRAINT pk_ug_wms_ap_fund_detail PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_fund_ap   FOREIGN KEY (actionplanid) REFERENCES ug_wms_action_plan (id),
+    CONSTRAINT fk_ug_wms_ap_fund_comp FOREIGN KEY (componentid)  REFERENCES ug_wms_ap_component (id),
+    CONSTRAINT chk_ug_wms_ap_fund_amount CHECK (amount >= 0)
 );
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_fund_ap   ON eg_wms_ap_fund_detail (actionplanid);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_fund_comp ON eg_wms_ap_fund_detail (componentid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_fund_ap   ON ug_wms_ap_fund_detail (actionplanid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_fund_comp ON ug_wms_ap_fund_detail (componentid);
 
 
 -- ---------------------------------------------------------------------
 -- 7. BENEFICIARY - componentid NULL = plan level, else component level
 --    "Beneficiary = Yes" is derived from active rows existing.
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS eg_wms_ap_beneficiary (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_beneficiary (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,
     actionplanid            VARCHAR(64)   NOT NULL,
@@ -245,12 +245,12 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_beneficiary (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_beneficiary PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_ben_ap   FOREIGN KEY (actionplanid) REFERENCES eg_wms_action_plan (id),
-    CONSTRAINT fk_eg_wms_ap_ben_comp FOREIGN KEY (componentid)  REFERENCES eg_wms_ap_component (id)
+    CONSTRAINT pk_ug_wms_ap_beneficiary PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_ben_ap   FOREIGN KEY (actionplanid) REFERENCES ug_wms_action_plan (id),
+    CONSTRAINT fk_ug_wms_ap_ben_comp FOREIGN KEY (componentid)  REFERENCES ug_wms_ap_component (id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_ben_ap ON eg_wms_ap_beneficiary (actionplanid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_ben_ap ON ug_wms_ap_beneficiary (actionplanid);
 
 
 -- ---------------------------------------------------------------------
@@ -262,7 +262,7 @@ CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_ben_ap ON eg_wms_ap_beneficiary (action
 -- 8. Plan documents
 --    documenttype (MDMS): ACTION_PLAN, ADMIN_SANCTION, TECHNICAL_SANCTION,
 --                         APPROVAL_PROCEEDING, REFERENCE
-CREATE TABLE IF NOT EXISTS eg_wms_ap_document (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_document (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,
     actionplanid            VARCHAR(64)   NOT NULL,
@@ -275,16 +275,16 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_document (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_document PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_doc_ap FOREIGN KEY (actionplanid) REFERENCES eg_wms_action_plan (id)
+    CONSTRAINT pk_ug_wms_ap_document PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_doc_ap FOREIGN KEY (actionplanid) REFERENCES ug_wms_action_plan (id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_doc_ap ON eg_wms_ap_document (actionplanid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_doc_ap ON ug_wms_ap_document (actionplanid);
 
 
 -- 9. Recommendation documents
 --    documenttype (MDMS): RECOMMENDATION
-CREATE TABLE IF NOT EXISTS eg_wms_ap_recommendation_document (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_recommendation_document (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,
     recommendationid        VARCHAR(64)   NOT NULL,
@@ -297,16 +297,16 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_recommendation_document (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_rec_document PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_rec_doc_rec FOREIGN KEY (recommendationid) REFERENCES eg_wms_ap_recommendation (id)
+    CONSTRAINT pk_ug_wms_ap_rec_document PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_rec_doc_rec FOREIGN KEY (recommendationid) REFERENCES ug_wms_ap_recommendation (id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_rec_doc_rec ON eg_wms_ap_recommendation_document (recommendationid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_rec_doc_rec ON ug_wms_ap_recommendation_document (recommendationid);
 
 
 -- 10. Component documents
 --     documenttype (MDMS): COMPONENT_SUPPORTING
-CREATE TABLE IF NOT EXISTS eg_wms_ap_component_document (
+CREATE TABLE IF NOT EXISTS ug_wms_ap_component_document (
     id                      VARCHAR(64)   NOT NULL,
     tenantid                VARCHAR(64)   NOT NULL,
     componentid             VARCHAR(64)   NOT NULL,
@@ -319,35 +319,35 @@ CREATE TABLE IF NOT EXISTS eg_wms_ap_component_document (
     lastmodifiedby          VARCHAR(64),
     lastmodifiedtime        BIGINT,
 
-    CONSTRAINT pk_eg_wms_ap_comp_document PRIMARY KEY (id),
-    CONSTRAINT fk_eg_wms_ap_comp_doc_comp FOREIGN KEY (componentid) REFERENCES eg_wms_ap_component (id)
+    CONSTRAINT pk_ug_wms_ap_comp_document PRIMARY KEY (id),
+    CONSTRAINT fk_ug_wms_ap_comp_doc_comp FOREIGN KEY (componentid) REFERENCES ug_wms_ap_component (id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_comp_doc_comp ON eg_wms_ap_component_document (componentid);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_comp_doc_comp ON ug_wms_ap_component_document (componentid);
 
 
 -- ---------------------------------------------------------------------
 -- 11. AUDIT tables - data modification history only.
 --    Persister inserts the OLD row here before every UPDATE.
 -- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS eg_wms_action_plan_audit       (LIKE eg_wms_action_plan       INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_project_detail_audit (LIKE eg_wms_ap_project_detail INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_recommendation_audit (LIKE eg_wms_ap_recommendation INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_location_audit       (LIKE eg_wms_ap_location       INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_component_audit      (LIKE eg_wms_ap_component      INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_fund_detail_audit    (LIKE eg_wms_ap_fund_detail    INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_beneficiary_audit    (LIKE eg_wms_ap_beneficiary    INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_document_audit       (LIKE eg_wms_ap_document       INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_recommendation_document_audit (LIKE eg_wms_ap_recommendation_document INCLUDING DEFAULTS);
-CREATE TABLE IF NOT EXISTS eg_wms_ap_component_document_audit      (LIKE eg_wms_ap_component_document      INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_action_plan_audit       (LIKE ug_wms_action_plan       INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_project_detail_audit (LIKE ug_wms_ap_project_detail INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_recommendation_audit (LIKE ug_wms_ap_recommendation INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_location_audit       (LIKE ug_wms_ap_location       INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_component_audit      (LIKE ug_wms_ap_component      INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_fund_detail_audit    (LIKE ug_wms_ap_fund_detail    INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_beneficiary_audit    (LIKE ug_wms_ap_beneficiary    INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_document_audit       (LIKE ug_wms_ap_document       INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_recommendation_document_audit (LIKE ug_wms_ap_recommendation_document INCLUDING DEFAULTS);
+CREATE TABLE IF NOT EXISTS ug_wms_ap_component_document_audit      (LIKE ug_wms_ap_component_document      INCLUDING DEFAULTS);
 
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ap_audit_id   ON eg_wms_action_plan_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_pd_audit_id   ON eg_wms_ap_project_detail_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_rec_audit_id  ON eg_wms_ap_recommendation_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_loc_audit_id  ON eg_wms_ap_location_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_comp_audit_id ON eg_wms_ap_component_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_fund_audit_id ON eg_wms_ap_fund_detail_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_ben_audit_id  ON eg_wms_ap_beneficiary_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_doc_audit_id  ON eg_wms_ap_document_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_rec_doc_audit_id  ON eg_wms_ap_recommendation_document_audit (id);
-CREATE INDEX IF NOT EXISTS idx_eg_wms_comp_doc_audit_id ON eg_wms_ap_component_document_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ap_audit_id   ON ug_wms_action_plan_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_pd_audit_id   ON ug_wms_ap_project_detail_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_rec_audit_id  ON ug_wms_ap_recommendation_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_loc_audit_id  ON ug_wms_ap_location_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_comp_audit_id ON ug_wms_ap_component_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_fund_audit_id ON ug_wms_ap_fund_detail_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_ben_audit_id  ON ug_wms_ap_beneficiary_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_doc_audit_id  ON ug_wms_ap_document_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_rec_doc_audit_id  ON ug_wms_ap_recommendation_document_audit (id);
+CREATE INDEX IF NOT EXISTS idx_ug_wms_comp_doc_audit_id ON ug_wms_ap_component_document_audit (id);

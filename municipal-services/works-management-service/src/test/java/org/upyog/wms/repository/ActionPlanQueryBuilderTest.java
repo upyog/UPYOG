@@ -45,8 +45,8 @@ class ActionPlanQueryBuilderTest {
         assertEquals(placeholders(sql), (long) params.size());
         assertFalse(sql.contains("od.cuttack"));
         assertTrue(sql.contains("ORDER BY (SELECT MIN(pd_sort.projectid)"));
-        assertFalse(sql.contains("JOIN eg_wms_ap_project_detail pd ON"));
-        assertTrue(sql.contains("EXISTS (SELECT 1 FROM eg_wms_ap_project_detail pd"));
+        assertFalse(sql.contains("JOIN ug_wms_ap_project_detail pd ON"));
+        assertTrue(sql.contains("EXISTS (SELECT 1 FROM ug_wms_ap_project_detail pd"));
         assertEquals(100, params.get(params.size() - 2));
         assertEquals(20, params.get(params.size() - 1));
     }
@@ -65,7 +65,7 @@ class ActionPlanQueryBuilderTest {
     @Test
     void childQueryUsesPlaceholders() {
         List<Object> params = new ArrayList<>();
-        String sql = builder.getChildQuery("eg_wms_ap_component", "actionplanid", List.of("1", "2", "3"),
+        String sql = builder.getChildQuery("ug_wms_ap_component", "actionplanid", List.of("1", "2", "3"),
                 "componentnumber, id", params);
         assertEquals(3L, placeholders(sql));
         assertEquals(List.of("1", "2", "3"), params);
