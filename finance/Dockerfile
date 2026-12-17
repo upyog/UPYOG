@@ -4,7 +4,7 @@
 # ==========================================
 # Stage 1: Maven Build
 # ==========================================
-
+#FROM amazoncorretto:17-alpine AS build DO NOT USE: Generic Java 17 Alpine image tag due to security and vulnerability concerns.
 FROM amazoncorretto:17.0.21-alpine3.24 AS build
 
 ARG WORK_DIR
@@ -24,8 +24,9 @@ RUN cd ${WORK_DIR} \
 # ==========================================
 # Stage 2: Patched Java Runtime
 # ==========================================
-
-FROM eclipse-temurin:17-jdk-jammy AS patched-java
+# Use a specific patched Java 17 version to avoid outdated base-image vulnerabilities.
+#FROM eclipse-temurin:17-jdk-jammy AS patched-java
+FROM eclipse-temurin:17.0.21.1_2-jdk-jammy AS patched-java
 
 
 # ==========================================
