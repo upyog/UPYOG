@@ -1,4 +1,4 @@
-FROM upyogio/flyway:4.1.2
+FROM upyogio/flyway:11.14.1-postgres
 
 #COPY ./migration/main /flyway/sql
 

@@ -58,8 +58,8 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
     @Value("${citizen.login.password.otp.fixed.enabled}")
     private boolean fixedOTPEnabled;
 
-    @Autowired
-    private HttpServletRequest request;
+//    @Autowired
+//    private HttpServletRequest request;
 
     public CustomAuthenticationProvider(UserService userService) {
         this.userService = userService;
@@ -229,7 +229,7 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
     }
     
     private boolean isPasswordMatch(Boolean isOtpBased, String password, User user, Authentication authentication) {
-        BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
+//        BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
         final Map<String, String> details = (Map<String, String>) authentication.getDetails();
         String isCallInternal = details != null ? details.get("isInternal") : null;
         

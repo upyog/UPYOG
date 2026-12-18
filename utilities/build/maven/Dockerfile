@@ -24,7 +24,7 @@ RUN mvn -B -f /app/pom.xml package
 #FROM egovio/amazoncorretto:17-alpine3.19
 #FROM egovio/amazoncorretto:17-alpine
 
-#FROM amazoncorretto:17-alpine
+#FROM amazoncorretto:17-alpine DO NOT USE: Generic Java 17 Alpine image tag due to security and vulnerability concerns.
 FROM amazoncorretto:17.0.21-alpine3.24
 
 # Java4Shell CVE-2026-114938 guard

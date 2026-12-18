@@ -40,7 +40,19 @@
 
 package org.egov.access.persistence.repository;
 
-import com.jayway.jsonpath.JsonPath;
+import java.io.UnsupportedEncodingException;
+import java.sql.Date;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+import java.util.regex.Pattern;
+
 import org.egov.access.domain.model.Action;
 import org.egov.access.persistence.repository.querybuilder.ActionQueryBuilder;
 import org.egov.access.persistence.repository.rowmapper.ActionSearchRowMapper;
@@ -64,17 +76,19 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.rowset.SqlRowSet;
 import org.springframework.stereotype.Repository;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import java.io.UnsupportedEncodingException;
-import java.sql.Date;
-import java.util.*;
-import java.util.Map.Entry;
+import com.jayway.jsonpath.JsonPath;
 
 @Repository
 public class ActionRepository {
 
 	public static final Logger LOGGER = LoggerFactory.getLogger(ActionRepository.class);
+	
+	private static final int MAX_ROLE_CODES = 100;
+
+	private static final Pattern ROLE_CODE_PATTERN =Pattern.compile("[A-Za-z0-9_. -]{1,100}");
 	
 	@Value("${role.mdms.filter}")
 	private String roleFilter;
@@ -101,11 +115,13 @@ public class ActionRepository {
 	private String actionMaster;
 	@Value("${mdms.actionstest.path}")
 	private String actionTestPath;
-	
-//	@Autowired
-//	private MultiStateInstanceUtil centralInstanceUtil;
-	
 
+
+	
+	/*
+	 * @Autowired private MultiStateInstanceUtil centralInstanceUtil;
+	 */
+	
 	@Autowired
 	private NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 	
@@ -490,104 +506,162 @@ public class ActionRepository {
 	}
 	
 
-public List<Action> getAllMDMSActions(ActionRequest actionRequest) throws JSONException, UnsupportedEncodingException {
-		
-		
-		
-		String res = "";
-		String actionres = "";
-		Boolean enabled = true;
-		String tenantid = "";
-		String actFilter = actionFilter;
-		String rFilter = roleFilter;
-		String actSearchFilter = actionSearchFilter;
-		List<Action> actionList = new ArrayList<Action>();
-		List<String> rolecodes = actionRequest.getRoleCodes();
-		StringBuffer rolecodelist = new StringBuffer();
-		
-		for(int i=0;i<rolecodes.size();i++) {
-			rolecodelist.append("'");
-			rolecodelist.append(rolecodes.get(i));
-			rolecodelist.append("'");
-			if(i != rolecodes.size()-1)
-				rolecodelist.append(",");
-			
+	public List<Action> getAllMDMSActions(ActionRequest actionRequest)
+			throws JSONException, UnsupportedEncodingException {
+
+		if (actionRequest == null) {
+			throw new IllegalArgumentException("Action request cannot be null");
 		}
-		if(actionRequest.getTenantId() != null){
-		       tenantid = actionRequest.getTenantId();
+
+		if (actionRequest.getTenantId() == null
+				|| !actionRequest.getTenantId().matches("[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*")) {
+
+			throw new IllegalArgumentException("Invalid tenant ID");
 		}
-				if(actionRequest.getEnabled() != null){
-				enabled = actionRequest.getEnabled();
-				
-				}
-		
-		
-		rFilter = rFilter.replaceAll("\\$rolecode", rolecodelist.toString());
-		MdmsCriteriaReq mcq = getRoleActionMDMSCriteria(actionRequest, rFilter);
-		
+
+		String roleCodeFilter = buildRoleCodeFilter(actionRequest.getRoleCodes());
+
+		String rFilter = roleFilter.replace("$rolecode", roleCodeFilter);
+
+		MdmsCriteriaReq roleCriteria = getRoleActionMDMSCriteria(actionRequest, rFilter);
+
+		String roleResponse;
+
 		try {
-		res = restTemplate.postForObject(url, mcq, String.class);
-		} catch(Exception e){
+			roleResponse = restTemplate.postForObject(url, roleCriteria, String.class);
 
-			LOGGER.error("Exception while fetching actions from MDMS: " + e.getMessage());
+		} catch (RestClientException ex) {
+
+			LOGGER.error("Failed to fetch MDMS role-action mappings", ex);
+
+			throw new IllegalStateException("Unable to fetch MDMS role-action mappings", ex);
 		}
 
-		Object jsonObject = JsonPath.read(res,roleActionPath);
-		JSONArray mdmsArray = new JSONArray(jsonObject.toString());
-		StringBuffer actionids = new StringBuffer();
-		for (int i = 0; i < mdmsArray.length(); i++) {
-			
-			actionids.append(mdmsArray.getJSONObject(i).getInt("actionid"));
-			
-			if(i != mdmsArray.length()-1)
-				actionids.append(",");
-			
+		if (roleResponse == null || roleResponse.trim().isEmpty()) {
+			throw new IllegalStateException("Empty MDMS role-action response");
 		}
-		actFilter = actFilter.replaceAll("\\$actionid", actionids.toString());
-		actSearchFilter = actSearchFilter.replaceAll("\\$actionid", actionids.toString());
-		actFilter = actFilter.replaceAll("\\$enabled", enabled.toString());
-		
 
-		
-		 MdmsCriteriaReq actionmcq = new MdmsCriteriaReq();
-			List<MasterDetail> actionmasterDetails = new ArrayList<MasterDetail>();
-			List<ModuleDetail> actionmoduleDetail = new ArrayList<ModuleDetail>();
-			actionmcq.setRequestInfo(getRInfo());
-			MdmsCriteria actionmc = new MdmsCriteria();
-			 if(tenantid.contains(".")){
-				 String[] stateid = tenantid.split("\\.");
-				 actionmc.setTenantId(stateid[0]);
-				 
-			 } else {
-				 actionmc.setTenantId(tenantid);
-				 
-			 }
-			 if(actionRequest.getEnabled() != null){
-			getMdmsActionCriteria(actionRequest, actFilter, actionmcq, actionmasterDetails, actionmoduleDetail,
-					actionmc);
-			 } else {
-				 getMdmsActionCriteria(actionRequest, actSearchFilter, actionmcq, actionmasterDetails, actionmoduleDetail,
-							actionmc); 
-			 }
-		
-		actionres = restTemplate.postForObject(url, actionmcq,String.class);
-		String jsonpath = "";
-		if(actionRequest.getActionMaster() != null){
-			jsonpath = actionTestPath + actionRequest.getActionMaster();
-		} else{
-		jsonpath = actionPath;
+		Object roleData;
+
+		try {
+			roleData = JsonPath.read(roleResponse, roleActionPath);
+		} catch (RuntimeException ex) {
+			throw new IllegalStateException("Invalid MDMS role-action response", ex);
 		}
-		
-		
-		Object action  = JsonPath.read(actionres,jsonpath);
-		
+
+		if (!(roleData instanceof List<?>)) {
+			throw new IllegalStateException("Invalid MDMS role-action structure");
+		}
+
+		Set<Integer> actionIds = new LinkedHashSet<>();
+
+		for (Object record : (List<?>) roleData) {
+
+			if (!(record instanceof Map<?, ?>)) {
+				throw new IllegalStateException("Invalid role-action record");
+			}
+
+			Object idValue = ((Map<?, ?>) record).get("actionid");
+
+			if (!(idValue instanceof Number)) {
+				throw new IllegalStateException("Invalid action ID in MDMS");
+			}
+
+			int actionId;
+
+			try {
+				actionId = new java.math.BigDecimal(idValue.toString()).intValueExact();
+
+			} catch (NumberFormatException | ArithmeticException ex) {
+				throw new IllegalStateException("Invalid action ID in MDMS", ex);
+			}
+
+			if (actionId <= 0) {
+				throw new IllegalStateException("Action ID must be positive");
+			}
+
+			actionIds.add(actionId);
+		}
+
+		// No authorized action mappings
+		if (actionIds.isEmpty()) {
+			return Collections.emptyList();
+		}
+
+		String actionIdFilter = String.join(",", actionIds.stream().map(String::valueOf).toArray(String[]::new));
+
+		Boolean enabled = actionRequest.getEnabled();
+
+		String selectedFilter;
+
+		if (enabled != null) {
+			selectedFilter = actionFilter.replace("$actionid", actionIdFilter).replace("$enabled", enabled.toString());
+		} else {
+			selectedFilter = actionSearchFilter.replace("$actionid", actionIdFilter);
+		}
+
+		MdmsCriteriaReq actionCriteria = new MdmsCriteriaReq();
+
+		List<MasterDetail> masterDetails = new ArrayList<>();
+		List<ModuleDetail> moduleDetails = new ArrayList<>();
+
+		MdmsCriteria mdmsCriteria = new MdmsCriteria();
+
+		mdmsCriteria.setTenantId(getStateTenantId(actionRequest.getTenantId()));
+
+		getMdmsActionCriteria(actionRequest, selectedFilter, actionCriteria, masterDetails, moduleDetails,
+				mdmsCriteria);
+
+		actionCriteria.setRequestInfo(getRInfo());
+
+		String actionResponse;
+
+		try {
+			actionResponse = restTemplate.postForObject(url, actionCriteria, String.class);
+
+		} catch (RestClientException ex) {
+
+			LOGGER.error("Failed to fetch MDMS action details", ex);
+
+			throw new IllegalStateException("Unable to fetch MDMS action details", ex);
+		}
+
+		if (actionResponse == null || actionResponse.trim().isEmpty()) {
+
+			throw new IllegalStateException("Empty MDMS action response");
+		}
+
+		String jsonPath = actionRequest.getActionMaster() != null ? actionTestPath + actionRequest.getActionMaster()
+				: actionPath;
+
+		Object actionData;
+
+		try {
+			actionData = JsonPath.read(actionResponse, jsonPath);
+		} catch (RuntimeException ex) {
+			throw new IllegalStateException("Invalid MDMS action response", ex);
+		}
+
+		if (!(actionData instanceof List<?>)) {
+			throw new IllegalStateException("Invalid MDMS action structure");
+		}
+
 		JSONArray actionsArray = new JSONArray();
-		actionsArray = new JSONArray(action.toString());
-		actionList = convertToAction(actionRequest,actionsArray);
-		return actionList;
+
+		for (Object record : (List<?>) actionData) {
+
+			if (!(record instanceof Map<?, ?>)) {
+				throw new IllegalStateException("Invalid MDMS action record");
+			}
+
+			actionsArray.put(new org.json.JSONObject((Map<?, ?>) record));
+		}
+
+		return convertToAction(actionRequest, actionsArray);
 	}
 
 private MdmsCriteriaReq getRoleActionMDMSCriteria(ActionRequest actionRequest, String roleFilter) {
+	
 	MdmsCriteriaReq mcq = new MdmsCriteriaReq();
 	List<MasterDetail> masterDetails = new ArrayList<MasterDetail>();
 	List<ModuleDetail> moduleDetail = new ArrayList<ModuleDetail>();
@@ -641,17 +715,7 @@ private List<Action> convertToAction(ActionRequest actionRequest,JSONArray actio
 		act.setUrl(actionsArray.getJSONObject(i).getString("url"));
 		} else {act.setUrl("");}
 		if(actionsArray.getJSONObject(i).has("enabled")){
-			// Handle both boolean and string values for "enabled" field
-			// This is needed because JsonPath.read().toString() in line 585 converts booleans to strings
-			// in Spring Boot 3.x, causing JSONException when calling getBoolean()
-			Object enabledValue = actionsArray.getJSONObject(i).get("enabled");
-			if (enabledValue instanceof Boolean) {
-				act.setEnabled((Boolean) enabledValue);
-			} else if (enabledValue instanceof String) {
-				act.setEnabled(Boolean.parseBoolean((String) enabledValue));
-			} else {
-				act.setEnabled(false);
-			}
+		act.setEnabled(getBooleanValue(actionsArray.getJSONObject(i), "enabled"));
 		} else {act.setEnabled(false);}
 		if(actionsArray.getJSONObject(i).has("id")){
 		act.setId(actionsArray.getJSONObject(i).getLong("id"));
@@ -697,14 +761,12 @@ private List<Action> convertToAction(ActionRequest actionRequest,JSONArray actio
 		// TODO Auto-generated method stub
 				RequestInfo ri = new RequestInfo();
 				ri.setAction("action");
-				ri.setAuthToken("a487e887-cafd-41cf-bb8a-2245acbb6c01");
 				/*ri.setTs(new Date());*/
 				ri.setApiId("apiId");
 				ri.setVer("version");
 				ri.setDid("did");
 				ri.setKey("key");
 				ri.setMsgId("msgId");
-				ri.setRequesterId("requestId");
 		return ri;
 	}
 	
@@ -767,6 +829,65 @@ private List<Action> convertToAction(ActionRequest actionRequest,JSONArray actio
 			}
 		}
 		return path;
+	}
+	
+	private String getStateTenantId(String tenantId) {
+
+	    return tenantId.split("\\.")[0];
+	}
+	
+
+	private String buildRoleCodeFilter(List<String> roleCodes) {
+
+		if (roleCodes == null || roleCodes.isEmpty()) {
+			throw new IllegalArgumentException("Role codes cannot be empty");
+		}
+
+		if (roleCodes.size() > MAX_ROLE_CODES) {
+			throw new IllegalArgumentException("Too many role codes");
+		}
+
+		Set<String> validatedCodes = new LinkedHashSet<>();
+
+		for (String roleCode : roleCodes) {
+
+			if (roleCode == null || !ROLE_CODE_PATTERN.matcher(roleCode).matches()) {
+
+				throw new IllegalArgumentException("Invalid role code");
+			}
+
+			validatedCodes.add("'" + roleCode + "'");
+		}
+
+		return String.join(",", validatedCodes);
+	}
+	
+	private boolean getBooleanValue(org.json.JSONObject jsonObject, String key) {
+
+	    Object value = jsonObject.opt(key);
+
+	    if (value instanceof Boolean) {
+	        return (Boolean) value;
+	    }
+
+	    if (value instanceof String) {
+	        String booleanValue = ((String) value).trim();
+
+	        if ("true".equalsIgnoreCase(booleanValue)) {
+	            return true;
+	        }
+
+	        if ("false".equalsIgnoreCase(booleanValue)) {
+	            return false;
+	        }
+	    }
+
+	    if (value != null && value != org.json.JSONObject.NULL) {
+	        LOGGER.warn("Invalid Boolean value for MDMS field '{}': {}. Defaulting to false.",
+	                key, value);
+	    }
+
+	    return false;
 	}
 
 }
