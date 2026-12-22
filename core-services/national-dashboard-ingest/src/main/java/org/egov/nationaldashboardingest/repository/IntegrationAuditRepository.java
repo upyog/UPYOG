@@ -7,7 +7,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Slf4j
-@Repository
+//@Repository
+@Repository("ndIngestIntegrationAuditRepository")
 public class IntegrationAuditRepository {
 
     @Autowired

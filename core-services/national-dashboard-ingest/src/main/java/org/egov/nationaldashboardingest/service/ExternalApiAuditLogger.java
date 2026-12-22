@@ -82,7 +82,8 @@ import java.util.function.Supplier;
  * @see #logInboundApi(String, String, String, Object, Supplier) for inbound
  * calls this service receives
  */
-@Component
+//@Component
+@Component("ndExternalApiAuditLogger")
 @Slf4j
 public class ExternalApiAuditLogger {
 
