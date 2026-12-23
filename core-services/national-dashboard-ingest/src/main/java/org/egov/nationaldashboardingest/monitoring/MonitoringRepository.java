@@ -1,13 +1,12 @@
 package org.egov.nationaldashboardingest.monitoring;
 
+import org.egov.nationaldashboardingest.utils.ExternalApiAuditConstants;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /** Read-only queries for the dashboard monitoring APIs. */
 @Repository
@@ -20,7 +19,10 @@ public class MonitoringRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public Map<String, Object> summary(MonitoringDateRange range, String state, String ulb, String module) {
+    public record Counts(long totalCalls, long successCalls, long failedCalls,
+                         long initiatedCalls, long avgDurationMs) {}
+
+    public Counts summary(MonitoringDateRange range, String state, String ulb, String module) {
         SqlFilter filter = auditFilter(range, state, ulb, module);
         String sql = "SELECT COUNT(*) AS total_calls, "
                 + "COUNT(*) FILTER (WHERE m.status = 'SUCCESS') AS success_calls, "
@@ -28,10 +30,12 @@ public class MonitoringRepository {
                 + "COUNT(*) FILTER (WHERE m.status = 'INITIATED') AS initiated_calls, "
                 + "COALESCE(ROUND(AVG(m.duration_ms) FILTER (WHERE m.duration_ms IS NOT NULL)), 0) AS avg_duration_ms "
                 + "FROM ug_external_api_message_detail m WHERE " + filter.where();
-        return jdbcTemplate.queryForMap(sql, filter.args().toArray());
+        return jdbcTemplate.queryForObject(sql, (rs, row) -> new Counts(
+                rs.getLong("total_calls"), rs.getLong("success_calls"), rs.getLong("failed_calls"),
+                rs.getLong("initiated_calls"), rs.getLong("avg_duration_ms")), filter.args().toArray());
     }
 
-    public List<Map<String, Object>> ulbs(MonitoringDateRange range, String state) {
+    public List<MonitoringResponse.Ulb> ulbs(MonitoringDateRange range, String state) {
         StringBuilder sql = new StringBuilder("SELECT DISTINCT split_part(n.datakey, ':', 4) AS ulb, "
                 + "split_part(n.datakey, ':', 6) AS state "
                 + "FROM nss_ingest_data n WHERE " + nssDateCondition("n.datakey")
@@ -42,10 +46,11 @@ public class MonitoringRepository {
             args.add(state.trim());
         }
         sql.append(" ORDER BY state, ulb");
-        return jdbcTemplate.queryForList(sql.toString(), args.toArray());
+        return jdbcTemplate.query(sql.toString(), (rs, row) -> new MonitoringResponse.Ulb(
+                rs.getString("ulb"), rs.getString("state")), args.toArray());
     }
 
-    public List<Map<String, Object>> coverage(MonitoringDateRange range, String state, String ulb, String module) {
+    public List<MonitoringResponse.Day> coverage(MonitoringDateRange range, String state, String ulb, String module) {
         StringBuilder sql = new StringBuilder("SELECT to_char(to_date(split_part(n.datakey, ':', 1), 'DD-MM-YYYY'), 'YYYY-MM-DD') AS date, "
                 + "COUNT(*) AS record_count, "
                 + "COUNT(DISTINCT split_part(n.datakey, ':', 4)) AS ulb_count, "
@@ -54,11 +59,13 @@ public class MonitoringRepository {
         List<Object> args = dateArgs(range);
         appendNssFilters(sql, args, state, ulb, module, "n.datakey");
         sql.append(" GROUP BY to_date(split_part(n.datakey, ':', 1), 'DD-MM-YYYY') ORDER BY date");
-        return jdbcTemplate.queryForList(sql.toString(), args.toArray());
+        return jdbcTemplate.query(sql.toString(), (rs, row) -> new MonitoringResponse.Day(
+                rs.getString("date"), rs.getLong("record_count"),
+                rs.getLong("ulb_count"), rs.getLong("module_count")), args.toArray());
     }
 
-    public List<Map<String, Object>> calls(MonitoringDateRange range, String state, String ulb,
-                                           String module, int limit, int offset) {
+    public List<MonitoringResponse.Call> calls(MonitoringDateRange range, String state, String ulb,
+                                           String module, int limit, long offset) {
         SqlFilter filter = auditFilter(range, state, ulb, module);
         String sql = "SELECT m.correlation_id, m.tenant_id, m.external_api_name, m.direction, "
                 + "m.request_time, m.response_time, m.duration_ms, m.status, m.http_status_code, m.retry_count, "
@@ -71,11 +78,18 @@ public class MonitoringRepository {
                 + "LEFT JOIN LATERAL (SELECT error_code, error_type, error_message "
                 + "FROM ug_external_api_error_detail WHERE correlation_id = m.correlation_id "
                 + "ORDER BY created_time LIMIT 1) e ON TRUE WHERE " + filter.where()
-                + " ORDER BY m.request_time DESC LIMIT ? OFFSET ?";
+                + " ORDER BY m.request_time DESC, m.correlation_id LIMIT ? OFFSET ?";
         List<Object> args = new ArrayList<>(filter.args());
         args.add(limit);
         args.add(offset);
-        return jdbcTemplate.queryForList(sql, args.toArray());
+        return jdbcTemplate.query(sql, (rs, row) -> new MonitoringResponse.Call(
+                rs.getString("correlation_id"), rs.getString("tenant_id"),
+                rs.getString("external_api_name"), rs.getString("direction"),
+                rs.getLong("request_time"), rs.getObject("response_time", Long.class),
+                rs.getObject("duration_ms", Long.class), rs.getString("status"),
+                rs.getObject("http_status_code", Integer.class), rs.getInt("retry_count"),
+                rs.getString("raw_detail_id"), rs.getObject("payload_size_bytes", Long.class),
+                rs.getString("error_code"), rs.getString("error_type"), rs.getString("error_message")), args.toArray());
     }
 
     public long countCalls(MonitoringDateRange range, String state, String ulb, String module) {
@@ -86,10 +100,13 @@ public class MonitoringRepository {
     }
 
     private SqlFilter auditFilter(MonitoringDateRange range, String state, String ulb, String module) {
-        StringBuilder where = new StringBuilder("m.request_time >= ? AND m.request_time < ?");
+        StringBuilder where = new StringBuilder("m.request_time >= ? AND m.request_time < ? "
+                + "AND m.external_api_name = ? AND m.direction = ?");
         List<Object> args = new ArrayList<>();
         args.add(range.fromDate().atStartOfDay(DASHBOARD_ZONE).toInstant().toEpochMilli());
         args.add(range.toDate().plusDays(1).atStartOfDay(DASHBOARD_ZONE).toInstant().toEpochMilli());
+        args.add(ExternalApiAuditConstants.API_NATIONAL_DASHBOARD_METRIC_INGEST);
+        args.add(ExternalApiAuditConstants.DIRECTION_INBOUND);
         if (notBlank(ulb)) {
             where.append(" AND m.tenant_id = ?");
             args.add(ulb.trim());
