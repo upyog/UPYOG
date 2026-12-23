@@ -1,13 +1,17 @@
 package org.egov.nationaldashboardingest.monitoring;
 
 import org.egov.common.contract.request.RequestInfo;
-import org.egov.common.contract.response.ResponseInfo;
-import org.egov.nationaldashboardingest.utils.ResponseInfoFactory;
 import org.egov.tracer.model.CustomException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class MonitoringService {
+
+    public record Result<T>(MonitoringDateRange range, T data) {}
+
+    public record CallsPage(List<MonitoringResponse.Call> calls, int page, int pageSize, long total) {}
 
     private final MonitoringRepository repository;
 
@@ -15,15 +19,13 @@ public class MonitoringService {
         this.repository = repository;
     }
 
-    public MonitoringResponse.Summary summary(MonitoringRequest request) {
+    public Result<MonitoringRepository.Counts> summary(MonitoringRequest request) {
         MonitoringDateRange range = validate(request);
         var counts = repository.summary(range, request.getState(), request.getUlb(), request.getModule());
-        return new MonitoringResponse.Summary(info(request), range.fromDate().toString(), range.toDate().toString(),
-                counts.totalCalls(), counts.successCalls(), counts.failedCalls(),
-                counts.initiatedCalls(), counts.avgDurationMs());
+        return new Result<>(range, counts);
     }
 
-    public MonitoringResponse.Calls calls(MonitoringRequest request) {
+    public Result<CallsPage> calls(MonitoringRequest request) {
         MonitoringDateRange range = validate(request);
         int page = request.getPage() == null ? 1 : request.getPage();
         int pageSize = request.getPageSize() == null ? 50 : request.getPageSize();
@@ -33,20 +35,19 @@ public class MonitoringService {
         long offset = (long) (page - 1) * pageSize;
         long total = repository.countCalls(range, request.getState(), request.getUlb(), request.getModule());
         var calls = repository.calls(range, request.getState(), request.getUlb(), request.getModule(), pageSize, offset);
-        return new MonitoringResponse.Calls(info(request), range.fromDate().toString(), range.toDate().toString(),
-                calls, page, pageSize, total);
+        return new Result<>(range, new CallsPage(calls, page, pageSize, total));
     }
 
-    public MonitoringResponse.Coverage coverage(MonitoringRequest request) {
+    public Result<List<MonitoringResponse.Day>> coverage(MonitoringRequest request) {
         MonitoringDateRange range = validate(request);
         var days = repository.coverage(range, request.getState(), request.getUlb(), request.getModule());
-        return new MonitoringResponse.Coverage(info(request), range.fromDate().toString(), range.toDate().toString(), days);
+        return new Result<>(range, days);
     }
 
-    public MonitoringResponse.Ulbs ulbs(MonitoringRequest request) {
+    public Result<List<MonitoringResponse.Ulb>> ulbs(MonitoringRequest request) {
         MonitoringDateRange range = validate(request);
         var ulbs = repository.ulbs(range, request.getState());
-        return new MonitoringResponse.Ulbs(info(request), range.fromDate().toString(), range.toDate().toString(), ulbs);
+        return new Result<>(range, ulbs);
     }
 
     private static MonitoringDateRange validate(MonitoringRequest request) {
@@ -56,9 +57,5 @@ public class MonitoringService {
             throw new CustomException("MISSING_AUTH_TOKEN", "RequestInfo.authToken is required.");
         }
         return MonitoringDateRange.create(request.getDate(), request.getFromDate(), request.getToDate());
-    }
-
-    private static ResponseInfo info(MonitoringRequest request) {
-        return ResponseInfoFactory.createResponseInfoFromRequestInfo(request.getRequestInfo(), true);
     }
 }

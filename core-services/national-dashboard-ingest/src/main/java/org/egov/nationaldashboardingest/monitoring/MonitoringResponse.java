@@ -3,6 +3,7 @@ package org.egov.nationaldashboardingest.monitoring;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import lombok.Builder;
 import org.egov.common.contract.response.ResponseInfo;
 
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.List;
 public final class MonitoringResponse {
     private MonitoringResponse() {}
 
+    @Builder
     public record Summary(
             @JsonProperty("ResponseInfo") ResponseInfo responseInfo,
             String fromDate, String toDate,
@@ -20,15 +22,18 @@ public final class MonitoringResponse {
             @JsonProperty("initiated_calls") long initiatedCalls,
             @JsonProperty("avg_duration_ms") long avgDurationMs) {}
 
+    @Builder
     public record Calls(
             @JsonProperty("ResponseInfo") ResponseInfo responseInfo,
             String fromDate, String toDate, List<Call> calls,
             int page, int pageSize, long total) {}
 
+    @Builder
     public record Coverage(
             @JsonProperty("ResponseInfo") ResponseInfo responseInfo,
             String fromDate, String toDate, List<Day> coverage) {}
 
+    @Builder
     public record Ulbs(
             @JsonProperty("ResponseInfo") ResponseInfo responseInfo,
             String fromDate, String toDate, List<Ulb> ulbs) {}
