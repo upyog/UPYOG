@@ -3,12 +3,11 @@ package org.egov.vendor.utils;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.Column;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.repository.VendorAdditionalDetailsRepository;
+import org.egov.vendor.repository.VendorJdbcRepository;
 import org.egov.vendor.service.VendorJournal;
 import org.egov.vendor.web.models.VendorAdditionalDetails;
 import org.egov.vendor.web.models.VendorAdditionalDetailsRequest;
 import org.springframework.beans.BeanWrapperImpl;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -18,8 +17,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-
-import static org.egov.vendor.specifications.VendorSpecifications.hasTenantId;
 
 @Component
 public class VendorValidator {
@@ -260,18 +257,11 @@ public class VendorValidator {
     }
 
     public List<String> validateIdentity(VendorAdditionalDetails v,
-                                         VendorAdditionalDetailsRepository vendors,
+                                         VendorJdbcRepository vendors,
                                          VendorJournal journal) {
         Set<String> warnings = new LinkedHashSet<>();
         // Proposed changes are snapshots. Published rows can be narrowed in SQL before checking warnings.
-        Specification<VendorAdditionalDetails> candidates = (root, q, b) -> b.or(
-                b.isNotNull(root.get("pendingSnapshot")),
-                b.equal(b.lower(root.get("code")), v.getCode().toLowerCase(Locale.ROOT)),
-                b.equal(b.upper(root.get("gstTinNo")), v.getGstTinNo()),
-                b.equal(b.upper(root.get("panNo")), v.getPanNo()),
-                b.equal(root.get("bankAccountNumber"), v.getBankAccountNumber()),
-                b.equal(root.get("vendorMobileNumber"), v.getVendorMobileNumber()));
-        for (var other : vendors.findAll(hasTenantId(v.getTenantId()).and(candidates))) {
+        for (var other : vendors.findIdentityCandidates(v)) {
             if (other.getVendorAdditionalDetailsId().equals(v.getVendorAdditionalDetailsId())) {
                 continue;
             }

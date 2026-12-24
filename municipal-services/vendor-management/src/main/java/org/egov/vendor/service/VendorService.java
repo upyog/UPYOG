@@ -1,17 +1,16 @@
 package org.egov.vendor.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
 import org.egov.vendor.repository.VendorAdditionalDetailsRepository;
+import org.egov.vendor.repository.VendorJdbcRepository;
 import org.egov.vendor.repository.dto.VendorDetailsDTO;
 import org.egov.vendor.utils.VendorValidator;
 import org.egov.vendor.web.models.SearchCriteria;
 import org.egov.vendor.web.models.VendorAdditionalDetails;
 import org.egov.vendor.web.models.VendorAdditionalDetailsRequest;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,15 +27,6 @@ import static org.egov.vendor.service.VendorAccess.MAKER;
 import static org.egov.vendor.service.VendorAccess.VIEWER;
 import static org.egov.vendor.service.VendorAccess.has;
 import static org.egov.vendor.service.VendorAccess.require;
-import static org.egov.vendor.specifications.VendorSpecifications.hasApprovalStatus;
-import static org.egov.vendor.specifications.VendorSpecifications.hasCode;
-import static org.egov.vendor.specifications.VendorSpecifications.hasName;
-import static org.egov.vendor.specifications.VendorSpecifications.hasRegistrationNo;
-import static org.egov.vendor.specifications.VendorSpecifications.hasStatus;
-import static org.egov.vendor.specifications.VendorSpecifications.hasTenantId;
-import static org.egov.vendor.specifications.VendorSpecifications.hasVendorAdditionalDetailsId;
-import static org.egov.vendor.specifications.VendorSpecifications.hasVendorId;
-import static org.egov.vendor.specifications.VendorSpecifications.hasVendorType;
 import static org.egov.vendor.utils.VendorValidator.FORWARD;
 import static org.egov.vendor.utils.VendorValidator.isBlank;
 
@@ -50,8 +40,8 @@ import static org.egov.vendor.utils.VendorValidator.isBlank;
 public class VendorService {
 
     private final VendorAdditionalDetailsRepository vendors;
+    private final VendorJdbcRepository vendorJdbc;
     private final VendorJournal journal;
-    private final EntityManager entityManager;
     private final VendorRules rules;
     private final VendorValidator validator;
     private final VendorEnrichmentService enrichment;
@@ -137,7 +127,7 @@ public class VendorService {
                 : handleReview(request, current, actor, action);
 
         enrichment.enrichAudit(row, create, current, actor);
-        var saved = vendors.saveAndFlush(row);
+        var saved = vendorJdbc.save(row);
         var result = enrichment.snapshot(saved);
         result.setWarnings(row.getWarnings());
         journal.record(result, actor, requestKey, action, request.getComment(), body);
@@ -208,7 +198,7 @@ public class VendorService {
         VendorValidator.validateVendor(vendor, masters, policy);
         vendor.setConfigurationVersion(policy.path("version").asText(null));
         enrichment.enrichPostValidation(vendor);
-        var warnings = validator.validateIdentity(vendor, vendors, journal);
+        var warnings = validator.validateIdentity(vendor, vendorJdbc, journal);
 
         String reviewId = resubmit ? old.getReviewId() : ids.applicationNumber(info, vendor.getTenantId());
         enrichment.enrichReviewMetadata(vendor, old, reviewId, first, resubmit);
@@ -231,7 +221,7 @@ public class VendorService {
                 : journal.read(row.getPendingSnapshot());
 
         if (!"SEND_BACK".equals(action)) {
-            validator.validateIdentity(candidate, vendors, journal);
+            validator.validateIdentity(candidate, vendorJdbc, journal);
         }
 
         String state = workflow.transition(info, row, action, request.getComment());
@@ -251,28 +241,12 @@ public class VendorService {
 
     private VendorAdditionalDetails find(String tenant, String id) {
         validator.validateVendorId(id);
-        return vendors.findById(id).filter(v -> tenant.equals(v.getTenantId()))
+        return vendorJdbc.findById(id).filter(v -> tenant.equals(v.getTenantId()))
                 .orElseThrow(() -> new CustomException("VENDOR_NOT_FOUND", "Vendor not found"));
     }
 
     private List<VendorAdditionalDetails> list(SearchCriteria c, RequestInfo info) {
-        Specification<VendorAdditionalDetails> spec = hasTenantId(c.getTenantId())
-                .and(hasVendorAdditionalDetailsId(c.getVendorAdditionalDetailsId()))
-                .and(hasVendorId(c.getVendorId()))
-                .and(hasRegistrationNo(c.getRegistrationNo()))
-                .and(hasVendorType(c.getVendorType()))
-                .and(hasCode(isBlank(c.getCode()) ? null : c.getCode().strip()))
-                .and(hasName(isBlank(c.getName()) ? null : c.getName().strip()))
-                .and(hasStatus(c.getStatus()))
-                .and(hasApprovalStatus(c.getApprovalStatus()));
-        int offset = c.getOffset() == null ? 0 : Math.max(c.getOffset(), 0);
-        int limit = c.getLimit() == null ? Integer.MAX_VALUE : Math.max(c.getLimit(), 1);
-        var builder = entityManager.getCriteriaBuilder();
-        var query = builder.createQuery(VendorAdditionalDetails.class);
-        var root = query.from(VendorAdditionalDetails.class);
-        query.select(root).where(spec.toPredicate(root, query, builder)).orderBy(builder.asc(root.get("code")));
-        return entityManager.createQuery(query).setFirstResult(offset).setMaxResults(limit)
-                .getResultList().stream()
+        return vendorJdbc.search(c).stream()
                 .map(enrichment::snapshot)
                 .map(v -> enrichment.visible(v, info))
                 .toList();

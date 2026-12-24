@@ -14,19 +14,7 @@ import java.util.List;
 @Repository
 public interface VendorAdditionalDetailsRepository extends JpaRepository<VendorAdditionalDetails, String>, JpaSpecificationExecutor<VendorAdditionalDetails> {
 
-    boolean existsByTenantIdAndCodeIgnoreCase(String tenantId, String code);
-
-    boolean existsByTenantIdAndCodeIgnoreCaseAndVendorAdditionalDetailsIdNot(
-            String tenantId, String code, String vendorAdditionalDetailsId);
-
-    List<VendorAdditionalDetails> findByTenantIdAndCodeIgnoreCase(String tenantId, String code);
-
-    List<VendorAdditionalDetails> findByTenantIdAndGstTinNoIgnoreCase(String tenantId, String gstTinNo);
-
-    List<VendorAdditionalDetails> findByTenantIdAndPanNoIgnoreCase(String tenantId, String panNo);
-
-
-//    @Query("SELECT new org.egov.vendor.repository.dto.VendorDetailsDTO(v, vad) " +  // ✅ Pass entire objects
+//    @Query("SELECT new org.egov.vendor.repository.dto.VendorDetailsDTO(v, vad) " +
 //            "FROM Vendor v " +
 //            "JOIN VendorAdditionalDetails vad ON v.id = vad.vendorId " +
 //            "WHERE v.tenantId = :tenantId AND vad.tenantId = :tenantId AND vad.vendorId = :vendorId")
@@ -36,7 +24,7 @@ public interface VendorAdditionalDetailsRepository extends JpaRepository<VendorA
 
     @Query("SELECT new org.egov.vendor.repository.dto.VendorDetailsDTO(v, vad) " +
             "FROM Vendor v " +
-            "JOIN VendorAdditionalDetails vad ON v.id = vad.vendorId " + // ✅ Keep Join to avoid unnecessary objects
+            "JOIN VendorAdditionalDetails vad ON v.id = vad.vendorId " + //
             "WHERE v.tenantId = :tenantId AND vad.tenantId = :tenantId AND vad.vendorId = :vendorId")
     List<VendorDetailsDTO> findVendorAndAdditionalDetailsJPQL(
             @Param("tenantId") String tenantId,
