@@ -20,19 +20,9 @@ public class VendorSpecifications {
                 vendorId != null ? criteriaBuilder.equal(root.get("vendorId"), vendorId) : null;
     }
 
-    public static Specification<VendorAdditionalDetails> hasCategory(String category) {
-        return (root, query, criteriaBuilder) ->
-                category != null ? criteriaBuilder.equal(root.get("category"), category) : null;
-    }
-
     public static Specification<VendorAdditionalDetails> hasStatus(String status) {
         return (root, query, criteriaBuilder) ->
                 status != null ? criteriaBuilder.equal(root.get("status"), status) : null;
-    }
-
-    public static Specification<VendorAdditionalDetails> hasVendorGroup(String vendorGroup) {
-        return (root, query, criteriaBuilder) ->
-                vendorGroup != null ? criteriaBuilder.equal(root.get("vendorGroup"), vendorGroup) : null;
     }
 
     public static Specification<VendorAdditionalDetails> hasVendorType(String vendorType) {
@@ -40,13 +30,23 @@ public class VendorSpecifications {
                 vendorType != null ? criteriaBuilder.equal(root.get("vendorType"), vendorType) : null;
     }
 
-    public static Specification<VendorAdditionalDetails> hasServiceType(String serviceType) {
-        return (root, query, criteriaBuilder) ->
-                serviceType != null ? criteriaBuilder.equal(root.get("serviceType"), serviceType) : null;
-    }
-
     public static Specification<VendorAdditionalDetails> hasRegistrationNo(String registrationNo) {
         return (root, query, criteriaBuilder) ->
                 registrationNo != null ? criteriaBuilder.equal(root.get("registrationNo"), registrationNo) : null;
+    }
+
+    public static Specification<VendorAdditionalDetails> hasCode(String code) {
+        return (root, query, criteriaBuilder) ->
+                code != null ? criteriaBuilder.equal(criteriaBuilder.lower(root.get("code")), code.toLowerCase()) : null;
+    }
+
+    public static Specification<VendorAdditionalDetails> hasName(String name) {
+        return (root, query, criteriaBuilder) ->
+                name != null ? criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), "%" + name.toLowerCase() + "%") : null;
+    }
+
+    public static Specification<VendorAdditionalDetails> hasApprovalStatus(String status) {
+        return (root, query, criteriaBuilder) ->
+                status != null ? criteriaBuilder.equal(root.get("approvalStatus"), status) : null;
     }
 }

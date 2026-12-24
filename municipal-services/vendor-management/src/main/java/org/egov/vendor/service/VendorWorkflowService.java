@@ -1,0 +1,83 @@
+package org.egov.vendor.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.egov.common.contract.request.RequestInfo;
+import org.egov.tracer.model.CustomException;
+import org.egov.vendor.config.VendorConfiguration;
+import org.egov.vendor.repository.ServiceRequestRepository;
+import org.egov.vendor.web.models.VendorAdditionalDetails;
+import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class VendorWorkflowService {
+    private final VendorConfiguration config;
+    private final ServiceRequestRepository client;
+    private final ObjectMapper mapper;
+
+    public String start(RequestInfo info, VendorAdditionalDetails v, String comment) {
+        return invoke(info,v,"FORWARD_TO_APPROVER",comment,null);
+    }
+
+    public String transition(RequestInfo info, VendorAdditionalDetails v, String action, String comment) {
+        var uri = UriComponentsBuilder.fromUriString(endpoint().replace("_transition","_search"))
+                .queryParam("tenantId",v.getTenantId()).queryParam("businessIds",v.getReviewId())
+                .queryParam("businessService",config.getWorkflowBusinessService()).build().encode().toUriString();
+        var current = process(uri,Map.of("RequestInfo",info),v);
+        String status = status(current);
+
+        if ("APPROVED".equals(status) && "APPROVE".equals(action)
+                && action.equals(current.path("action").asText())
+                && info.getUserInfo().getUuid().equals(current.path("assigner").path("uuid").asText())) return status;
+        if (!status.equals(v.getApprovalStatus()))
+            throw VendorJournal.conflict("Workflow state changed. Refresh before continuing");
+        return invoke(info,v,action,comment,current.get("state"));
+    }
+
+    private String endpoint() {
+        if (!config.isWorkflowEnabled() || VendorRules.blank(config.getWorkflowHost())
+                || VendorRules.blank(config.getWorkflowTransitionPath())) throw unavailable();
+        return config.getWorkflowHost().replaceAll("/+$","") + "/"
+                + config.getWorkflowTransitionPath().replaceFirst("^/+","");
+    }
+
+    private String invoke(RequestInfo info, VendorAdditionalDetails v, String action, String comment, JsonNode state) {
+        Map<String,Object> entry = new LinkedHashMap<>();
+        entry.put("tenantId",v.getTenantId());
+        entry.put("businessService",config.getWorkflowBusinessService());
+        entry.put("moduleName",config.getWorkflowModuleName());
+        entry.put("businessId",v.getReviewId());
+        entry.put("action",action);
+        entry.put("comment",comment);
+        if (state!=null) entry.put("state",state);
+        return status(process(endpoint(),Map.of("RequestInfo",info,"ProcessInstances",List.of(entry)),v));
+    }
+
+    private JsonNode process(String uri, Object body, VendorAdditionalDetails v) {
+        var response = mapper.valueToTree(client.fetchResult(new StringBuilder(uri),body));
+        for (var item : response.path("ProcessInstances")) {
+            if (v.getReviewId().equals(item.path("businessId").asText())
+                    && v.getTenantId().equals(item.path("tenantId").asText())
+                    && config.getWorkflowBusinessService().equals(item.path("businessService").asText())) return item;
+        }
+        throw unavailable();
+    }
+
+    private String status(JsonNode process) {
+        var state = process.path("state");
+        String status = state.path("applicationStatus").asText(null);
+        if (VendorRules.blank(status)) status = state.path("state").asText(null);
+        if (VendorRules.blank(status)) throw unavailable();
+        return status;
+    }
+
+    private CustomException unavailable() {
+        return new CustomException("VC11", "Missing or invalid workflow response");
+    }
+}
