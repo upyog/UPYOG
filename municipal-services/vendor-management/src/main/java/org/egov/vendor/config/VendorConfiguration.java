@@ -87,8 +87,48 @@ public class VendorConfiguration {
     @Value("${egov.idgen.vendor.registration.name}")
     private String applicationNoIdgenName;
 
-    @Value("${egov.idgen.vendor.registration.format}")
-    private String applicationNoIdgenFormat;
+
+    @Value("${vendor.workflow.enabled:false}")
+    private boolean workflowEnabled;
+
+    @Value("${vendor.workflow.host:}")
+    private String workflowHost;
+
+    @Value("${vendor.workflow.transition.path:}")
+    private String workflowTransitionPath;
+
+    @Value("${vendor.workflow.business-service:vendor-management}")
+    private String workflowBusinessService;
+
+    @Value("${vendor.workflow.module-name:vendor-management}")
+    private String workflowModuleName;
+
+    @Value("${vendor.finance.host:}")
+    private String financeHost;
+
+    @Value("${vendor.finance.contractor.view.path:/services/EGF/contractor/view/{id}}")
+    private String financeContractorViewPath;
+
+    @Value("${vendor.finance.supplier.view.path:/services/EGF/supplier/view/{id}}")
+    private String financeSupplierViewPath;
+
+    @Value("${vendor.finance.contractor.create.path:}")
+    private String financeContractorCreatePath;
+
+    @Value("${vendor.finance.contractor.update.path:}")
+    private String financeContractorUpdatePath;
+
+    @Value("${vendor.finance.supplier.create.path:}")
+    private String financeSupplierCreatePath;
+
+    @Value("${vendor.finance.supplier.update.path:}")
+    private String financeSupplierUpdatePath;
+
+    @Value("${vendor.finance.contractor.search.path:/services/EGF/contractor/ajaxsearch/view}")
+    private String financeContractorSearchPath;
+
+    @Value("${vendor.finance.supplier.search.path:/services/EGF/supplier/ajaxsearch/view}")
+    private String financeSupplierSearchPath;
 
     @Value("${kafka.config.bootstrap_server_config}")
     private String bootstrapServers;
