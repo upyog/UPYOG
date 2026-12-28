@@ -61,18 +61,10 @@ public class VendorJournal {
         return new CustomException("VC09", message);
     }
 
-    void record(VendorAdditionalDetails v, String actor, String key, String action, String remark, String body) {
-        jdbc.update("""
-                insert into eg_vendor_revision(vendor_id,revision,tenant_id,request_key,actor,action,remark,occurred_at,snapshot,request_body)
-                values (?,?,?,?,?,?,?,?,?,?)
-                """,v.getVendorAdditionalDetailsId(),v.getRevision(),v.getTenantId(),key,actor,action,remark,
-                System.currentTimeMillis(),encode(v),body);
-    }
-
     List<Map<String,Object>> history(String tenant, String id) {
-        return jdbc.queryForList("""
-                select revision,actor,action,remark,occurred_at,snapshot from eg_vendor_revision
-                where tenant_id=? and vendor_id=? order by revision desc
-                """,tenant,id);
+        return jdbc.queryForList(
+                "select revision,actor,action,remark,occurred_at,snapshot from eg_vendor_revision "
+                        + "where tenant_id=? and vendor_id=? order by revision desc",
+                tenant, id);
     }
 }

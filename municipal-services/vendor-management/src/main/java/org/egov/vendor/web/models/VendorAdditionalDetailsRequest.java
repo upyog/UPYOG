@@ -36,4 +36,16 @@ public class VendorAdditionalDetailsRequest {
     private String comment;
     private String requestId;
 
+    private String pendingSnapshot;
+
+    private String actor;
+
+    private Long occurredAt;
+
+    private String snapshot;
+
+    private String requestBody;
+
+    private Boolean sent;
+
 }

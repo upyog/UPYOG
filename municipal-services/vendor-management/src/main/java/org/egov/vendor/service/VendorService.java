@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
+import org.egov.vendor.config.VendorConfiguration;
+import org.egov.vendor.kafka.Producer;
 import org.egov.vendor.repository.VendorAdditionalDetailsRepository;
 import org.egov.vendor.repository.VendorJdbcRepository;
 import org.egov.vendor.repository.dto.VendorDetailsDTO;
@@ -48,6 +50,8 @@ public class VendorService {
     private final VendorWorkflowService workflow;
     private final EnrichmentService ids;
     private final FinanceVendorService finance;
+    private final Producer producer;
+    private final VendorConfiguration config;
 
     public VendorAdditionalDetails saveVendor(VendorAdditionalDetailsRequest request) {
         return write(request, true);
@@ -127,10 +131,19 @@ public class VendorService {
                 : handleReview(request, current, actor, action);
 
         enrichment.enrichAudit(row, create, current, actor);
-        var saved = vendorJdbc.save(row);
-        var result = enrichment.snapshot(saved);
+        var result = enrichment.snapshot(row);
         result.setWarnings(row.getWarnings());
-        journal.record(result, actor, requestKey, action, request.getComment(), body);
+        request.setVendorAdditionalDetails(row);
+        request.setAction(action);
+        request.setRequestId(requestKey);
+        request.setPendingSnapshot(row.getPendingSnapshot());
+        request.setActor(actor);
+        request.setOccurredAt(System.currentTimeMillis());
+        request.setSnapshot(journal.encode(result));
+        request.setRequestBody(body);
+        request.setSent(true);
+        String topic = create ? config.getSaveVendorAdditionalDetails() : config.getUpdateVendorAdditionalDetails();
+        producer.push(topic, result.getVendorAdditionalDetailsId(), request);
         return enrichment.visible(result, info);
     }
 

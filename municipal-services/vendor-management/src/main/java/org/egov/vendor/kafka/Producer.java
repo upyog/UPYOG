@@ -1,39 +1,41 @@
 package org.egov.vendor.kafka;
 
 import lombok.RequiredArgsConstructor;
-import org.egov.vendor.config.VendorConfiguration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.jdbc.core.JdbcTemplate;
+import lombok.extern.slf4j.Slf4j;
+import org.egov.tracer.model.CustomException;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
-/** Only committed revisions are visible here. The persister deduplicates redeliveries. */
+/** Publishes vendor persistence events directly to Kafka for egov-persister. */
+@Slf4j
 @Service
-@EnableScheduling
 @RequiredArgsConstructor
-@ConditionalOnProperty(name="vendor.audit.publish",matchIfMissing=true)
 public class Producer {
-    private final JdbcTemplate jdbc;
-    private final VendorConfiguration config;
-    private final KafkaTemplate<String,Object> kafka;
 
-    @Scheduled(initialDelay = 3000, fixedDelayString = "${vendor.audit.delay:3000}")
-    @Transactional(rollbackFor = Exception.class)
-    public void publish() throws Exception {
-        for (var event : jdbc.queryForList("""
-                select vendor_id, revision, tenant_id, actor, action, occurred_at from eg_vendor_revision
-                where not sent order by occurred_at limit 25 for update skip locked
-                """)) {
-            String topic = ((Number)event.get("revision")).longValue() == 1
-                    ? config.getSaveVendorAdditionalDetails() : config.getUpdateVendorAdditionalDetails();
-            kafka.send(topic,event.get("vendor_id").toString(),event).get(15,TimeUnit.SECONDS);
-            jdbc.update("update eg_vendor_revision set sent=true where vendor_id=? and revision=?",
-                    event.get("vendor_id"),event.get("revision"));
+    private final KafkaTemplate<String, Object> kafka;
+
+    public void push(String topic, Object value) {
+        push(topic, null, value);
+    }
+
+    public void push(String topic, String key, Object value) {
+        try {
+            if (key == null) {
+                kafka.send(topic, value).get(15, TimeUnit.SECONDS);
+            } else {
+                kafka.send(topic, key, value).get(15, TimeUnit.SECONDS);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("Interrupted while publishing to Kafka topic {}", topic, e);
+            throw new CustomException("KAFKA_PUBLISH_ERROR", "Interrupted while publishing vendor event to Kafka");
+        } catch (ExecutionException | TimeoutException e) {
+            log.error("Failed to publish to Kafka topic {} with key {}", topic, key, e);
+            throw new CustomException("KAFKA_PUBLISH_ERROR", "Failed to publish vendor event to Kafka: " + e.getMessage());
         }
     }
 }
