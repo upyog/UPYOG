@@ -6,9 +6,7 @@ import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
 import org.egov.vendor.config.VendorConfiguration;
 import org.egov.vendor.kafka.Producer;
-import org.egov.vendor.repository.VendorAdditionalDetailsRepository;
 import org.egov.vendor.repository.VendorJdbcRepository;
-import org.egov.vendor.repository.dto.VendorDetailsDTO;
 import org.egov.vendor.utils.VendorValidator;
 import org.egov.vendor.web.models.SearchCriteria;
 import org.egov.vendor.web.models.VendorAdditionalDetails;
@@ -41,7 +39,6 @@ import static org.egov.vendor.utils.VendorValidator.isBlank;
 @Transactional
 public class VendorService {
 
-    private final VendorAdditionalDetailsRepository vendors;
     private final VendorJdbcRepository vendorJdbc;
     private final VendorJournal journal;
     private final VendorRules rules;
@@ -79,15 +76,6 @@ public class VendorService {
             event.put("snapshot", enrichment.visible(journal.read((String) event.get("snapshot")), info));
         }
         return events;
-    }
-
-    public List<VendorDetailsDTO> searchVendorsAndDetails(SearchCriteria c, RequestInfo info) {
-        require(info, c.getTenantId(), MAKER, APPROVER, ADMIN, VIEWER);
-        validator.validateVendorLinkId(c.getVendorId());
-        return vendors.findVendorAndAdditionalDetailsJPQL(c.getTenantId(), c.getVendorId()).stream()
-                .map(d -> new VendorDetailsDTO(d.getVendor(),
-                        enrichment.visible(enrichment.snapshot(d.getVendorAdditionalDetails()), info)))
-                .toList();
     }
 
     static void compare(VendorAdditionalDetails v, VendorAdditionalDetails other, Set<String> warnings) {

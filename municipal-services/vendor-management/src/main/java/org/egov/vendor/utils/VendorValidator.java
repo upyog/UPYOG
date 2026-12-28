@@ -76,12 +76,6 @@ public class VendorValidator {
         }
     }
 
-    public void validateVendorLinkId(String vendorId) {
-        if (isBlank(vendorId)) {
-            throw new CustomException("VC01.vendorId", "Vendor ID is required");
-        }
-    }
-
     public void validateRevision(VendorAdditionalDetails input, VendorAdditionalDetails current) {
         if (!Objects.equals(input.getRevision(), current.getRevision())) {
             throw new CustomException("VC09", "Stale edit. Reload vendor");

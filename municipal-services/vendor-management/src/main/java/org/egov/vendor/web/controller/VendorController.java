@@ -3,14 +3,12 @@ package org.egov.vendor.web.controller;
 import digit.models.coremodels.RequestInfoWrapper;
 import jakarta.validation.Valid;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.repository.dto.VendorDetailsDTO;
 import org.egov.vendor.service.VendorService;
 import org.egov.vendor.utils.ResponseInfoFactory;
 import org.egov.vendor.web.models.SearchCriteria;
 import org.egov.vendor.web.models.VendorAdditionalDetails;
 import org.egov.vendor.web.models.VendorAdditionalDetailsRequest;
 import org.egov.vendor.web.models.VendorAdditionalDetailsResponse;
-import org.egov.vendor.web.models.VendorPlusAdditionalDetailsResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -73,20 +71,6 @@ public class VendorController {
                 vendorService.searchVendors(searchCriteria, request.getRequestInfo());
         VendorAdditionalDetailsResponse response = VendorAdditionalDetailsResponse.builder()
                 .vendorAdditionalDetails(vendorAdditionalDetails)
-                .responseInfo(responseInfoFactory.createResponseInfoFromRequestInfo(request.getRequestInfo(), true))
-                .build();
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-    @PostMapping("/vendorPlusAdditional/_search")
-    public ResponseEntity<VendorPlusAdditionalDetailsResponse> searchVendorsAndDetails(
-            @RequestBody RequestInfoWrapper request,
-            @Valid @ModelAttribute SearchCriteria searchCriteria) {
-
-        List<VendorDetailsDTO> vendorDetails =
-                vendorService.searchVendorsAndDetails(searchCriteria, request.getRequestInfo());
-        VendorPlusAdditionalDetailsResponse response = VendorPlusAdditionalDetailsResponse.builder()
-                .vendorDetailsDTO(vendorDetails)
                 .responseInfo(responseInfoFactory.createResponseInfoFromRequestInfo(request.getRequestInfo(), true))
                 .build();
         return new ResponseEntity<>(response, HttpStatus.OK);
