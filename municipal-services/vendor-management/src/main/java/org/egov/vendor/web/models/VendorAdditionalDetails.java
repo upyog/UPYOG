@@ -14,7 +14,7 @@ import java.util.List;
 @Entity
 @Data
 @NoArgsConstructor
-@Table(name = "eg_Vendor_Additional_Details")
+@Table(name = "ug_vendor_additional_details")
 public class VendorAdditionalDetails {
 
     private Long revision;

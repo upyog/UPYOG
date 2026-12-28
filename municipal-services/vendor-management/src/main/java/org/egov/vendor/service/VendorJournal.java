@@ -49,7 +49,7 @@ public class VendorJournal {
     }
 
     VendorAdditionalDetails replay(String tenant, String actor, String key, String body) {
-        return jdbc.query("select request_body, snapshot from eg_vendor_revision where tenant_id=? and actor=? and request_key=?",
+        return jdbc.query("select request_body, snapshot from ug_vendor_revision where tenant_id=? and actor=? and request_key=?",
                 rs -> {
                     if (!rs.next()) return null;
                     if (!sameRequest(rs.getString(1),body)) throw conflict("Request ID already used with different data");
@@ -63,7 +63,7 @@ public class VendorJournal {
 
     List<Map<String,Object>> history(String tenant, String id) {
         return jdbc.queryForList(
-                "select revision,actor,action,remark,occurred_at,snapshot from eg_vendor_revision "
+                "select revision,actor,action,remark,occurred_at,snapshot from ug_vendor_revision "
                         + "where tenant_id=? and vendor_id=? order by revision desc",
                 tenant, id);
     }

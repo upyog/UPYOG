@@ -24,7 +24,7 @@ public class VendorQueryBuilder {
                 + "revision, configuration_version, review_id, submitted_by, pending_snapshot, "
                 + "published, audit_created_by, audit_last_modified_by, audit_created_time, "
                 + "audit_last_modified_time "
-                + "FROM eg_vendor_additional_details WHERE vendor_additional_details_id = ?";
+                + "FROM ug_vendor_additional_details WHERE vendor_additional_details_id = ?";
     }
 
     public String getSearchQuery(SearchCriteria criteria, List<Object> preparedStmtList) {
@@ -41,7 +41,7 @@ public class VendorQueryBuilder {
                         + "revision, configuration_version, review_id, submitted_by, pending_snapshot, "
                         + "published, audit_created_by, audit_last_modified_by, audit_created_time, "
                         + "audit_last_modified_time "
-                        + "FROM eg_vendor_additional_details WHERE tenant_id = ?");
+                        + "FROM ug_vendor_additional_details WHERE tenant_id = ?");
         preparedStmtList.add(criteria.getTenantId());
 
         addEqual(sql, preparedStmtList, "vendor_additional_details_id", criteria.getVendorAdditionalDetailsId());
@@ -114,7 +114,7 @@ public class VendorQueryBuilder {
                 + "revision, configuration_version, review_id, submitted_by, pending_snapshot, "
                 + "published, audit_created_by, audit_last_modified_by, audit_created_time, "
                 + "audit_last_modified_time "
-                + "FROM eg_vendor_additional_details WHERE tenant_id = ? AND ("
+                + "FROM ug_vendor_additional_details WHERE tenant_id = ? AND ("
                 + String.join(" OR ", predicates) + ")";
     }
 

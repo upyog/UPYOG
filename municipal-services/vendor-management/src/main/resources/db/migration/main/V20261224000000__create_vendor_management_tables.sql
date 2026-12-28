@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS eg_vendor_additional_details (
+CREATE TABLE IF NOT EXISTS ug_vendor_additional_details (
     vendor_additional_details_id VARCHAR(64) PRIMARY KEY,
     vendor_id VARCHAR(64),
     tenant_id VARCHAR(64) NOT NULL,
@@ -52,9 +52,9 @@ CREATE TABLE IF NOT EXISTS eg_vendor_additional_details (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_tenant_code
-    ON eg_vendor_additional_details (tenant_id, LOWER(code));
+    ON ug_vendor_additional_details (tenant_id, LOWER(code));
 
-CREATE TABLE IF NOT EXISTS eg_vendor_revision (
+CREATE TABLE IF NOT EXISTS ug_vendor_revision (
     vendor_id VARCHAR(64) NOT NULL,
     revision BIGINT NOT NULL,
     tenant_id VARCHAR(64) NOT NULL,
@@ -70,11 +70,11 @@ CREATE TABLE IF NOT EXISTS eg_vendor_revision (
     UNIQUE (tenant_id, actor, request_key)
 );
 
-CREATE INDEX IF NOT EXISTS eg_vendor_unsent
-    ON eg_vendor_revision (occurred_at)
+CREATE INDEX IF NOT EXISTS ug_vendor_unsent
+    ON ug_vendor_revision (occurred_at)
     WHERE NOT sent;
 
-CREATE TABLE IF NOT EXISTS eg_vendor_audit (
+CREATE TABLE IF NOT EXISTS ug_vendor_audit (
     vendor_id VARCHAR(64) NOT NULL,
     revision BIGINT NOT NULL,
     tenant_id VARCHAR(64) NOT NULL,
