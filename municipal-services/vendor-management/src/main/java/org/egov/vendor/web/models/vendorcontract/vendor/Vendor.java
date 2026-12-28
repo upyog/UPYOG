@@ -9,13 +9,13 @@ import org.egov.vendor.web.models.vendorcontract.driver.Driver;
 import org.egov.vendor.web.models.vendorcontract.location.Address;
 import org.egov.vendor.web.models.vendorcontract.vehicle.Vehicle;
 import org.hibernate.annotations.Immutable;
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.validation.annotation.Validated;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
-import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
 
 import jakarta.persistence.*;
 import jakarta.validation.Valid;
@@ -84,7 +84,8 @@ public class Vendor {
 
 	//@Transient
 	@JsonProperty("additionalDetails")
-	@Column(columnDefinition = "jsonb", name = "additionalDetails")
+	@JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", name = "additionalDetails")
 	private Object additionalDetails = null;
 
 

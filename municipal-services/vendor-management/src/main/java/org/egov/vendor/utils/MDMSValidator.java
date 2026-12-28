@@ -23,12 +23,24 @@ public class MDMSValidator {
      * @param assetRequest
      */
     public void validateMdmsData(VendorAdditionalDetailsRequest assetRequest, Object mdmsData) {
-            //To Do for Vendor management
-            //        Map<String, List<String>> masterData = getAttributeValues(mdmsData);
-            //        String[] masterArray = {VendorConstants.VENDOR_CLASSIFICATION};
-            //        if (masterArray.length > 0) {
-            //            validateIfMasterPresent(masterArray, masterData);
-            //        }
+        if (assetRequest == null || assetRequest.getVendorAdditionalDetails() == null) {
+            throw new CustomException("INVALID_REQUEST", "Vendor details are mandatory");
+        }
+
+        Map<String, List<String>> masterData = getAttributeValues(mdmsData);
+        String[] mandatoryMasters = {
+                VendorConstants.VENDOR_CLASSIFICATION,
+                VendorConstants.VENDOR_ENTITY_TYPE,
+                VendorConstants.VENDOR_STATUS,
+                VendorConstants.VENDOR_INTEGRATION_MODE
+        };
+        validateIfMasterPresent(mandatoryMasters, masterData);
+
+        VendorAdditionalDetails vendor = assetRequest.getVendorAdditionalDetails();
+        validateCode(VendorConstants.VENDOR_CLASSIFICATION, vendor.getVendorType(), masterData);
+        validateCode(VendorConstants.VENDOR_ENTITY_TYPE, vendor.getEntityType(), masterData);
+        validateCode(VendorConstants.VENDOR_STATUS, vendor.getStatus(), masterData);
+        validateCode(VendorConstants.VENDOR_INTEGRATION_MODE, vendor.getIntegrationMode(), masterData);
     }
 
 
@@ -76,6 +88,18 @@ public class MDMSValidator {
         }
         if (!errorMap.isEmpty())
             throw new CustomException(errorMap);
+    }
+
+    private void validateCode(String masterName, String value, Map<String, List<String>> masterData) {
+        if (value == null || value.isBlank()) {
+            throw new CustomException("INVALID_MDMS_VALUE", masterName + " value is mandatory");
+        }
+        boolean valid = masterData.get(masterName).stream()
+                .anyMatch(code -> code != null && code.equalsIgnoreCase(value.trim()));
+        if (!valid) {
+            throw new CustomException("INVALID_MDMS_VALUE",
+                    "Invalid or inactive " + masterName + " value: " + value);
+        }
     }
 
 }

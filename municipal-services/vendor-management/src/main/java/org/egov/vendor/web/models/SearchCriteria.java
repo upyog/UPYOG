@@ -7,10 +7,13 @@ public class SearchCriteria {
     private String  vendorAdditionalDetailsId;
     private String tenantId;
     private String vendorId;
-    private String category;
     private String status;
-    private String vendorGroup;
     private String vendorType;
-    private String serviceType;
     private String registrationNo;
+    private String code;
+    private String name;
+    private String approvalStatus;
+    private String integrationMode;
+    private Integer offset;
+    private Integer limit;
 }

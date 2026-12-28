@@ -5,9 +5,12 @@ public class VendorConstants {
 	public static final String INVALID_TENANT_ID_MDMS_KEY = "INVALID_TENANT_ID_MDMS_KEY";
 	public static final String INVALID_TENANT_ID_MDMS_MSG = "INVALID_TENANT_ID_MDMS_MSG";
 	public static final String INVALID_PROPERTY_TYPE = "INVALID_PROPERTY_TYPE";
-	public static final String VENDOR_CLASSIFICATION = "AssetClassification" ;
-	public static final String VENDOR_MANAGEMENT_MODULE = "ASSET";
-	public static final String ASSET_JSONPATH_CODE = "$.MdmsRes.ASSET";;
+	public static final String VENDOR_CLASSIFICATION = "VendorType";
+	public static final String VENDOR_ENTITY_TYPE = "EntityType";
+	public static final String VENDOR_STATUS = "VendorStatus";
+	public static final String VENDOR_INTEGRATION_MODE = "IntegrationMode";
+	public static final String VENDOR_MANAGEMENT_MODULE = "vendor-management";
+	public static final String ASSET_JSONPATH_CODE = "$.MdmsRes.vendor-management";
 
 	private VendorConstants() {
 	}

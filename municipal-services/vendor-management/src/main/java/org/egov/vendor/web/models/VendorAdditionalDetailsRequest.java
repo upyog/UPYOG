@@ -29,4 +29,23 @@ public class VendorAdditionalDetailsRequest {
     @Valid
     private VendorAdditionalDetails vendorAdditionalDetails = null;
 
+    @JsonProperty("action")
+    private String action;
+
+    @JsonProperty("comment")
+    private String comment;
+    private String requestId;
+
+    private String pendingSnapshot;
+
+    private String actor;
+
+    private Long occurredAt;
+
+    private String snapshot;
+
+    private String requestBody;
+
+    private Boolean sent;
+
 }

@@ -2,7 +2,6 @@
 package org.egov.vendor.web.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,6 +17,21 @@ import java.util.List;
 @Table(name = "eg_Vendor_Additional_Details")
 public class VendorAdditionalDetails {
 
+    private Long revision;
+    @Column(name = "configuration_version")
+    private String configurationVersion;
+    @Column(name = "review_id")
+    private String reviewId;
+    @Column(name = "submitted_by")
+    private String submittedBy;
+    private boolean published;
+    @JsonIgnore
+    @Column(name = "pending_snapshot")
+    private String pendingSnapshot;
+    @Transient
+    private VendorAdditionalDetails proposed;
+    @Transient
+    private List<String> warnings;
     @Id
     @Column(name = "vendor_additional_details_id")
     private String vendorAdditionalDetailsId;
@@ -34,15 +48,6 @@ public class VendorAdditionalDetails {
     @Column(name = "name", nullable = false, length = 100)
     private String name;
 
-    @Column(name = "vendor_company", length = 255)
-    private String vendorCompany;
-
-    @Column(name = "vendor_category", length = 255)
-    private String vendorCategory;
-
-    @Column(name = "vendor_phone", length = 15)
-    private String vendorPhone;
-
     @Column(name = "vendor_email", length = 255)
     private String vendorEmail;
 
@@ -57,12 +62,6 @@ public class VendorAdditionalDetails {
 
     @Column(name = "bank", length = 100)
     private String bank;
-
-    @Column(name = "bank_branch_name", length = 100)
-    private String bankBranchName;
-
-    @Column(name = "micr_no", length = 11)
-    private String micrNo;
 
     @Column(name = "bank_account_number", length = 20)
     private String bankAccountNumber;
@@ -79,20 +78,68 @@ public class VendorAdditionalDetails {
     @Column(name = "gst_registered_state", length = 100)
     private String gstRegisteredState;
 
-    @Column(name = "vendor_group", nullable = false, length = 64)
-    private String vendorGroup;
-
     @Column(name = "vendor_type", nullable = false, length = 64)
     private String vendorType;
-
-    @Column(name = "service_type", nullable = false, length = 64)
-    private String serviceType;
 
     @Column(name = "registration_no", length = 50)
     private String registrationNo;
 
-    @Column(name = "registration_date", length = 50)
-    private Long registrationDate;
+    @Column(name = "entity_type", length = 32)
+    private String entityType;
+
+    @Column(name = "correspondence_address_line1", length = 250)
+    private String correspondenceAddressLine1;
+
+    @Column(name = "correspondence_address_line2", length = 250)
+    private String correspondenceAddressLine2;
+
+    @Column(name = "correspondence_city", length = 100)
+    private String correspondenceCity;
+
+    @Column(name = "correspondence_state", length = 100)
+    private String correspondenceState;
+
+    @Column(name = "correspondence_pin", length = 6)
+    private String correspondencePin;
+
+    @Column(name = "permanent_address_line1", length = 250)
+    private String permanentAddressLine1;
+
+    @Column(name = "permanent_address_line2", length = 250)
+    private String permanentAddressLine2;
+
+    @Column(name = "permanent_city", length = 100)
+    private String permanentCity;
+
+    @Column(name = "permanent_state", length = 100)
+    private String permanentState;
+
+    @Column(name = "permanent_pin", length = 6)
+    private String permanentPin;
+
+    @Column(name = "fax_number", length = 20)
+    private String faxNumber;
+
+    @Column(name = "company_website_url", length = 255)
+    private String companyWebsiteUrl;
+
+    @Column(name = "previous_name", length = 100)
+    private String previousName;
+
+    @Column(name = "blacklist_reason", length = 500)
+    private String blacklistReason;
+
+    @Column(name = "blacklist_order_reference", length = 100)
+    private String blacklistOrderReference;
+
+    @Column(name = "application_number", length = 64)
+    private String applicationNumber;
+
+    @Column(name = "integration_mode", nullable = false, length = 32)
+    private String integrationMode;
+
+    @Column(name = "approval_status", length = 32)
+    private String approvalStatus;
 
     @Column(name = "status", nullable = false)
     private String status;
@@ -100,20 +147,12 @@ public class VendorAdditionalDetails {
     @Column(name = "active", nullable = false)
     private boolean active;
 
-    @Column(name = "epf_no", length = 20)
+    @Column(name = "epf_no", length = 30)
     private String epfNo;
 
     @Column(name = "esi_no", length = 20)
     private String esiNo;
 
-    @Valid
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    @JoinColumn(name = "vendor_additional_details_id", referencedColumnName = "vendor_additional_details_id")
-    @JsonProperty("documents")
-    private List<Document> documents;
-
-    //@JsonIgnore
-    //@JsonProperty("audit_details")
     @Embedded
     @AttributeOverrides({
             @AttributeOverride(name = "createdBy", column = @Column(name = "audit_created_by")),
