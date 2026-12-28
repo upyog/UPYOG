@@ -1,9 +1,9 @@
 package org.egov.vendor.service;
 
-import jakarta.persistence.Column;
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.vendor.utils.VendorUtil;
+import org.egov.vendor.utils.VendorValidator;
 import org.egov.vendor.web.models.VendorAdditionalDetails;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.BeanWrapperImpl;
@@ -40,11 +40,7 @@ public class VendorEnrichmentService {
             v.setEntityType("FIRM");
         }
         var fields = new BeanWrapperImpl(v);
-        for (var field : VendorAdditionalDetails.class.getDeclaredFields()) {
-            if (field.getType() != String.class || !field.isAnnotationPresent(Column.class)) {
-                continue;
-            }
-            String name = field.getName();
+        for (String name : VendorValidator.COLUMN_LENGTHS.keySet()) {
             String value = (String) fields.getPropertyValue(name);
             if (value != null) {
                 value = value.strip();

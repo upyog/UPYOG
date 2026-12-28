@@ -2,7 +2,6 @@ package org.egov.vendor.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.persistence.Column;
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
@@ -59,9 +58,7 @@ public class VendorRules {
     static void normalize(VendorAdditionalDetails v) {
         if (blank(v.getEntityType())) v.setEntityType("FIRM");
         var fields = new BeanWrapperImpl(v);
-        for (var f : VendorAdditionalDetails.class.getDeclaredFields()) {
-            if (f.getType() != String.class || !f.isAnnotationPresent(Column.class)) continue;
-            String name = f.getName();
+        for (String name : VendorValidator.COLUMN_LENGTHS.keySet()) {
             String value = (String) fields.getPropertyValue(name);
             if (value != null) {
                 value = value.strip();

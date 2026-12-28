@@ -1,7 +1,6 @@
 package org.egov.vendor.utils;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import jakarta.persistence.Column;
 import org.egov.tracer.model.CustomException;
 import org.egov.vendor.repository.VendorJdbcRepository;
 import org.egov.vendor.service.VendorJournal;
@@ -22,6 +21,55 @@ import java.util.Set;
 public class VendorValidator {
 
     public static final String FORWARD = "FORWARD_TO_APPROVER";
+
+    public static final Map<String, Integer> COLUMN_LENGTHS = createColumnLengths();
+
+    private static Map<String, Integer> createColumnLengths() {
+        var lengths = new LinkedHashMap<String, Integer>();
+        lengths.put("vendorAdditionalDetailsId", 64);
+        lengths.put("vendorId", 64);
+        lengths.put("tenantId", 64);
+        lengths.put("code", 64);
+        lengths.put("name", 100);
+        lengths.put("vendorEmail", 255);
+        lengths.put("contactPerson", 100);
+        lengths.put("vendorMobileNumber", 15);
+        lengths.put("ifscCode", 11);
+        lengths.put("bank", 100);
+        lengths.put("bankAccountNumber", 20);
+        lengths.put("narration", 500);
+        lengths.put("panNo", 15);
+        lengths.put("gstTinNo", 15);
+        lengths.put("gstRegisteredState", 100);
+        lengths.put("vendorType", 64);
+        lengths.put("registrationNo", 50);
+        lengths.put("entityType", 32);
+        lengths.put("correspondenceAddressLine1", 250);
+        lengths.put("correspondenceAddressLine2", 250);
+        lengths.put("correspondenceCity", 100);
+        lengths.put("correspondenceState", 100);
+        lengths.put("correspondencePin", 6);
+        lengths.put("permanentAddressLine1", 250);
+        lengths.put("permanentAddressLine2", 250);
+        lengths.put("permanentCity", 100);
+        lengths.put("permanentState", 100);
+        lengths.put("permanentPin", 6);
+        lengths.put("faxNumber", 20);
+        lengths.put("companyWebsiteUrl", 255);
+        lengths.put("previousName", 100);
+        lengths.put("blacklistReason", 500);
+        lengths.put("blacklistOrderReference", 100);
+        lengths.put("applicationNumber", 64);
+        lengths.put("integrationMode", 32);
+        lengths.put("approvalStatus", 32);
+        lengths.put("status", 64);
+        lengths.put("epfNo", 30);
+        lengths.put("esiNo", 20);
+        lengths.put("configurationVersion", 64);
+        lengths.put("reviewId", 64);
+        lengths.put("submittedBy", 64);
+        return Map.copyOf(lengths);
+    }
 
     public static final List<String> REQUIRED_FIELDS = List.of(
             "code",
@@ -73,12 +121,6 @@ public class VendorValidator {
     public void validateVendorId(String id) {
         if (isBlank(id)) {
             throw new CustomException("VC01", "vendorAdditionalDetailsId required");
-        }
-    }
-
-    public void validateVendorLinkId(String vendorId) {
-        if (isBlank(vendorId)) {
-            throw new CustomException("VC01.vendorId", "Vendor ID is required");
         }
     }
 
@@ -153,19 +195,16 @@ public class VendorValidator {
             errors.putIfAbsent("VC01.integrationMode", "integrationMode is required");
         }
 
-        for (var field : VendorAdditionalDetails.class.getDeclaredFields()) {
-            Column column = field.getAnnotation(Column.class);
-            if (column == null || field.getType() != String.class || "pendingSnapshot".equals(field.getName())) {
-                continue;
-            }
-            String key = field.getName();
+        for (var entry : COLUMN_LENGTHS.entrySet()) {
+            String key = entry.getKey();
+            int columnLength = entry.getValue();
             String value = (String) fields.getPropertyValue(key);
             if (value == null) {
                 continue;
             }
             int max = policy == null
-                    ? column.length()
-                    : Math.min(column.length(), policy.path("lengths").path(key).asInt(column.length()));
+                    ? columnLength
+                    : Math.min(columnLength, policy.path("lengths").path(key).asInt(columnLength));
             if (value.length() > max) {
                 errors.put("VC02." + key, key + " exceeds " + max + " characters");
             }
