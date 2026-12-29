@@ -171,7 +171,7 @@ public class VendorMasterService {
         VendorMasterValidator.validateVendor(vendor, masters, policy);
         vendor.setConfigurationVersion(policy.path("version").asText(null));
         enrichment.enrichPostValidation(vendor);
-        finance.forward(info, vendor, create, requestKey);
+        finance.forward(info, vendor, create, requestKey, policy);
         return enrichment.visible(vendor, userService.hasRole(verifiedUser, tenant, APPROVER, ADMIN));
     }
 

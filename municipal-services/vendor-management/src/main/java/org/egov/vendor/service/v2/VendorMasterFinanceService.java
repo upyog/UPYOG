@@ -29,8 +29,6 @@ import static org.egov.vendor.service.v2.VendorMasterRules.blank;
 @RequiredArgsConstructor
 public class VendorMasterFinanceService {
 
-    static final List<String> WORKS_ONLY = List.of("narration");
-
     private final VendorMasterConfig config;
     private final ServiceRequestRepository client;
     private final ObjectMapper mapper;
@@ -39,7 +37,7 @@ public class VendorMasterFinanceService {
         return new CustomException("VC11", message);
     }
 
-    public void forward(RequestInfo info, VendorMaster v, boolean create, String requestId) {
+    public void forward(RequestInfo info, VendorMaster v, boolean create, String requestId, JsonNode policy) {
         boolean contractor = "CONTRACTOR".equalsIgnoreCase(v.getVendorType());
         String path = contractor
                 ? (create ? config.getFinanceContractorCreatePath() : config.getFinanceContractorUpdatePath())
@@ -52,8 +50,12 @@ public class VendorMasterFinanceService {
                     + v.getVendorType() + " " + (create ? "create" : "update"));
         }
         ObjectNode shared = mapper.valueToTree(v);
-        for (var field : WORKS_ONLY) {
-            shared.remove(field);
+        if (policy != null && policy.path("worksOnlyFields").isArray()) {
+            for (JsonNode field : policy.path("worksOnlyFields")) {
+                if (!blank(field.asText())) {
+                    shared.remove(field.asText().strip());
+                }
+            }
         }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("RequestInfo", info);
