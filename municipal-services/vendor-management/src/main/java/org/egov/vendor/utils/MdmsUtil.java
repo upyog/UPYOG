@@ -105,4 +105,19 @@ public class MdmsUtil {
 
     }
 
+    /** Additive v2 method: fetches all 5 vendor-management MDMS masters including VendorPolicy. */
+    public Object mDMSCallForVendorMaster(RequestInfo info, String tenantId, String moduleName) {
+        String host = config.getMdmsHost().replaceAll("/+$", "");
+        String path = config.getMdmsEndPoint().replaceFirst("^/+", "");
+        List<MasterDetail> masters = new ArrayList<>();
+        for (String name : List.of("VendorType", "EntityType", "VendorStatus", "IntegrationMode")) {
+            masters.add(MasterDetail.builder().name(name).filter("$[?(@.active==true)].code").build());
+        }
+        masters.add(MasterDetail.builder().name("VendorPolicy").build());
+        ModuleDetail module = ModuleDetail.builder().masterDetails(masters).moduleName(moduleName).build();
+        MdmsCriteria criteria = MdmsCriteria.builder().moduleDetails(List.of(module)).tenantId(tenantId).build();
+        MdmsCriteriaReq request = MdmsCriteriaReq.builder().mdmsCriteria(criteria).requestInfo(info).build();
+        return serviceRequestRepository.fetchResult(new StringBuilder(host + "/" + path), request);
+    }
+
 }

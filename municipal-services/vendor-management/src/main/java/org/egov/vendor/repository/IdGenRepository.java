@@ -12,6 +12,8 @@ import org.egov.vendor.config.VendorConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
@@ -62,6 +64,26 @@ public class IdGenRepository {
             throw new CustomException(map);
         }
         return response;
+    }
+
+    /** Additive v2 method: calls IDGen using MDMS-configured idName without overriding format. */
+    public IdGenerationResponse getIds(RequestInfo info, String tenant, String name, int count) {
+        String uri = config.getIdGenHost() + config.getIdGenPath();
+        Map<String, Object> entry = Map.of("idName", name, "tenantId", tenant, "count", count);
+        Map<String, Object> body = Map.of("RequestInfo", info, "idRequests", List.of(entry));
+        try {
+            return restTemplate.postForObject(uri, body, IdGenerationResponse.class);
+        } catch (RestClientResponseException ex) {
+            String responseBody = ex.getResponseBodyAsString();
+            log.error("IDGen service returned HTTP {} for {} ({}): {}", ex.getStatusCode().value(), name, uri, responseBody);
+            String message = (responseBody == null || responseBody.isBlank())
+                    ? "IDGen service error (HTTP " + ex.getStatusCode().value() + ") for " + name
+                    : responseBody;
+            throw new ServiceCallException(message);
+        } catch (RestClientException ex) {
+            log.error("IDGen service call failed for {} ({}): {}", name, uri, ex.getMessage(), ex);
+            throw new ServiceCallException("IDGen service unavailable for " + name + ": " + ex.getMessage());
+        }
     }
 
 }

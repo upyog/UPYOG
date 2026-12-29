@@ -7,7 +7,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.egov.tracer.model.ServiceCallException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
@@ -74,6 +80,33 @@ public class ServiceRequestRepository {
             log.error("Exception while fetching from service: {}", e.getMessage(), e);
         }
         return null;
+    }
+
+    /** Additive v2 method: forwards a POST request and preserves HTTP status and JSON/text body. */
+    public ResponseEntity<Object> postForResponse(StringBuilder uri, Object request) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        try {
+            ResponseEntity<String> response = restTemplate.exchange(
+                    uri.toString(), HttpMethod.POST, new HttpEntity<>(request, headers), String.class);
+            Object body = response.getBody();
+            if (body instanceof String text && !text.isBlank()) {
+                try {
+                    body = mapper.readValue(text, Object.class);
+                } catch (Exception ignored) {
+                    // Keep the original non-JSON body (e.g. text/plain or HTML).
+                }
+            }
+            return ResponseEntity.status(response.getStatusCode()).body(body);
+        } catch (RestClientResponseException e) {
+            Object body = e.getResponseBodyAsString();
+            try {
+                body = mapper.readValue(e.getResponseBodyAsString(), Object.class);
+            } catch (Exception ignored) {
+                // Keep the original non-JSON error body.
+            }
+            return ResponseEntity.status(e.getStatusCode()).body(body);
+        }
     }
 
 }
