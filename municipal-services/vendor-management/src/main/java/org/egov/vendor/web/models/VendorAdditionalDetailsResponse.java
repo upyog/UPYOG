@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.annotations.ApiModel;
 import lombok.*;
 import org.egov.common.contract.response.ResponseInfo;
+import org.egov.vendor.repository.dto.VendorDetailsDTO;
 import org.springframework.validation.annotation.Validated;
 import jakarta.validation.Valid;
 import java.util.ArrayList;
@@ -28,6 +29,10 @@ public class VendorAdditionalDetailsResponse {
     @JsonProperty("VendorAdditionalDetails")
     @Valid
     private List<VendorAdditionalDetails> vendorAdditionalDetails = null;
+
+    @JsonProperty("VendorDetails")
+    @Valid
+    private List<VendorDetailsDTO> vendorDetails = null;
 
     public VendorAdditionalDetailsResponse addVendorAdditionalDetailItem(VendorAdditionalDetails item) {
         if (this.vendorAdditionalDetails == null) {
