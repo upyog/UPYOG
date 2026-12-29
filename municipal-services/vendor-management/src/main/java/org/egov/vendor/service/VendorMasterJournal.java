@@ -1,10 +1,10 @@
-package org.egov.vendor.service.v2;
+package org.egov.vendor.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.web.models.v2.VendorMaster;
+import org.egov.vendor.web.models.VendorMaster;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 

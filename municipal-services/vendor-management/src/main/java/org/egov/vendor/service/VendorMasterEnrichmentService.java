@@ -1,9 +1,9 @@
-package org.egov.vendor.service.v2;
+package org.egov.vendor.service;
 
 import lombok.RequiredArgsConstructor;
 import org.egov.vendor.utils.VendorMasterValidator;
 import org.egov.vendor.utils.VendorUtil;
-import org.egov.vendor.web.models.v2.VendorMaster;
+import org.egov.vendor.web.models.VendorMaster;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.stereotype.Service;
@@ -14,8 +14,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import static org.egov.vendor.service.v2.VendorMasterAccess.redact;
-import static org.egov.vendor.service.v2.VendorMasterRules.blank;
+import static org.egov.vendor.service.VendorMasterAccess.redact;
+import static org.egov.vendor.service.VendorMasterRules.blank;
 
 @Service
 @RequiredArgsConstructor

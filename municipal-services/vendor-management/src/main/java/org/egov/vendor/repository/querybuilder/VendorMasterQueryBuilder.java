@@ -1,7 +1,7 @@
-package org.egov.vendor.repository.v2.querybuilder;
+package org.egov.vendor.repository.querybuilder;
 
-import org.egov.vendor.web.models.v2.VendorMaster;
-import org.egov.vendor.web.models.v2.VendorMasterSearchCriteria;
+import org.egov.vendor.web.models.VendorMaster;
+import org.egov.vendor.web.models.VendorMasterSearchCriteria;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

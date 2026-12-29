@@ -4,12 +4,12 @@ import digit.models.coremodels.RequestInfoWrapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.service.v2.VendorMasterService;
+import org.egov.vendor.service.VendorMasterService;
 import org.egov.vendor.utils.ResponseInfoFactory;
-import org.egov.vendor.web.models.v2.VendorMaster;
-import org.egov.vendor.web.models.v2.VendorMasterRequest;
-import org.egov.vendor.web.models.v2.VendorMasterResponse;
-import org.egov.vendor.web.models.v2.VendorMasterSearchCriteria;
+import org.egov.vendor.web.models.VendorMaster;
+import org.egov.vendor.web.models.VendorMasterRequest;
+import org.egov.vendor.web.models.VendorMasterResponse;
+import org.egov.vendor.web.models.VendorMasterSearchCriteria;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -24,7 +24,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v2")
 @RequiredArgsConstructor
-public class VendorMasterV2Controller {
+public class VendorMasterController {
 
     private final VendorMasterService vendorMasterService;
     private final ResponseInfoFactory responseInfoFactory;

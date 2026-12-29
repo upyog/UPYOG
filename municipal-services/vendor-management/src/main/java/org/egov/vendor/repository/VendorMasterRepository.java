@@ -1,10 +1,10 @@
-package org.egov.vendor.repository.v2;
+package org.egov.vendor.repository;
 
 import lombok.RequiredArgsConstructor;
-import org.egov.vendor.repository.v2.querybuilder.VendorMasterQueryBuilder;
-import org.egov.vendor.repository.v2.rowmapper.VendorMasterRowMapper;
-import org.egov.vendor.web.models.v2.VendorMaster;
-import org.egov.vendor.web.models.v2.VendorMasterSearchCriteria;
+import org.egov.vendor.repository.querybuilder.VendorMasterQueryBuilder;
+import org.egov.vendor.repository.rowmapper.VendorMasterRowMapper;
+import org.egov.vendor.web.models.VendorMaster;
+import org.egov.vendor.web.models.VendorMasterSearchCriteria;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -14,7 +14,7 @@ import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
-public class VendorMasterJdbcRepository {
+public class VendorMasterRepository {
 
     private final JdbcTemplate jdbc;
     private final VendorMasterQueryBuilder queryBuilder;

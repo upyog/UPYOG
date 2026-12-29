@@ -1,4 +1,4 @@
-package org.egov.vendor.service.v2;
+package org.egov.vendor.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -7,7 +7,7 @@ import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
 import org.egov.vendor.config.VendorMasterConfig;
 import org.egov.vendor.repository.ServiceRequestRepository;
-import org.egov.vendor.web.models.v2.VendorMaster;
+import org.egov.vendor.web.models.VendorMaster;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 

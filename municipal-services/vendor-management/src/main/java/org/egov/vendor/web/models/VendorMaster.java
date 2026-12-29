@@ -1,4 +1,4 @@
-package org.egov.vendor.web.models.v2;
+package org.egov.vendor.web.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;

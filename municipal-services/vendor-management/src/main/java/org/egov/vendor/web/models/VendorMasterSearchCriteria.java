@@ -1,4 +1,4 @@
-package org.egov.vendor.web.models.v2;
+package org.egov.vendor.web.models;
 
 import lombok.Data;
 

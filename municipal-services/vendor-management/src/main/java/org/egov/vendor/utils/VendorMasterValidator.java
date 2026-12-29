@@ -2,10 +2,10 @@ package org.egov.vendor.utils;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.repository.v2.VendorMasterJdbcRepository;
-import org.egov.vendor.service.v2.VendorMasterJournal;
-import org.egov.vendor.web.models.v2.VendorMaster;
-import org.egov.vendor.web.models.v2.VendorMasterRequest;
+import org.egov.vendor.repository.VendorMasterRepository;
+import org.egov.vendor.service.VendorMasterJournal;
+import org.egov.vendor.web.models.VendorMaster;
+import org.egov.vendor.web.models.VendorMasterRequest;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.stereotype.Component;
 
@@ -279,7 +279,7 @@ public class VendorMasterValidator {
     }
 
     public List<String> validateIdentity(VendorMaster v,
-                                         VendorMasterJdbcRepository vendors,
+                                         VendorMasterRepository vendors,
                                          VendorMasterJournal journal) {
         Set<String> warnings = new LinkedHashSet<>();
         for (var other : vendors.findIdentityCandidates(v)) {

@@ -1,4 +1,4 @@
-package org.egov.vendor.service.v2;
+package org.egov.vendor.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
@@ -6,11 +6,11 @@ import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
 import org.egov.vendor.config.VendorMasterConfig;
 import org.egov.vendor.kafka.VendorMasterProducer;
-import org.egov.vendor.repository.v2.VendorMasterJdbcRepository;
+import org.egov.vendor.repository.VendorMasterRepository;
 import org.egov.vendor.utils.VendorMasterValidator;
-import org.egov.vendor.web.models.v2.VendorMaster;
-import org.egov.vendor.web.models.v2.VendorMasterRequest;
-import org.egov.vendor.web.models.v2.VendorMasterSearchCriteria;
+import org.egov.vendor.web.models.VendorMaster;
+import org.egov.vendor.web.models.VendorMasterRequest;
+import org.egov.vendor.web.models.VendorMasterSearchCriteria;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,12 +20,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-import static org.egov.vendor.service.v2.VendorMasterAccess.ADMIN;
-import static org.egov.vendor.service.v2.VendorMasterAccess.APPROVER;
-import static org.egov.vendor.service.v2.VendorMasterAccess.MAKER;
-import static org.egov.vendor.service.v2.VendorMasterAccess.VIEWER;
-import static org.egov.vendor.service.v2.VendorMasterAccess.has;
-import static org.egov.vendor.service.v2.VendorMasterAccess.require;
+import static org.egov.vendor.service.VendorMasterAccess.ADMIN;
+import static org.egov.vendor.service.VendorMasterAccess.APPROVER;
+import static org.egov.vendor.service.VendorMasterAccess.MAKER;
+import static org.egov.vendor.service.VendorMasterAccess.VIEWER;
+import static org.egov.vendor.service.VendorMasterAccess.has;
+import static org.egov.vendor.service.VendorMasterAccess.require;
 import static org.egov.vendor.utils.VendorMasterValidator.FORWARD;
 import static org.egov.vendor.utils.VendorMasterValidator.isBlank;
 
@@ -38,7 +38,7 @@ import static org.egov.vendor.utils.VendorMasterValidator.isBlank;
 @Transactional
 public class VendorMasterService {
 
-    private final VendorMasterJdbcRepository vendorJdbc;
+    private final VendorMasterRepository vendorJdbc;
     private final VendorMasterJournal journal;
     private final VendorMasterRules rules;
     private final VendorMasterValidator validator;

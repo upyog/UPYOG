@@ -1,4 +1,4 @@
-package org.egov.vendor.service.v2;
+package org.egov.vendor.service;
 
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;

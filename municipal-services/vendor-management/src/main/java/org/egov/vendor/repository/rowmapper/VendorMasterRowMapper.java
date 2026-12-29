@@ -1,7 +1,7 @@
-package org.egov.vendor.repository.v2.rowmapper;
+package org.egov.vendor.repository.rowmapper;
 
 import org.egov.vendor.web.models.AuditDetails;
-import org.egov.vendor.web.models.v2.VendorMaster;
+import org.egov.vendor.web.models.VendorMaster;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
 
