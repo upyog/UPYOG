@@ -37,6 +37,12 @@ public class VendorMasterConfig {
     @Value("${vendor.master.mdms.module:vendor-management}")
     private String mdmsModuleName;
 
+    @Value("${vendor.master.mdms.cache.ttl-seconds:300}")
+    private long mdmsCacheTtlSeconds;
+
+    @Value("${vendor.master.mdms.warmup.tenant:${state.level.tenant.id:pg}}")
+    private String mdmsWarmupTenant;
+
     @Value("${vendor.master.idgen.application.name:works.vendor.application.number}")
     private String applicationNoIdgenName;
 

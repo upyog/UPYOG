@@ -61,14 +61,13 @@ public class VendorMasterService {
     public List<VendorMaster> search(VendorMasterSearchCriteria c, RequestInfo info) {
         JsonNode verifiedUser = userService.verify(info, c.getTenantId(), MAKER, APPROVER, ADMIN, VIEWER);
         boolean canViewSensitive = userService.hasRole(verifiedUser, c.getTenantId(), APPROVER, ADMIN);
-        String mode = c.getIntegrationMode();
-        if ("FA".equalsIgnoreCase(mode)) {
+        var masters = rules.masters(info, c.getTenantId());
+        var policy = VendorMasterRules.policy(masters, c.getTenantId());
+        String mode = resolveIntegrationMode(policy);
+        if ("FA".equals(mode)) {
             return finance.search(info, c).stream()
                     .map(v -> enrichment.visible(v, canViewSensitive))
                     .toList();
-        }
-        if (mode != null && !"NON_FA".equalsIgnoreCase(mode)) {
-            throw new CustomException("VC02.integrationMode", "integrationMode must be FA or NON_FA");
         }
         return vendorJdbc.search(c).stream()
                 .map(enrichment::snapshot)
@@ -96,14 +95,22 @@ public class VendorMasterService {
         boolean submit = FORWARD.equals(action) || "RESUBMIT".equals(action);
 
         enrichment.normalize(input);
-        if ("FA".equalsIgnoreCase(input.getIntegrationMode())) {
-            return handleFinanceDirect(request, create);
+        String[] initialRoles = create
+                ? new String[]{MAKER}
+                : (submit ? new String[]{MAKER, ADMIN} : new String[]{APPROVER});
+        JsonNode verifiedUser = userService.verify(info, tenant, initialRoles);
+        String actor = info.getUserInfo().getUuid();
+
+        var masters = rules.masters(info, tenant);
+        var policy = VendorMasterRules.policy(masters, tenant);
+        String configuredMode = resolveIntegrationMode(policy);
+        input.setIntegrationMode(configuredMode);
+
+        if ("FA".equals(configuredMode)) {
+            return handleFinanceDirect(request, create, masters, policy, verifiedUser);
         }
 
         validator.validateCreateAction(create, action);
-        String actor = submit ? require(info, tenant, MAKER, ADMIN) : require(info, tenant, APPROVER);
-        JsonNode verifiedUser = userService.verify(info, tenant,
-                submit ? new String[]{MAKER, ADMIN} : new String[]{APPROVER});
         String requestKey = isBlank(request.getRequestId()) ? info.getMsgId() : request.getRequestId();
         validator.validateRequestKey(requestKey);
 
@@ -115,14 +122,13 @@ public class VendorMasterService {
             return enrichment.visible(previous, userService.hasRole(verifiedUser, tenant, APPROVER, ADMIN));
         }
 
-        var masters = submit ? rules.masters(info, tenant) : null;
         var current = create ? null : find(tenant, input.getVendorMasterId());
         if (!create) {
             validator.validateRevision(input, current);
         }
 
         VendorMaster row = submit
-                ? handleSubmit(request, current, actor, action, masters, verifiedUser)
+                ? handleSubmit(request, current, actor, action, masters, policy, configuredMode, verifiedUser)
                 : handleReview(request, current, actor, action);
 
         enrichment.enrichAudit(row, create, current, actor);
@@ -142,21 +148,25 @@ public class VendorMasterService {
         return enrichment.visible(result, userService.hasRole(verifiedUser, tenant, APPROVER, ADMIN));
     }
 
-    private VendorMaster handleFinanceDirect(VendorMasterRequest request, boolean create) {
+    private VendorMaster handleFinanceDirect(VendorMasterRequest request,
+                                             boolean create,
+                                             JsonNode masters,
+                                             JsonNode policy,
+                                             JsonNode verifiedUser) {
         var vendor = request.getVendorMaster();
         var info = request.getRequestInfo();
         String tenant = vendor.getTenantId();
-        JsonNode verifiedUser = create
-                ? userService.verify(info, tenant, MAKER)
-                : userService.verify(info, tenant, MAKER, ADMIN);
+        if (create) {
+            userService.requireRole(verifiedUser, tenant, MAKER);
+        } else {
+            userService.requireRole(verifiedUser, tenant, MAKER, ADMIN);
+        }
         if (create && vendor.getStatus() != null && !"ACTIVE".equals(vendor.getStatus())) {
             userService.requireRole(verifiedUser, tenant, ADMIN);
         }
         String requestKey = isBlank(request.getRequestId()) ? info.getMsgId() : request.getRequestId();
         validator.validateRequestKey(requestKey);
 
-        var masters = rules.masters(info, tenant);
-        var policy = VendorMasterRules.policy(masters, tenant);
         maybeGenerateCode(create, info, vendor, policy);
         VendorMasterValidator.validateVendor(vendor, masters, policy);
         vendor.setConfigurationVersion(policy.path("version").asText(null));
@@ -170,6 +180,8 @@ public class VendorMasterService {
                                       String actor,
                                       String action,
                                       JsonNode masters,
+                                      JsonNode policy,
+                                      String configuredMode,
                                       JsonNode verifiedUser) {
         var info = request.getRequestInfo();
         boolean first = old == null;
@@ -182,6 +194,7 @@ public class VendorMasterService {
             vendor = enrichment.statusOnly(vendor, old, resubmit);
         }
         enrichment.normalize(vendor);
+        vendor.setIntegrationMode(configuredMode);
         enrichment.prepareSubmissionMetadata(vendor, old, actor);
 
         if (first) {
@@ -200,7 +213,6 @@ public class VendorMasterService {
             userService.requireRole(verifiedUser, vendor.getTenantId(), ADMIN);
         }
 
-        var policy = VendorMasterRules.policy(masters, vendor.getTenantId());
         maybeGenerateCode(first, info, vendor, policy);
         VendorMasterValidator.validateVendor(vendor, masters, policy);
         vendor.setConfigurationVersion(policy.path("version").asText(null));
@@ -250,6 +262,19 @@ public class VendorMasterService {
         validator.validateVendorId(id);
         return vendorJdbc.findById(id).filter(v -> tenant.equals(v.getTenantId()))
                 .orElseThrow(() -> new CustomException("VENDOR_NOT_FOUND", "Vendor not found"));
+    }
+
+    public static String resolveIntegrationMode(JsonNode policy) {
+        String mode = policy == null ? null : policy.path("integrationMode").asText(null);
+        if (isBlank(mode)) {
+            throw new CustomException("MDMS", "integrationMode is not configured in VendorPolicy");
+        }
+        String normalized = mode.trim().toUpperCase(Locale.ROOT);
+        if (!"FA".equals(normalized) && !"NON_FA".equals(normalized)) {
+            throw new CustomException("VC02.IntegrationMode",
+                    "Configured VendorPolicy integrationMode must be FA or NON_FA");
+        }
+        return normalized;
     }
 
     private static String normalizeAction(String rawAction) {
