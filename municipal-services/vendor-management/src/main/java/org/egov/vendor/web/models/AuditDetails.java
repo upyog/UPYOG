@@ -3,6 +3,8 @@ package org.egov.vendor.web.models;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 import org.springframework.validation.annotation.Validated;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
 import java.util.Objects;
 
 @Validated
@@ -13,18 +15,23 @@ import java.util.Objects;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+@Embeddable
 public class AuditDetails {
 
 	@JsonProperty("createdBy")
+	@Column(name = "createdby", length = 64)
 	private String createdBy = null;
 
 	@JsonProperty("lastModifiedBy")
+	@Column(name = "lastmodifiedby", length = 64)
 	private String lastModifiedBy = null;
 
 	@JsonProperty("createdTime")
+	@Column(name = "createdtime")
 	private Long createdTime = null;
 
 	@JsonProperty("lastModifiedTime")
+	@Column(name = "lastmodifiedtime")
 	private Long lastModifiedTime = null;
 
 	public AuditDetails createdBy(String createdBy) {
