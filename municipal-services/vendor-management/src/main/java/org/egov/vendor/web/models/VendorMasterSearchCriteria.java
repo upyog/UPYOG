@@ -12,6 +12,7 @@ public class VendorMasterSearchCriteria {
     private String status;
     private String vendorType;
     private String registrationNo;
+    private String applicationNumber;
     private String code;
     private String name;
     private String approvalStatus;

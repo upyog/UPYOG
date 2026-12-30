@@ -47,6 +47,7 @@ public class VendorMasterQueryBuilder {
         addEqual(sql, preparedStmtList, "vendor_master_id", criteria.getVendorMasterId());
         addEqual(sql, preparedStmtList, "vendor_id", criteria.getVendorId());
         addEqual(sql, preparedStmtList, "registration_no", criteria.getRegistrationNo());
+        addEqual(sql, preparedStmtList, "application_number", criteria.getApplicationNumber());
         addEqual(sql, preparedStmtList, "vendor_type", criteria.getVendorType());
 
         if (criteria.getCode() != null && !criteria.getCode().isBlank()) {
