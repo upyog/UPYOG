@@ -60,6 +60,8 @@ public class VendorMasterQueryBuilder {
 
         addEqual(sql, preparedStmtList, "status", criteria.getStatus());
         addEqual(sql, preparedStmtList, "approval_status", criteria.getApprovalStatus());
+        addIn(sql, preparedStmtList, "review_id", criteria.getReviewIds());
+        addIn(sql, preparedStmtList, "approval_status", criteria.getApprovalStatuses());
 
         sql.append(" ORDER BY code ASC");
 
@@ -123,5 +125,21 @@ public class VendorMasterQueryBuilder {
             sql.append(" AND ").append(column).append(" = ?");
             params.add(value);
         }
+    }
+
+    private static void addIn(StringBuilder sql, List<Object> params, String column, List<String> values) {
+        if (values == null || values.isEmpty()) {
+            return;
+        }
+        List<String> nonBlank = values.stream()
+                .filter(v -> v != null && !v.isBlank())
+                .map(String::strip)
+                .toList();
+        if (nonBlank.isEmpty()) {
+            return;
+        }
+        String placeholders = String.join(", ", nonBlank.stream().map(v -> "?").toList());
+        sql.append(" AND ").append(column).append(" IN (").append(placeholders).append(")");
+        params.addAll(nonBlank);
     }
 }

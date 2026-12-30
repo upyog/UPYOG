@@ -2,6 +2,8 @@ package org.egov.vendor.web.models;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class VendorMasterSearchCriteria {
     private String vendorMasterId;
@@ -13,6 +15,8 @@ public class VendorMasterSearchCriteria {
     private String code;
     private String name;
     private String approvalStatus;
+    private List<String> reviewIds;
+    private List<String> approvalStatuses;
     private String integrationMode;
     private Integer offset;
     private Integer limit;
