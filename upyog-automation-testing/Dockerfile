@@ -1,4 +1,4 @@
-#FROM amazoncorretto:17
+#FROM amazoncorretto:17 DO NOT USE: Generic Java 17 Alpine image tag due to security and vulnerability concerns.
 FROM amazoncorretto:17.0.21-alpine3.24
 
 # Validate patched Java runtime

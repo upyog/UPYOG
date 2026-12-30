@@ -1,5 +1,6 @@
 # Build stage: JDK 17 + Maven (matches pom.xml --release 17).
-#FROM maven:3.9-eclipse-temurin-17 AS build
+#FROM maven:3.9-eclipse-temurin-17 AS build DO NOT USE: Generic Java 17 Alpine image tag due to security and vulnerability concerns.
+# Use a specific, version-pinned Amazon Corretto 17 base image.
 FROM amazoncorretto:17.0.21-alpine3.24 AS build
 ARG WORK_DIR
 WORKDIR /app
@@ -17,7 +18,8 @@ RUN mvn -B -f /app/pom.xml package
 
 # Runtime: JRE 17 only (same Temurin line as batch service).
 # Create runtime image
-#FROM eclipse-temurin:17-jre-alpine
+#FROM eclipse-temurin:17-jre-alpine AS build DO NOT USE: Generic Java 17 Alpine image tag due to security and vulnerability concerns.
+# Use a specific, version-pinned Amazon Corretto 17 base image.
 FROM amazoncorretto:17.0.21-alpine3.24
 
 # Java4Shell CVE-2026-114938 guard

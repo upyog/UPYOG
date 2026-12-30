@@ -1,5 +1,6 @@
 #FROM egovio/alpine-maven-builder-jdk-8:1-master-NA-6036091e AS build
-#FROM amazoncorretto:17-alpine AS build
+#FROM amazoncorretto:17-alpine AS build  DO NOT USE: Generic Java 17 Alpine image tag due to security and vulnerability concerns.
+# Use a specific, version-pinned Amazon Corretto 17 base image.
 FROM amazoncorretto:17.0.21-alpine3.24 AS build
 
 ARG WORK_DIR

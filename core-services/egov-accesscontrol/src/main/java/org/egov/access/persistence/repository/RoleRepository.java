@@ -212,14 +212,12 @@ private List<Role> convertToRole(JSONArray roleArray)
 		// TODO Auto-generated method stub
 				RequestInfo ri = new RequestInfo();
 				ri.setAction("action");
-				ri.setAuthToken("a487e887-cafd-41cf-bb8a-2245acbb6c01");
 				/*ri.setTs(new Date());*/
 				ri.setApiId("apiId");
 				ri.setVer("version");
 				ri.setDid("did");
 				ri.setKey("key");
 				ri.setMsgId("msgId");
-				ri.setRequesterId("requestId");
 		return ri;
 	}
 

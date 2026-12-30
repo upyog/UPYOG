@@ -1,4 +1,5 @@
-FROM egovio/flyway:10.7.1
+#FROM egovio/flyway:10.7.1
+FROM upyogio/flyway:11.14.1-postgres
 
 # Create migration directory first
 RUN mkdir -p /flyway/sql

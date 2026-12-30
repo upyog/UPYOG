@@ -1,30 +1,35 @@
 package org.egov.id.service;
 
 import java.text.SimpleDateFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Random;
+import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.sql.DataSource;
 
-import lombok.extern.slf4j.Slf4j;
 import org.egov.id.config.PropertiesManager;
-import org.egov.id.model.IDSeqOverflowException;
 import org.egov.id.model.IdGenerationRequest;
 import org.egov.id.model.IdGenerationResponse;
 import org.egov.id.model.IdRequest;
 import org.egov.id.model.IdResponse;
-import org.egov.id.model.InvalidIDFormatException;
 import org.egov.id.model.RequestInfo;
 import org.egov.id.model.ResponseInfoFactory;
 import org.egov.tracer.model.CustomException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.BadSqlGrammarException;
-import org.springframework.stereotype.Service;
-import org.springframework.util.ObjectUtils;
-import org.springframework.util.StringUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import lombok.extern.slf4j.Slf4j;
 
 
 /**
@@ -63,6 +68,11 @@ public class IdGenerationService {
 
     //default count value
     public Integer defaultCount = 1;
+
+    // A sequence name is interpolated into SQL as an identifier (it cannot be a bound parameter in
+    // CREATE SEQUENCE), so it must be a plain, optionally schema-qualified, PostgreSQL identifier.
+    private static final Pattern SEQUENCE_NAME_PATTERN =
+            Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}(\\.[A-Za-z_][A-Za-z0-9_]{0,62})?$");
 
 
     /**
@@ -108,7 +118,6 @@ public class IdGenerationService {
      */
     private List generateIdFromIdRequest(IdRequest idRequest, RequestInfo requestInfo) throws Exception {
 
-        List<String> generatedId = new LinkedList<>();
         boolean autoCreateNewSeqFlag = false;
         if (!StringUtils.isEmpty(idRequest.getIdName()))
         {
@@ -402,6 +411,7 @@ public class IdGenerationService {
 
     private void createSequenceInDb(String sequenceName) throws Exception {
 
+        validateSequenceName(sequenceName);
         StringBuilder query = new StringBuilder("CREATE SEQUENCE ");
         try {
             query = query.append(sequenceName);
@@ -409,6 +419,18 @@ public class IdGenerationService {
         }catch (Exception ex){
             log.error("Error creating new sequence",ex);
         }
+    }
+
+    /**
+     * Description : Rejects any sequence name that is not a plain SQL identifier, so that a name
+     * taken from an id format can never alter the SQL statement it is placed into.
+     *
+     * @param sequenceName
+     */
+    private void validateSequenceName(String sequenceName) {
+        if (sequenceName == null || !SEQUENCE_NAME_PATTERN.matcher(sequenceName).matches())
+            throw new CustomException("INVALID_SEQ_NAME",
+                    "Sequence name in the id format may contain only letters, digits and underscore");
     }
 
     /**
@@ -422,6 +444,7 @@ public class IdGenerationService {
         Integer count = getCount(idRequest);
         List<String> sequenceList = new LinkedList<>();
         List<String> sequenceLists = new LinkedList<>();
+        validateSequenceName(sequenceName);
         // To generate a block of seq numbers
 
         String sequenceSql = "SELECT NEXTVAL ('" + sequenceName + "') FROM GENERATE_SERIES(1,?)";

@@ -1,5 +1,8 @@
 package org.egov.user.security.oauth2.custom;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.egov.user.domain.model.SecureUser;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -8,11 +11,8 @@ import org.springframework.security.oauth2.server.authorization.token.JwtEncodin
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.stereotype.Component;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 @Component
-public class CustomTokenEnhancer implements OAuth2TokenCustomizer<JwtEncodingContext> {
+public class CustomJwtTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext> {
 
     @Value("${jwt.token.optimize-size:true}")
     private boolean optimizeTokenSize;

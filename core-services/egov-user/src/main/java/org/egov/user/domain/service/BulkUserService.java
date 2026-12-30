@@ -111,8 +111,8 @@ public class BulkUserService {
         String stateTenant = multiStateInstanceUtil.getStateLevelTenant(incoming.get(0).getTenantId());
         Long loggedInUserId = requestInfo != null && requestInfo.getUserInfo() != null
                 ? requestInfo.getUserInfo().getId() : null;
-        String loggedInUserUuid = requestInfo != null && requestInfo.getUserInfo() != null
-                ? requestInfo.getUserInfo().getUuid() : null;
+//        String loggedInUserUuid = requestInfo != null && requestInfo.getUserInfo() != null
+//                ? requestInfo.getUserInfo().getUuid() : null;
         Date now = new Date();
 
         for (User u : incoming) {

@@ -1,15 +1,36 @@
 package org.egov.user.domain.service;
 
-import lombok.extern.slf4j.Slf4j;
+import static java.util.Objects.isNull;
+import static org.apache.commons.lang3.StringUtils.isEmpty;
+import static org.springframework.util.CollectionUtils.isEmpty;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
 import org.apache.commons.lang3.StringUtils;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
-import org.egov.user.domain.exception.*;
+import org.egov.user.domain.exception.AtleastOneRoleCodeException;
+import org.egov.user.domain.exception.DuplicateUserNameException;
+import org.egov.user.domain.exception.InvalidUpdatePasswordRequestException;
+import org.egov.user.domain.exception.OtpValidationPendingException;
+import org.egov.user.domain.exception.PasswordMismatchException;
+import org.egov.user.domain.exception.UserNameNotValidException;
+import org.egov.user.domain.exception.UserNotFoundException;
+import org.egov.user.domain.exception.UserProfileUpdateDeniedException;
 import org.egov.user.domain.model.Address;
 import org.egov.user.domain.model.AddressSearchCriteria;
 import org.egov.user.domain.model.LoggedInUserUpdatePasswordRequest;
 import org.egov.user.domain.model.NonLoggedInUserUpdatePasswordRequest;
-import org.egov.user.domain.model.Role;
 import org.egov.user.domain.model.User;
 import org.egov.user.domain.model.UserSearchCriteria;
 import org.egov.user.domain.model.enums.AddressType;
@@ -22,34 +43,18 @@ import org.egov.user.persistence.repository.AddressRepository;
 import org.egov.user.persistence.repository.FileStoreRepository;
 import org.egov.user.persistence.repository.OtpRepository;
 import org.egov.user.persistence.repository.UserRepository;
+import org.egov.user.security.oauth2.custom.RegistrationTokenIssuer;
 import org.egov.user.web.contract.Otp;
 import org.egov.user.web.contract.OtpValidateRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
 
-import java.util.*;
-import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
-import static java.util.Objects.isNull;
-import static org.apache.commons.lang3.StringUtils.isEmpty;
-import static org.egov.user.config.UserServiceConstants.USER_CLIENT_ID;
-import static org.springframework.util.CollectionUtils.isEmpty;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
-import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
-import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import lombok.extern.slf4j.Slf4j;
 
 // REMOVED DEPRECATED IMPORTS:
 // import org.springframework.security.oauth2.common.OAuth2AccessToken;
@@ -72,7 +77,7 @@ public class UserService {
     private AddressRepository addressRepository;
     
     // CHANGED: TokenStore -> OAuth2AuthorizationService
-    private OAuth2AuthorizationService authorizationService;
+    //private OAuth2AuthorizationService authorizationService;
 
     @Value("${egov.user.host}")
     private String userHost;
@@ -105,8 +110,8 @@ public class UserService {
     private boolean addressMandatoryFieldsEnabled;
 
     @Autowired
-    private RestTemplate restTemplate;
-
+    private RegistrationTokenIssuer registrationTokenIssuer;
+    
     @Autowired
     private NotificationUtil notificationUtil;
 
@@ -134,7 +139,9 @@ public class UserService {
 		this.addressRepository = addressRepository;
 	}
 
-    /**
+   
+
+	/**
      * get user By UserName And TenantId
      *
      * @param userName
@@ -449,34 +456,28 @@ public class UserService {
     public Object registerWithLogin(User user, RequestInfo requestInfo) {
         user.setActive(true);
         createCitizen(user, requestInfo);
-        return getAccess(user, user.getOtpReference());
+        return getAccess(user, requestInfo);
     }
 
-    private Object getAccess(User user, String password) {
+    private Object getAccess(User user,RequestInfo requestInfo) {
         log.info("Fetch access token for register with login flow");
         try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-            // Note: Remove Authorization header if using custom endpoint
-            
-            MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
-            map.add("username", user.getUsername());
-            
-            if (!isEmpty(password))
-                map.add("password", password);
-            else
-                map.add("password", user.getPassword());
-                
-            map.add("grant_type", "password");
-            map.add("scope", "read write");
-            map.add("tenantId", user.getTenantId());
-            map.add("userType", UserType.CITIZEN.name());
-            map.add("isInternal", "true");
+            User registeredUser = getUniqueUser(user.getUsername(), user.getTenantId(), UserType.CITIZEN,requestInfo);
 
-            HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(map, headers);
-            
-            // Use custom auth endpoint instead of standard OAuth2 token endpoint
-            return restTemplate.postForEntity(userHost + "/auth/token", request, Map.class).getBody();
+            List<org.egov.common.contract.request.Role> contractRoles = new ArrayList<>();
+            if (registeredUser.getRoles() != null) {
+                for (org.egov.user.domain.model.Role role : registeredUser.getRoles())
+                    contractRoles.add(org.egov.common.contract.request.Role.builder()
+                            .code(role.getCode()).name(role.getName()).build());
+            }
+            org.egov.common.contract.request.User userInfo = org.egov.common.contract.request.User.builder()
+                    .uuid(registeredUser.getUuid())
+                    .type(registeredUser.getType() != null ? registeredUser.getType().name() : null)
+                    .roles(contractRoles).build();
+            RequestInfo selfRequestInfo = RequestInfo.builder().userInfo(userInfo).build();
+            registeredUser = encryptionDecryptionUtil.decryptObject(registeredUser, "UserSelf", User.class, selfRequestInfo);
+
+            return registrationTokenIssuer.issueToken(registeredUser, user.getTenantId());
 
         } catch (Exception e) {
             log.error("Error occurred while logging-in via register flow", e);
@@ -856,14 +857,14 @@ public class UserService {
             throw new IllegalArgumentException("Digilocker Id provided does not match the Digilocker Id in the database for the user");
         }
     	else if (existingUser.getDigilockerid()!=null) {
-        	return getAccess(user, user.getOtpReference());
+        	return getAccess(user, requestInfo);
         	}
     	else {
     	user = encryptionDecryptionUtil.encryptObject(user, "User", User.class);        
     	userRepository.update(user, existingUser, existingUser.getId(), existingUser.getUuid()); 
     	user = encryptionDecryptionUtil.decryptObject(user, null, User.class, requestInfo);
     	//user = decryptionDecryptionUtil.decryptObject(user, "User", User.class);        
-    	return getAccess(user, user.getOtpReference());
+    	return getAccess(user, requestInfo);
     	}
     }
     

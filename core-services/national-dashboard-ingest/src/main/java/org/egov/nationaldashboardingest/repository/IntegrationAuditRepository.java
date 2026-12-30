@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 
 @Slf4j
 //@Repository
-@Repository("ndIngestIntegrationAuditRepository")
+@Repository("ndIntegrationAuditRepository")
 public class IntegrationAuditRepository {
 
     @Autowired

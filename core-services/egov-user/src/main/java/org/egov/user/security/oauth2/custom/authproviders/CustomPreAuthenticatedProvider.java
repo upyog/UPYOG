@@ -39,8 +39,8 @@ public class CustomPreAuthenticatedProvider implements AuthenticationProvider {
     @Autowired
     private UserService userService;
 
-    @Autowired
-    private EncryptionDecryptionUtil encryptionDecryptionUtil;
+//    @Autowired
+//    private EncryptionDecryptionUtil encryptionDecryptionUtil;
 
     @Override
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {

@@ -1,4 +1,5 @@
-FROM egovio/flyway:4.1.2
+#FROM egovio/flyway:4.1.2
+FROM upyogio/flyway:11.14.1-postgres
 
 COPY ./ddl /flyway/sql
 
@@ -8,4 +9,4 @@ COPY migrate.sh /usr/bin/migrate.sh
 
 RUN chmod +x /usr/bin/migrate.sh
 
-CMD ["/usr/bin/migrate.sh"]
+ENTRYPOINT ["/usr/bin/migrate.sh"]
