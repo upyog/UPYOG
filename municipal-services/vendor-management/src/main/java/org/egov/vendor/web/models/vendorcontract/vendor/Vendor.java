@@ -15,7 +15,6 @@ import org.springframework.validation.annotation.Validated;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
-import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
 
 import jakarta.persistence.*;
 import jakarta.validation.Valid;
