@@ -212,14 +212,18 @@ public class CreateSupplierController extends GenericWorkFlowController {
 			return NEW;
 		}
 
+		if (approvalPosition == null) {
+			errors.reject("workflow.approver.required", "Approver is mandatory to forward for approval");
+			prepareNewForm(model);
+			prepareSupplierWorkflow(model, supplier);
+			return NEW;
+		}
 		try {
-			if (StringUtils.isNotBlank(workFlowAction)) {
-				supplierService.createWithWorkflow(supplier, approvalPosition, approvalComent, workFlowAction);
-				redirectAttrs.addFlashAttribute("message", "Supplier created and forwarded for approval");
-			} else {
-				supplierService.create(supplier);
-				redirectAttrs.addFlashAttribute("message", messageSource.getMessage("msg.supplier.success", null, null));
-			}
+			final String action = StringUtils.isNotBlank(workFlowAction)
+					? workFlowAction
+					: FinancialConstants.BUTTONFORWARD;
+			supplierService.createWithWorkflow(supplier, approvalPosition, approvalComent, action);
+			redirectAttrs.addFlashAttribute("message", "Supplier created and forwarded for approval");
 		} catch (final ValidationException ex) {
 			bindValidationException(ex, errors);
 			prepareNewForm(model);
@@ -259,11 +263,12 @@ public class CreateSupplierController extends GenericWorkFlowController {
 	}
 
 	@PostMapping(value = "/update/{id}")
-	public String update(@PathVariable("id") final Long id, @ModelAttribute final Supplier supplier,
+	public String update(@PathVariable("id") final Long id, @Valid @ModelAttribute final Supplier supplier,
+			final BindingResult errors,
 			@RequestParam(value = "approvalPosition", required = false) final Long approvalPosition,
 			@RequestParam(value = "approvalComent", required = false) final String approvalComent,
 			@RequestParam(value = "workFlowAction", required = false) final String workFlowAction,
-			final BindingResult errors, final Model model, final RedirectAttributes redirectAttrs) {
+			final Model model, final RedirectAttributes redirectAttrs) {
 		final Supplier existing = id != null ? supplierService.getById(id) : null;
 		if (existing == null) {
 			errors.reject("supplier.not.found", "Supplier record not found");
@@ -285,16 +290,19 @@ public class CreateSupplierController extends GenericWorkFlowController {
 			model.addAttribute("isLegacyRecord", isLegacyRecord);
 			return EDIT;
 		}
+		if (approvalPosition == null) {
+			errors.reject("workflow.approver.required", "Approver is mandatory to forward for approval");
+			prepareNewForm(model);
+			prepareSupplierWorkflow(model, existing);
+			model.addAttribute("isLegacyRecord", isLegacyRecord);
+			return EDIT;
+		}
 		try {
-			if (StringUtils.isNotBlank(workFlowAction)) {
-				supplierService.submitUpdateForApproval(existing, supplier, approvalPosition, approvalComent,
-						workFlowAction);
-				redirectAttrs.addFlashAttribute("message", "Supplier modification forwarded for approval");
-			} else {
-				BeanUtils.copyProperties(supplier, existing, "id", "code", "createdBy", "createdDate", "version");
-				supplierService.update(existing);
-				redirectAttrs.addFlashAttribute("message", messageSource.getMessage("msg.supplier.success", null, null));
-			}
+			final String action = StringUtils.isNotBlank(workFlowAction)
+					? workFlowAction
+					: FinancialConstants.BUTTONFORWARD;
+			supplierService.submitUpdateForApproval(existing, supplier, approvalPosition, approvalComent, action);
+			redirectAttrs.addFlashAttribute("message", "Supplier modification forwarded for approval");
 		} catch (final ValidationException ex) {
 			bindValidationException(ex, errors);
 			prepareNewForm(model);
@@ -369,13 +377,31 @@ public class CreateSupplierController extends GenericWorkFlowController {
 	@PostMapping(value = "/inbox/{id}")
 	public String processInbox(@PathVariable("id") final Long id,
 			@ModelAttribute(STR_SUPPLIER) final Supplier supplier,
+			final BindingResult errors,
 			@RequestParam(value = "approvalPosition", required = false) final Long approvalPosition,
 			@RequestParam(value = "approvalComent", required = false) final String approvalComent,
 			@RequestParam(value = "workFlowAction", required = false) final String workFlowAction,
+			final Model model,
 			final RedirectAttributes redirectAttrs) {
 		if (FinancialConstants.BUTTONREJECT.equalsIgnoreCase(workFlowAction)) {
 			redirectAttrs.addFlashAttribute("warningMessage", "Reject flow is currently disabled. Only Approve is allowed.");
 			return "redirect:/supplier/inbox/" + id;
+		}
+		if (FinancialConstants.BUTTONFORWARD.equalsIgnoreCase(workFlowAction)) {
+			final Supplier existing = supplierService.getById(id);
+			if (existing == null) {
+				return SEARCH;
+			}
+			final boolean isLegacyRecord = isLegacySupplier(existing);
+			supplier.setId(existing.getId());
+			prepareSupplierForUpdate(supplier, existing, isLegacyRecord);
+			validateSupplierUpdate(supplier, existing, isLegacyRecord, errors);
+			if (errors.hasErrors()) {
+				prepareNewForm(model);
+				prepareSupplierWorkflow(model, existing);
+				model.addAttribute("isLegacyRecord", isLegacyRecord);
+				return EDIT;
+			}
 		}
 		final Supplier updated = supplierService.processWorkflowAction(
 				id, supplier, approvalPosition, approvalComent, workFlowAction);

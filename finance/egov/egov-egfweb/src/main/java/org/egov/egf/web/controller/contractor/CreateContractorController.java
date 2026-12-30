@@ -205,13 +205,17 @@ public class CreateContractorController extends GenericWorkFlowController {
 			prepareContractorWorkflow(model, contractor);
 			return NEW;
 		}
-		if (StringUtils.isNotBlank(workFlowAction)) {
-			contractorService.createWithWorkflow(contractor, approvalPosition, approvalComent, workFlowAction);
-			redirectAttrs.addFlashAttribute("message", "Contractor created and forwarded for approval");
-		} else {
-			contractorService.create(contractor);
-			redirectAttrs.addFlashAttribute("message", messageSource.getMessage("msg.contractor.success", null, null));
+		if (approvalPosition == null) {
+			errors.reject("workflow.approver.required", "Approver is mandatory to forward for approval");
+			prepareNewForm(model);
+			prepareContractorWorkflow(model, contractor);
+			return NEW;
 		}
+		final String action = StringUtils.isNotBlank(workFlowAction)
+				? workFlowAction
+				: FinancialConstants.BUTTONFORWARD;
+		contractorService.createWithWorkflow(contractor, approvalPosition, approvalComent, action);
+		redirectAttrs.addFlashAttribute("message", "Contractor created and forwarded for approval");
 
 		return "redirect:/contractor/result/" + contractor.getId() + "/create";
 	}
@@ -425,7 +429,7 @@ public class CreateContractorController extends GenericWorkFlowController {
 
 	@PostMapping(value = { "/update", "/update/{id}" })
 	public String update(@PathVariable(value = "id", required = false) final Long pathId,
-			@ModelAttribute final Contractor contractor, final BindingResult errors,
+			@Valid @ModelAttribute final Contractor contractor, final BindingResult errors,
 			@RequestParam(value = "approvalPosition", required = false) final Long approvalPosition,
 			@RequestParam(value = "approvalComent", required = false) final String approvalComent,
 			@RequestParam(value = "workFlowAction", required = false) final String workFlowAction,
@@ -448,15 +452,25 @@ public class CreateContractorController extends GenericWorkFlowController {
 			model.addAttribute("isLegacyRecord", isLegacyRecord);
 			return EDIT;
 		}
-		if (existing != null && StringUtils.isNotBlank(workFlowAction)) {
-			contractorService.submitUpdateForApproval(existing, contractor, approvalPosition, approvalComent,
-					workFlowAction);
-			redirectAttrs.addFlashAttribute("message", "Contractor modification forwarded for approval");
-		} else {
-			contractorService.update(contractor);
-			redirectAttrs.addFlashAttribute("message", messageSource.getMessage("msg.contractor.success", null, null));
+		if (existing == null) {
+			errors.reject("contractor.not.found", "Contractor record not found");
+			prepareNewForm(model);
+			model.addAttribute("isLegacyRecord", false);
+			return EDIT;
 		}
-		return "redirect:/contractor/result/" + (existing != null ? existing.getId() : contractor.getId()) + "/view";
+		if (approvalPosition == null) {
+			errors.reject("workflow.approver.required", "Approver is mandatory to forward for approval");
+			prepareNewForm(model);
+			prepareContractorWorkflow(model, existing);
+			model.addAttribute("isLegacyRecord", isLegacyRecord);
+			return EDIT;
+		}
+		final String action = StringUtils.isNotBlank(workFlowAction)
+				? workFlowAction
+				: FinancialConstants.BUTTONFORWARD;
+		contractorService.submitUpdateForApproval(existing, contractor, approvalPosition, approvalComent, action);
+		redirectAttrs.addFlashAttribute("message", "Contractor modification forwarded for approval");
+		return "redirect:/contractor/result/" + existing.getId() + "/view";
 	}
 
 	/**
@@ -522,13 +536,31 @@ public class CreateContractorController extends GenericWorkFlowController {
 	@PostMapping(value = "/inbox/{id}")
 	public String processInbox(@PathVariable("id") final Long id,
 			@ModelAttribute(STR_CONTRACTOR) final Contractor contractor,
+			final BindingResult errors,
 			@RequestParam(value = "approvalPosition", required = false) final Long approvalPosition,
 			@RequestParam(value = "approvalComent", required = false) final String approvalComent,
 			@RequestParam(value = "workFlowAction", required = false) final String workFlowAction,
+			final Model model,
 			final RedirectAttributes redirectAttrs) {
 		if (FinancialConstants.BUTTONREJECT.equalsIgnoreCase(workFlowAction)) {
 			redirectAttrs.addFlashAttribute("warningMessage", "Reject flow is currently disabled. Only Approve is allowed.");
 			return "redirect:/contractor/inbox/" + id;
+		}
+		if (FinancialConstants.BUTTONFORWARD.equalsIgnoreCase(workFlowAction)) {
+			final Contractor existing = contractorService.getById(id);
+			if (existing == null) {
+				return SEARCH;
+			}
+			final boolean isLegacyRecord = isLegacyContractor(existing);
+			contractor.setId(existing.getId());
+			prepareContractorForUpdate(contractor, existing, isLegacyRecord);
+			validateContractorUpdate(contractor, existing, isLegacyRecord, errors);
+			if (errors.hasErrors()) {
+				prepareNewForm(model);
+				prepareContractorWorkflow(model, existing);
+				model.addAttribute("isLegacyRecord", isLegacyRecord);
+				return EDIT;
+			}
 		}
 		final Contractor updated = contractorService.processWorkflowAction(
 				id, contractor, approvalPosition, approvalComent, workFlowAction);

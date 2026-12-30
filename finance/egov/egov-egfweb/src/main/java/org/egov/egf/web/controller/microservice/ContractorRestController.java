@@ -90,10 +90,13 @@ public class ContractorRestController {
 	 * Submits a new Contractor creation request into the Finance Inbox approval workflow
 	 * ({@code approvalStatus = PENDING_CREATE}, {@code status = Pending Approval}).
 	 *
+	 * <p>Only {@code "Forward"} (or blank, defaulting to {@code "Forward"}) is accepted for
+	 * {@code workFlowAction}; any other value fails with {@code INVALID_WORKFLOW_ACTION}.</p>
+	 *
 	 * @param request REST request containing {@code RequestInfo}, contractor payload, and approver position
 	 * @param queryTenantId optional {@code tenantId} query parameter (falls back to request/contractor tenant)
 	 * @return {@link ContractorRestResponse} containing the created pending contractor
-	 * @throws ValidationException if mandatory fields, formats, or uniqueness checks fail
+	 * @throws ValidationException if mandatory fields, formats, uniqueness checks, or workflow action fail
 	 */
 	@PostMapping(value = "/_create")
 	public ContractorRestResponse create(@RequestBody final ContractorRestRequest request,
@@ -120,8 +123,7 @@ public class ContractorRestController {
 			throw new ValidationException(errors);
 		}
 
-		final String action = StringUtils.isNotBlank(request.getWorkFlowAction())
-				? request.getWorkFlowAction() : "Forward";
+		final String action = resolveForwardAction(request.getWorkFlowAction());
 		final Contractor saved = contractorService.createWithWorkflow(
 				entity, request.getApprovalPosition(), request.getApprovalComent(), action);
 		return buildSuccessResponse(request.getRequestInfo(),
@@ -133,7 +135,9 @@ public class ContractorRestController {
 	 * ({@code PENDING}, {@code APPROVED}, or {@code REJECTED}).
 	 *
 	 * <p>When both {@code approvalStatus} is omitted and {@code includePending} is {@code false},
-	 * only approved (and legacy {@code NULL}) records are returned.</p>
+	 * approved, legacy {@code NULL}, and {@code PENDING_UPDATE} records are returned so approved
+	 * contractors with staged edits remain visible. {@code totalCount} reflects all matching rows
+	 * across pages, and an invalid {@code entityType} fails with {@code CONTRACTOR_INVALID_FORMAT}.</p>
 	 *
 	 * @param request REST search request containing {@code RequestInfo} and {@code searchCriteria}
 	 * @param queryTenantId optional {@code tenantId} query parameter
@@ -160,6 +164,34 @@ public class ContractorRestController {
 		final Root<Contractor> root = cq.from(Contractor.class);
 		cq.select(root);
 
+		final List<Predicate> predicates = buildSearchPredicates(cb, root, criteria);
+
+		cq.where(predicates.toArray(new Predicate[0]));
+		cq.orderBy(cb.asc(root.get("id")));
+
+		final TypedQuery<Contractor> query = entityManager.createQuery(cq);
+		final int offset = criteria.getOffset() != null && criteria.getOffset() >= 0 ? criteria.getOffset() : 0;
+		final int limit = criteria.getLimit() != null && criteria.getLimit() > 0 ? Math.min(criteria.getLimit(), 200) : 50;
+		query.setFirstResult(offset);
+		query.setMaxResults(limit);
+
+		final List<Contractor> results = query.getResultList();
+
+		final CriteriaQuery<Long> countCq = cb.createQuery(Long.class);
+		final Root<Contractor> countRoot = countCq.from(Contractor.class);
+		countCq.select(cb.count(countRoot));
+		countCq.where(buildSearchPredicates(cb, countRoot, criteria).toArray(new Predicate[0]));
+		final long totalCount = entityManager.createQuery(countCq).getSingleResult();
+
+		final List<ContractorContract> contracts = new ArrayList<>(results.size());
+		for (final Contractor c : results) {
+			contracts.add(toContract(c, tenantId));
+		}
+		return buildSuccessResponse(request != null ? request.getRequestInfo() : null, contracts, (int) totalCount);
+	}
+
+	private List<Predicate> buildSearchPredicates(final CriteriaBuilder cb, final Root<Contractor> root,
+			final ContractorRestSearchCriteria criteria) {
 		final List<Predicate> predicates = new ArrayList<>();
 		if (StringUtils.isNotBlank(criteria.getCode())) {
 			predicates.add(cb.equal(cb.lower(root.get("code")), criteria.getCode().trim().toLowerCase()));
@@ -172,9 +204,12 @@ public class ContractorRestController {
 		}
 		if (StringUtils.isNotBlank(criteria.getEntityType())) {
 			final ContractorTypeEnum typeEnum = parseEntityType(criteria.getEntityType());
-			if (typeEnum != null) {
-				predicates.add(cb.equal(root.get("contractorType"), typeEnum));
+			if (typeEnum == null) {
+				throw new ValidationException(Collections.singletonList(
+						new ValidationError("CONTRACTOR_INVALID_FORMAT",
+								"Invalid entityType: " + criteria.getEntityType())));
 			}
+			predicates.add(cb.equal(root.get("contractorType"), typeEnum));
 		}
 		if (StringUtils.isNotBlank(criteria.getGstin())) {
 			predicates.add(cb.equal(cb.lower(root.get("tinNumber")), criteria.getGstin().trim().toLowerCase()));
@@ -203,24 +238,10 @@ public class ContractorRestController {
 		} else if (!Boolean.TRUE.equals(criteria.getIncludePending())) {
 			predicates.add(cb.or(
 					cb.isNull(root.get("approvalStatus")),
-					cb.equal(root.get("approvalStatus"), VendorApprovalStatus.APPROVED.name())));
+					cb.equal(root.get("approvalStatus"), VendorApprovalStatus.APPROVED.name()),
+					cb.equal(root.get("approvalStatus"), VendorApprovalStatus.PENDING_UPDATE.name())));
 		}
-
-		cq.where(predicates.toArray(new Predicate[0]));
-		cq.orderBy(cb.asc(root.get("id")));
-
-		final TypedQuery<Contractor> query = entityManager.createQuery(cq);
-		final int offset = criteria.getOffset() != null && criteria.getOffset() >= 0 ? criteria.getOffset() : 0;
-		final int limit = criteria.getLimit() != null && criteria.getLimit() > 0 ? Math.min(criteria.getLimit(), 200) : 50;
-		query.setFirstResult(offset);
-		query.setMaxResults(limit);
-
-		final List<Contractor> results = query.getResultList();
-		final List<ContractorContract> contracts = new ArrayList<>(results.size());
-		for (final Contractor c : results) {
-			contracts.add(toContract(c, tenantId));
-		}
-		return buildSuccessResponse(request != null ? request.getRequestInfo() : null, contracts, contracts.size());
+		return predicates;
 	}
 
 	/**
@@ -325,8 +346,7 @@ public class ContractorRestController {
 			throw new ValidationException(errors);
 		}
 
-		final String action = StringUtils.isNotBlank(request.getWorkFlowAction())
-				? request.getWorkFlowAction() : "Forward";
+		final String action = resolveForwardAction(request.getWorkFlowAction());
 		final Contractor saved = contractorService.submitUpdateForApproval(
 				existing, staged, request.getApprovalPosition(), request.getApprovalComent(), action);
 		return buildSuccessResponse(request.getRequestInfo(),
@@ -370,6 +390,16 @@ public class ContractorRestController {
 			} else {
 				entity.setStatus(status);
 			}
+		}
+		if (c.getBlacklistReason() != null) {
+			entity.setBlacklistReason(StringUtils.trimToNull(c.getBlacklistReason()));
+		}
+		if (c.getOrderReference() != null) {
+			entity.setOrderReference(StringUtils.trimToNull(c.getOrderReference()));
+		}
+		if (entity.getStatus() != null && !isBlacklistedOrDebarred(entity.getStatus())) {
+			entity.setBlacklistReason(null);
+			entity.setOrderReference(null);
 		}
 
 		if (c.getSameAsCorrespondence() != null) {
@@ -472,6 +502,15 @@ public class ContractorRestController {
 		}
 		if (entity.getStatus() == null) {
 			errors.add(new ValidationError("CONTRACTOR_MANDATORY_FIELD_MISSING", "status is mandatory"));
+		} else if (isBlacklistedOrDebarred(entity.getStatus())) {
+			if (StringUtils.isBlank(entity.getBlacklistReason())) {
+				errors.add(new ValidationError("CONTRACTOR_MANDATORY_FIELD_MISSING",
+						"blacklistReason is mandatory when status is Blacklisted/Debarred"));
+			}
+			if (StringUtils.isBlank(entity.getOrderReference())) {
+				errors.add(new ValidationError("CONTRACTOR_MANDATORY_FIELD_MISSING",
+						"orderReference is mandatory when status is Blacklisted/Debarred"));
+			}
 		}
 		if (Boolean.TRUE.equals(entity.getMsme()) && StringUtils.isBlank(entity.getUrnNumber())) {
 			errors.add(new ValidationError("CONTRACTOR_MANDATORY_FIELD_MISSING", "urnNumber is mandatory when msme is true"));
@@ -534,6 +573,16 @@ public class ContractorRestController {
 			final List<ValidationError> errors) {
 		if (Boolean.TRUE.equals(entity.getMsme()) && StringUtils.isBlank(entity.getUrnNumber())) {
 			errors.add(new ValidationError("CONTRACTOR_MANDATORY_FIELD_MISSING", "urnNumber is mandatory when msme is true"));
+		}
+		if (isBlacklistedOrDebarred(entity.getStatus())) {
+			if (StringUtils.isBlank(entity.getBlacklistReason())) {
+				errors.add(new ValidationError("CONTRACTOR_MANDATORY_FIELD_MISSING",
+						"blacklistReason is mandatory when status is Blacklisted/Debarred"));
+			}
+			if (StringUtils.isBlank(entity.getOrderReference())) {
+				errors.add(new ValidationError("CONTRACTOR_MANDATORY_FIELD_MISSING",
+						"orderReference is mandatory when status is Blacklisted/Debarred"));
+			}
 		}
 		if (!isLegacy) {
 			if (StringUtils.isBlank(entity.getName())) {
@@ -710,6 +759,27 @@ public class ContractorRestController {
 				errors.add(new ValidationError("CONTRACTOR_INVALID_FORMAT", "bankAccount must be 9 to 18 digits"));
 			}
 		}
+	}
+
+	private boolean isBlacklistedOrDebarred(final EgwStatus status) {
+		if (status == null || status.getCode() == null) {
+			return false;
+		}
+		final String code = status.getCode().trim();
+		return "Blacklisted".equalsIgnoreCase(code) || "Debarred".equalsIgnoreCase(code)
+				|| "Blacklisted/Debarred".equalsIgnoreCase(code);
+	}
+
+	private String resolveForwardAction(final String workFlowAction) {
+		final String action = StringUtils.isNotBlank(workFlowAction)
+				? workFlowAction.trim()
+				: FinancialConstants.BUTTONFORWARD;
+		if (!FinancialConstants.BUTTONFORWARD.equalsIgnoreCase(action)) {
+			throw new ValidationException(Collections.singletonList(
+					new ValidationError("INVALID_WORKFLOW_ACTION",
+							"Only Forward action is allowed on _create/_update")));
+		}
+		return FinancialConstants.BUTTONFORWARD;
 	}
 
 	private void validateVendorType(final String vendorType, final List<ValidationError> errors) {

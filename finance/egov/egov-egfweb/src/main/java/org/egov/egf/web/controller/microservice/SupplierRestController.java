@@ -96,10 +96,13 @@ public class SupplierRestController {
 	 * Submits a new Supplier creation request into the Finance Inbox approval workflow
 	 * ({@code approvalStatus = PENDING_CREATE}, {@code status = Pending Approval}).
 	 *
+	 * <p>Only {@code "Forward"} (or blank, defaulting to {@code "Forward"}) is accepted for
+	 * {@code workFlowAction}; any other value fails with {@code INVALID_WORKFLOW_ACTION}.</p>
+	 *
 	 * @param request REST request containing {@code RequestInfo}, supplier payload, and approver position
 	 * @param queryTenantId optional {@code tenantId} query parameter (falls back to request/supplier tenant)
 	 * @return {@link SupplierRestResponse} containing the created pending supplier
-	 * @throws ValidationException if mandatory fields, formats, or uniqueness checks fail
+	 * @throws ValidationException if mandatory fields, formats, uniqueness checks, or workflow action fail
 	 */
 	@PostMapping(value = "/_create")
 	public SupplierRestResponse create(@RequestBody final SupplierRestRequest request,
@@ -126,8 +129,7 @@ public class SupplierRestController {
 			throw new ValidationException(errors);
 		}
 
-		final String action = StringUtils.isNotBlank(request.getWorkFlowAction())
-				? request.getWorkFlowAction() : "Forward";
+		final String action = resolveForwardAction(request.getWorkFlowAction());
 		final Supplier saved = supplierService.createWithWorkflow(
 				entity, request.getApprovalPosition(), request.getApprovalComent(), action);
 		return buildSuccessResponse(request.getRequestInfo(),
@@ -139,7 +141,9 @@ public class SupplierRestController {
 	 * ({@code PENDING}, {@code APPROVED}, or {@code REJECTED}).
 	 *
 	 * <p>When both {@code approvalStatus} is omitted and {@code includePending} is {@code false},
-	 * only approved (and legacy {@code NULL}) records are returned.</p>
+	 * approved, legacy {@code NULL}, and {@code PENDING_UPDATE} records are returned so approved
+	 * suppliers with staged edits remain visible. {@code totalCount} reflects all matching rows
+	 * across pages, and an invalid {@code entityType} fails with {@code SUPPLIER_INVALID_FORMAT}.</p>
 	 *
 	 * @param request REST search request containing {@code RequestInfo} and {@code searchCriteria}
 	 * @param queryTenantId optional {@code tenantId} query parameter
@@ -166,6 +170,34 @@ public class SupplierRestController {
 		final Root<Supplier> root = cq.from(Supplier.class);
 		cq.select(root);
 
+		final List<Predicate> predicates = buildSearchPredicates(cb, root, criteria);
+
+		cq.where(predicates.toArray(new Predicate[0]));
+		cq.orderBy(cb.asc(root.get("id")));
+
+		final TypedQuery<Supplier> query = entityManager.createQuery(cq);
+		final int offset = criteria.getOffset() != null && criteria.getOffset() >= 0 ? criteria.getOffset() : 0;
+		final int limit = criteria.getLimit() != null && criteria.getLimit() > 0 ? Math.min(criteria.getLimit(), 200) : 50;
+		query.setFirstResult(offset);
+		query.setMaxResults(limit);
+
+		final List<Supplier> results = query.getResultList();
+
+		final CriteriaQuery<Long> countCq = cb.createQuery(Long.class);
+		final Root<Supplier> countRoot = countCq.from(Supplier.class);
+		countCq.select(cb.count(countRoot));
+		countCq.where(buildSearchPredicates(cb, countRoot, criteria).toArray(new Predicate[0]));
+		final long totalCount = entityManager.createQuery(countCq).getSingleResult();
+
+		final List<SupplierContract> contracts = new ArrayList<>(results.size());
+		for (final Supplier s : results) {
+			contracts.add(toContract(s, tenantId));
+		}
+		return buildSuccessResponse(request != null ? request.getRequestInfo() : null, contracts, (int) totalCount);
+	}
+
+	private List<Predicate> buildSearchPredicates(final CriteriaBuilder cb, final Root<Supplier> root,
+			final SupplierRestSearchCriteria criteria) {
 		final List<Predicate> predicates = new ArrayList<>();
 		if (StringUtils.isNotBlank(criteria.getCode())) {
 			predicates.add(cb.equal(cb.lower(root.get("code")), criteria.getCode().trim().toLowerCase()));
@@ -178,9 +210,12 @@ public class SupplierRestController {
 		}
 		if (StringUtils.isNotBlank(criteria.getEntityType())) {
 			final SupplierTypeEnum typeEnum = parseEntityType(criteria.getEntityType());
-			if (typeEnum != null) {
-				predicates.add(cb.equal(root.get("supplierType"), typeEnum));
+			if (typeEnum == null) {
+				throw new ValidationException(Collections.singletonList(
+						new ValidationError("SUPPLIER_INVALID_FORMAT",
+								"Invalid entityType: " + criteria.getEntityType())));
 			}
+			predicates.add(cb.equal(root.get("supplierType"), typeEnum));
 		}
 		if (StringUtils.isNotBlank(criteria.getGstin())) {
 			predicates.add(cb.equal(cb.lower(root.get("tinNumber")), criteria.getGstin().trim().toLowerCase()));
@@ -209,24 +244,10 @@ public class SupplierRestController {
 		} else if (!Boolean.TRUE.equals(criteria.getIncludePending())) {
 			predicates.add(cb.or(
 					cb.isNull(root.get("approvalStatus")),
-					cb.equal(root.get("approvalStatus"), VendorApprovalStatus.APPROVED.name())));
+					cb.equal(root.get("approvalStatus"), VendorApprovalStatus.APPROVED.name()),
+					cb.equal(root.get("approvalStatus"), VendorApprovalStatus.PENDING_UPDATE.name())));
 		}
-
-		cq.where(predicates.toArray(new Predicate[0]));
-		cq.orderBy(cb.asc(root.get("id")));
-
-		final TypedQuery<Supplier> query = entityManager.createQuery(cq);
-		final int offset = criteria.getOffset() != null && criteria.getOffset() >= 0 ? criteria.getOffset() : 0;
-		final int limit = criteria.getLimit() != null && criteria.getLimit() > 0 ? Math.min(criteria.getLimit(), 200) : 50;
-		query.setFirstResult(offset);
-		query.setMaxResults(limit);
-
-		final List<Supplier> results = query.getResultList();
-		final List<SupplierContract> contracts = new ArrayList<>(results.size());
-		for (final Supplier s : results) {
-			contracts.add(toContract(s, tenantId));
-		}
-		return buildSuccessResponse(request != null ? request.getRequestInfo() : null, contracts, contracts.size());
+		return predicates;
 	}
 
 	/**
@@ -292,8 +313,7 @@ public class SupplierRestController {
 			throw new ValidationException(errors);
 		}
 
-		final String action = StringUtils.isNotBlank(request.getWorkFlowAction())
-				? request.getWorkFlowAction() : "Forward";
+		final String action = resolveForwardAction(request.getWorkFlowAction());
 		final Supplier saved = supplierService.submitUpdateForApproval(
 				existing, staged, request.getApprovalPosition(), request.getApprovalComent(), action);
 		return buildSuccessResponse(request.getRequestInfo(),
@@ -471,6 +491,18 @@ public class SupplierRestController {
 			entity.setBankAccount(trimOrNull(c.getBankAccount()));
 		}
 		supplierService.populateLegacyAddresses(entity);
+	}
+
+	private String resolveForwardAction(final String workFlowAction) {
+		final String action = StringUtils.isNotBlank(workFlowAction)
+				? workFlowAction.trim()
+				: FinancialConstants.BUTTONFORWARD;
+		if (!FinancialConstants.BUTTONFORWARD.equalsIgnoreCase(action)) {
+			throw new ValidationException(Collections.singletonList(
+					new ValidationError("INVALID_WORKFLOW_ACTION",
+							"Only Forward action is allowed on _create/_update")));
+		}
+		return FinancialConstants.BUTTONFORWARD;
 	}
 
 	private void validateVendorType(final String vendorType, final List<ValidationError> errors) {

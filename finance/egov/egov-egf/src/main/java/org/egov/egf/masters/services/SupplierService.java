@@ -79,13 +79,20 @@ import org.egov.enums.SupplierTypeEnum;
 import org.egov.enums.VendorApprovalStatus;
 import org.egov.infra.admin.master.entity.User;
 import org.egov.infra.config.core.ApplicationThreadLocals;
+import org.egov.infra.config.security.authentication.userdetail.CurrentUser;
+import org.egov.infra.exception.ApplicationRuntimeException;
+import org.egov.infra.microservice.models.Assignment;
 import org.egov.infra.microservice.models.EmployeeInfo;
+import org.egov.infra.microservice.models.EmployeeSearchCriteria;
 import org.egov.infra.microservice.utils.MicroserviceUtils;
 import org.egov.infra.security.utils.SecurityUtils;
 import org.egov.infra.validation.exception.ValidationError;
 import org.egov.infra.validation.exception.ValidationException;
+import org.egov.infra.workflow.entity.State;
 import org.egov.infra.workflow.matrix.entity.WorkFlowMatrix;
 import org.egov.infra.workflow.service.SimpleWorkflowService;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.egov.model.masters.Supplier;
 import org.egov.model.masters.SupplierSearchRequest;
 import org.egov.pims.commons.Position;
@@ -172,7 +179,9 @@ public class SupplierService implements EntityTypeService {
 	 * Validates and persists a new supplier in {@code PENDING_CREATE} state with status
 	 * {@code Pending Approval}, and starts its Finance Inbox approval workflow.
 	 *
-	 * <p>Subledger key ({@code accountdetailkey}) creation is deferred until approval.</p>
+	 * <p>Subledger key ({@code accountdetailkey}) creation is deferred until approval. Any
+	 * caller-selected initial status (other than {@code Pending Approval}) is preserved in
+	 * {@code pending_payload} and restored upon approval.</p>
 	 *
 	 * @param supplier new supplier entity to persist
 	 * @param approvalPosition HRMS position ID of the approver
@@ -187,7 +196,11 @@ public class SupplierService implements EntityTypeService {
 		validateSupplier(supplier);
 		setAuditDetails(supplier);
 		supplier.setApprovalStatus(VendorApprovalStatus.PENDING_CREATE.name());
-		supplier.setPendingPayload(null);
+		final String requestedPayload = supplier.getStatus() != null
+				&& !"Pending Approval".equalsIgnoreCase(supplier.getStatus().getCode())
+						? serializePendingPayload(supplier)
+						: null;
+		supplier.setPendingPayload(requestedPayload);
 		if (egwStatusHibDAO != null) {
 			final EgwStatus pendingStatus = egwStatusHibDAO.getStatusByModuleAndCode(
 					FinancialConstants.STATUS_MODULE_NAME_SUPPLIER, "Pending Approval");
@@ -236,9 +249,12 @@ public class SupplierService implements EntityTypeService {
 	 * Processes a workflow action ({@code Approve}, {@code Cancel}, {@code Reject}, or resubmission
 	 * {@code Forward}) on a supplier workflow item.
 	 *
-	 * <p>On {@code Approve}: applies staged {@code pending_payload} for {@code PENDING_UPDATE},
-	 * or activates status and creates the {@code accountdetailkey} for {@code PENDING_CREATE};
-	 * clears {@code pending_payload}, sets {@code approvalStatus = APPROVED}, and ends the workflow.</p>
+	 * <p>Validates both the allowed state transition and that the current user owns the active
+	 * workflow task before mutating state. On {@code Approve}: applies staged
+	 * {@code pending_payload} for {@code PENDING_UPDATE}, or restores the originally requested
+	 * status (falling back to {@code Active}) and creates the {@code accountdetailkey} for
+	 * {@code PENDING_CREATE}; clears {@code pending_payload}, sets {@code approvalStatus = APPROVED},
+	 * and ends the workflow.</p>
 	 *
 	 * @param id supplier primary key
 	 * @param formSubmission optional form payload (used during resubmission after rejection)
@@ -254,11 +270,20 @@ public class SupplierService implements EntityTypeService {
 		if (supplier == null) {
 			return null;
 		}
+		validateWorkflowStateTransition(supplier.getApprovalStatus(), workFlowAction);
+		validateCurrentUserIsOwner(supplier.getState());
 		if (FinancialConstants.BUTTONAPPROVE.equalsIgnoreCase(workFlowAction)) {
 			if (VendorApprovalStatus.PENDING_UPDATE.name().equals(supplier.getApprovalStatus())
 					&& StringUtils.isNotBlank(supplier.getPendingPayload())) {
 				applyPendingPayload(supplier, supplier.getPendingPayload());
 			} else {
+				if (StringUtils.isNotBlank(supplier.getPendingPayload())) {
+					final Supplier requested = deserializePendingPayload(supplier.getPendingPayload());
+					if (requested != null && requested.getStatus() != null
+							&& !"Pending Approval".equalsIgnoreCase(requested.getStatus().getCode())) {
+						supplier.setStatus(requested.getStatus());
+					}
+				}
 				if (supplier.getStatus() == null
 						|| "Pending Approval".equalsIgnoreCase(supplier.getStatus().getCode())) {
 					if (egwStatusHibDAO != null) {
@@ -318,7 +343,7 @@ public class SupplierService implements EntityTypeService {
 	private void transitionWorkflow(final Supplier supplier, final Long approvalPosition,
 			final String approvalComent, final String workFlowAction) {
 		if (supplierWorkflowService == null || securityUtils == null) {
-			return;
+			throw new ApplicationRuntimeException("Workflow service or security context is not configured.");
 		}
 		final User user = securityUtils.getCurrentUser();
 		final String senderName = user != null ? user.getUsername() + "::" + user.getName() : "SYSTEM";
@@ -368,10 +393,12 @@ public class SupplierService implements EntityTypeService {
 			return;
 		}
 
-		final Position ownerPos = new Position();
-		if (approvalPosition != null) {
-			ownerPos.setId(approvalPosition);
+		if (approvalPosition == null || approvalPosition <= 0) {
+			throw new ApplicationRuntimeException(
+					"approvalPosition is mandatory to route workflow to an approver inbox.");
 		}
+		final Position ownerPos = new Position();
+		ownerPos.setId(approvalPosition);
 
 		if (supplier.getState() == null) {
 			supplier.transition().start()
@@ -405,6 +432,67 @@ public class SupplierService implements EntityTypeService {
 					.withNextAction(nextAction)
 					.withNatureOfTask(natureOfTask);
 		}
+	}
+
+	private void validateWorkflowStateTransition(final String currentStatus, final String workFlowAction) {
+		if (FinancialConstants.BUTTONAPPROVE.equalsIgnoreCase(workFlowAction)
+				|| FinancialConstants.BUTTONREJECT.equalsIgnoreCase(workFlowAction)) {
+			if (!VendorApprovalStatus.isPending(currentStatus)) {
+				throw new ApplicationRuntimeException(
+						"Action " + workFlowAction + " is only allowed when status is pending approval.");
+			}
+		} else if (FinancialConstants.BUTTONCANCEL.equalsIgnoreCase(workFlowAction)) {
+			if (!VendorApprovalStatus.isPending(currentStatus)
+					&& !VendorApprovalStatus.REJECTED.name().equalsIgnoreCase(currentStatus)) {
+				throw new ApplicationRuntimeException(
+						"Cancel is only allowed when status is pending approval or rejected.");
+			}
+		} else if (!VendorApprovalStatus.REJECTED.name().equalsIgnoreCase(currentStatus)) {
+			throw new ApplicationRuntimeException(
+					"Forward resubmission is only allowed when status is rejected.");
+		}
+	}
+
+	private void validateCurrentUserIsOwner(final State state) {
+		if (state == null || state.getOwnerPosition() == null || microServiceUtil == null) {
+			return;
+		}
+		final List<Long> currentPositions = resolveCurrentUserPositionIds();
+		if (!currentPositions.contains(state.getOwnerPosition())) {
+			throw new ApplicationRuntimeException(
+					"Unauthorized workflow action: task is not assigned to the current user.");
+		}
+	}
+
+	private List<Long> resolveCurrentUserPositionIds() {
+		final List<Long> positions = new ArrayList<>();
+		final Long empId = ApplicationThreadLocals.getUserId();
+		List<EmployeeInfo> employs = empId != null ? microServiceUtil.getEmployee(empId, null, null, null) : null;
+		if (employs == null || employs.isEmpty()) {
+			final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+			final Object principal = authentication != null ? authentication.getPrincipal() : null;
+			if (principal instanceof CurrentUser) {
+				final String username = ((CurrentUser) principal).getUsername();
+				if (StringUtils.isNotBlank(username)) {
+					employs = microServiceUtil.getEmployeeBySearchCriteria(
+							EmployeeSearchCriteria.builder()
+									.codes(Collections.singletonList(username))
+									.build());
+				}
+			}
+		}
+		if (employs != null) {
+			for (final EmployeeInfo emp : employs) {
+				if (emp != null && emp.getAssignments() != null) {
+					for (final Assignment assignment : emp.getAssignments()) {
+						if (assignment != null && assignment.getPosition() != null) {
+							positions.add(assignment.getPosition());
+						}
+					}
+				}
+			}
+		}
+		return positions;
 	}
 
 	private Position getCreatorPosition(final Long userId) {

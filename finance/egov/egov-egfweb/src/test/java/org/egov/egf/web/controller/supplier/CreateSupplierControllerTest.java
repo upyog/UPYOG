@@ -189,7 +189,7 @@ public class CreateSupplierControllerTest {
         submitted.setStatus(active);
 
         final BindingResult errors = new BeanPropertyBindingResult(submitted, "supplier");
-        final String updateView = controller.update(5L, submitted, null, null, null, errors, new ConcurrentModel(), new RedirectAttributesModelMap());
+        final String updateView = controller.update(5L, submitted, errors, null, null, null, new ConcurrentModel(), new RedirectAttributesModelMap());
 
         assertFalse(errors.hasErrors());
         assertEquals("redirect:/supplier/result/5/view", updateView);
