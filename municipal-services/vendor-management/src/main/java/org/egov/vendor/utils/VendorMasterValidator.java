@@ -9,6 +9,7 @@ import org.egov.vendor.web.models.VendorMasterRequest;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.stereotype.Component;
 
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,7 +26,7 @@ public class VendorMasterValidator {
     public static final Map<String, Integer> COLUMN_LENGTHS = createColumnLengths();
 
     private static Map<String, Integer> createColumnLengths() {
-        var lengths = new LinkedHashMap<String, Integer>();
+        Map<String, Integer> lengths = new LinkedHashMap<>();
         lengths.put("vendorMasterId", 64);
         lengths.put("vendorId", 64);
         lengths.put("tenantId", 64);
@@ -150,8 +151,8 @@ public class VendorMasterValidator {
 
     public static void validateVendor(VendorMaster v, JsonNode masters, JsonNode policy) {
         boolean individual = "INDIVIDUAL".equals(v.getEntityType());
-        var errors = new LinkedHashMap<String, String>();
-        var fields = new BeanWrapperImpl(v);
+        Map<String, String> errors = new LinkedHashMap<>();
+        BeanWrapperImpl fields = new BeanWrapperImpl(v);
 
         JsonNode configuredRequired = policy == null ? null : policy.path("required");
         if (configuredRequired != null && configuredRequired.isArray() && !configuredRequired.isEmpty()) {
@@ -178,7 +179,7 @@ public class VendorMasterValidator {
             errors.putIfAbsent("VC01.integrationMode", "integrationMode is required");
         }
 
-        for (var entry : COLUMN_LENGTHS.entrySet()) {
+        for (Map.Entry<String, Integer> entry : COLUMN_LENGTHS.entrySet()) {
             String key = entry.getKey();
             int columnLength = entry.getValue();
             String value = (String) fields.getPropertyValue(key);
@@ -268,9 +269,9 @@ public class VendorMasterValidator {
         if (entries == null || !entries.isObject() || input == null) {
             return null;
         }
-        var iterator = entries.fields();
+        Iterator<Map.Entry<String, JsonNode>> iterator = entries.fields();
         while (iterator.hasNext()) {
-            var entry = iterator.next();
+            Map.Entry<String, JsonNode> entry = iterator.next();
             if (entry.getKey().equalsIgnoreCase(input) || entry.getValue().asText().equalsIgnoreCase(input)) {
                 return entry.getValue().asText();
             }
@@ -282,7 +283,7 @@ public class VendorMasterValidator {
                                          VendorMasterRepository vendors,
                                          VendorMasterJournal journal) {
         Set<String> warnings = new LinkedHashSet<>();
-        for (var other : vendors.findIdentityCandidates(v)) {
+        for (VendorMaster other : vendors.findIdentityCandidates(v)) {
             if (other.getVendorMasterId().equals(v.getVendorMasterId())) {
                 continue;
             }
@@ -321,7 +322,7 @@ public class VendorMasterValidator {
     }
 
     private static void checkMaster(JsonNode masters, String master, String value, Map<String, String> errors) {
-        for (var entry : masters.path(master)) {
+        for (JsonNode entry : masters.path(master)) {
             if (entry.asText().equals(value)) {
                 return;
             }

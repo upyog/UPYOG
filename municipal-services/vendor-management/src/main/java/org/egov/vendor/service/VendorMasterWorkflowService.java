@@ -28,12 +28,12 @@ public class VendorMasterWorkflowService {
     }
 
     public String transition(RequestInfo info, VendorMaster v, String action, String comment) {
-        var uri = UriComponentsBuilder.fromUriString(endpoint().replace("_transition", "_search"))
+        String uri = UriComponentsBuilder.fromUriString(endpoint().replace("_transition", "_search"))
                 .queryParam("tenantId", v.getTenantId())
                 .queryParam("businessIds", v.getReviewId())
                 .queryParam("businessService", config.getWorkflowBusinessService())
                 .build().encode().toUriString();
-        var current = process(uri, Map.of("RequestInfo", info), v);
+        JsonNode current = process(uri, Map.of("RequestInfo", info), v);
         String status = status(current);
 
         if ("APPROVED".equals(status) && "APPROVE".equals(action)
@@ -71,8 +71,8 @@ public class VendorMasterWorkflowService {
     }
 
     private JsonNode process(String uri, Object body, VendorMaster v) {
-        var response = mapper.valueToTree(client.fetchResult(new StringBuilder(uri), body));
-        for (var item : response.path("ProcessInstances")) {
+        JsonNode response = mapper.valueToTree(client.fetchResult(new StringBuilder(uri), body));
+        for (JsonNode item : response.path("ProcessInstances")) {
             if (v.getReviewId().equals(item.path("businessId").asText())
                     && v.getTenantId().equals(item.path("tenantId").asText())
                     && config.getWorkflowBusinessService().equals(item.path("businessService").asText())) {
@@ -83,7 +83,7 @@ public class VendorMasterWorkflowService {
     }
 
     private String status(JsonNode process) {
-        var state = process.path("state");
+        JsonNode state = process.path("state");
         String status = state.path("applicationStatus").asText(null);
         if (VendorMasterRules.blank(status)) {
             status = state.path("state").asText(null);

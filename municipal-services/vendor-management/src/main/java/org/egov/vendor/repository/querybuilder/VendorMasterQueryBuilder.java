@@ -120,6 +120,16 @@ public class VendorMasterQueryBuilder {
                 + String.join(" OR ", predicates) + ")";
     }
 
+    public String getReplayQuery() {
+        return "select request_body, snapshot from ug_vendor_master_revision "
+                + "where tenant_id=? and actor=? and request_key=?";
+    }
+
+    public String getHistoryQuery() {
+        return "select revision,actor,action,remark,occurred_at,snapshot from ug_vendor_master_revision "
+                + "where tenant_id=? and vendor_master_id=? order by revision desc";
+    }
+
     private static void addEqual(StringBuilder sql, List<Object> params, String column, String value) {
         if (value != null) {
             sql.append(" AND ").append(column).append(" = ?");

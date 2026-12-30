@@ -61,8 +61,8 @@ public class VendorMasterService {
     public List<VendorMaster> search(VendorMasterSearchCriteria c, RequestInfo info) {
         JsonNode verifiedUser = userService.verify(info, c.getTenantId(), MAKER, APPROVER, ADMIN, VIEWER);
         boolean canViewSensitive = userService.hasRole(verifiedUser, c.getTenantId(), APPROVER, ADMIN);
-        var masters = rules.masters(info, c.getTenantId());
-        var policy = VendorMasterRules.policy(masters, c.getTenantId());
+        JsonNode masters = rules.masters(info, c.getTenantId());
+        JsonNode policy = VendorMasterRules.policy(masters, c.getTenantId());
         String mode = resolveIntegrationMode(policy);
         if ("FA".equals(mode)) {
             return finance.search(info, c).stream()
@@ -79,8 +79,8 @@ public class VendorMasterService {
         JsonNode verifiedUser = userService.verify(info, c.getTenantId(), MAKER, APPROVER, ADMIN, VIEWER);
         boolean canViewSensitive = userService.hasRole(verifiedUser, c.getTenantId(), APPROVER, ADMIN);
         find(c.getTenantId(), c.getVendorMasterId());
-        var events = journal.history(c.getTenantId(), c.getVendorMasterId());
-        for (var event : events) {
+        List<Map<String, Object>> events = journal.history(c.getTenantId(), c.getVendorMasterId());
+        for (Map<String, Object> event : events) {
             event.put("snapshot", enrichment.visible(journal.read((String) event.get("snapshot")), canViewSensitive));
         }
         return events;
@@ -88,8 +88,8 @@ public class VendorMasterService {
 
     private VendorMaster write(VendorMasterRequest request, boolean create) {
         validator.validateRequestPresent(request);
-        var input = request.getVendorMaster();
-        var info = request.getRequestInfo();
+        VendorMaster input = request.getVendorMaster();
+        RequestInfo info = request.getRequestInfo();
         String tenant = input.getTenantId();
         String action = normalizeAction(request.getAction());
         boolean submit = FORWARD.equals(action) || "RESUBMIT".equals(action);
@@ -101,8 +101,8 @@ public class VendorMasterService {
         JsonNode verifiedUser = userService.verify(info, tenant, initialRoles);
         String actor = info.getUserInfo().getUuid();
 
-        var masters = rules.masters(info, tenant);
-        var policy = VendorMasterRules.policy(masters, tenant);
+        JsonNode masters = rules.masters(info, tenant);
+        JsonNode policy = VendorMasterRules.policy(masters, tenant);
         String configuredMode = resolveIntegrationMode(policy);
         input.setIntegrationMode(configuredMode);
 
@@ -116,13 +116,12 @@ public class VendorMasterService {
 
         input.setAuditDetails(null);
         String body = journal.encode(Arrays.asList(create, action, request.getComment(), input));
-        journal.lock(tenant);
-        var previous = journal.replay(tenant, actor, requestKey, body);
+        VendorMaster previous = journal.replay(tenant, actor, requestKey, body);
         if (previous != null) {
             return enrichment.visible(previous, userService.hasRole(verifiedUser, tenant, APPROVER, ADMIN));
         }
 
-        var current = create ? null : find(tenant, input.getVendorMasterId());
+        VendorMaster current = create ? null : find(tenant, input.getVendorMasterId());
         if (!create) {
             validator.validateRevision(input, current);
         }
@@ -132,7 +131,7 @@ public class VendorMasterService {
                 : handleReview(request, current, actor, action);
 
         enrichment.enrichAudit(row, create, current, actor);
-        var result = enrichment.snapshot(row);
+        VendorMaster result = enrichment.snapshot(row);
         result.setWarnings(row.getWarnings());
         request.setVendorMaster(row);
         request.setAction(action);
@@ -153,8 +152,8 @@ public class VendorMasterService {
                                              JsonNode masters,
                                              JsonNode policy,
                                              JsonNode verifiedUser) {
-        var vendor = request.getVendorMaster();
-        var info = request.getRequestInfo();
+        VendorMaster vendor = request.getVendorMaster();
+        RequestInfo info = request.getRequestInfo();
         String tenant = vendor.getTenantId();
         if (create) {
             userService.requireRole(verifiedUser, tenant, MAKER);
@@ -183,13 +182,13 @@ public class VendorMasterService {
                                       JsonNode policy,
                                       String configuredMode,
                                       JsonNode verifiedUser) {
-        var info = request.getRequestInfo();
+        RequestInfo info = request.getRequestInfo();
         boolean first = old == null;
         boolean resubmit = "RESUBMIT".equals(action);
 
         validator.validateSubmitPreconditions(old, actor, resubmit);
 
-        var vendor = request.getVendorMaster();
+        VendorMaster vendor = request.getVendorMaster();
         if (!first && !userService.hasRole(verifiedUser, vendor.getTenantId(), MAKER)) {
             vendor = enrichment.statusOnly(vendor, old, resubmit);
         }
@@ -217,7 +216,7 @@ public class VendorMasterService {
         VendorMasterValidator.validateVendor(vendor, masters, policy);
         vendor.setConfigurationVersion(policy.path("version").asText(null));
         enrichment.enrichPostValidation(vendor);
-        var warnings = validator.validateIdentity(vendor, vendorJdbc, journal);
+        List<String> warnings = validator.validateIdentity(vendor, vendorJdbc, journal);
 
         String reviewId = resubmit ? old.getReviewId() : ids.applicationNumber(info, vendor.getTenantId());
         enrichment.enrichReviewMetadata(vendor, old, reviewId, first, resubmit);
@@ -234,8 +233,8 @@ public class VendorMasterService {
                                       String actor,
                                       String action) {
         validator.validateReviewPreconditions(row, actor, action, request.getComment());
-        var info = request.getRequestInfo();
-        var candidate = row.getPendingSnapshot() == null
+        RequestInfo info = request.getRequestInfo();
+        VendorMaster candidate = row.getPendingSnapshot() == null
                 ? enrichment.snapshot(row)
                 : journal.read(row.getPendingSnapshot());
 

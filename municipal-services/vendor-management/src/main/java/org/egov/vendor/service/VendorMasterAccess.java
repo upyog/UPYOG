@@ -1,6 +1,7 @@
 package org.egov.vendor.service;
 
 import org.egov.common.contract.request.RequestInfo;
+import org.egov.common.contract.request.User;
 import org.egov.tracer.model.CustomException;
 import org.egov.vendor.web.models.VendorMaster;
 
@@ -20,7 +21,7 @@ public final class VendorMasterAccess {
         if (info == null || info.getUserInfo() == null || info.getUserInfo().getRoles() == null) {
             return false;
         }
-        var user = info.getUserInfo();
+        User user = info.getUserInfo();
         return user.getRoles().stream().anyMatch(role -> Arrays.asList(names).contains(role.getCode())
                 && (role.getTenantId() == null || role.getTenantId().equals(user.getTenantId())));
     }

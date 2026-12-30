@@ -35,7 +35,7 @@ public class VendorMasterEnrichmentService {
         if (blank(v.getEntityType())) {
             v.setEntityType("FIRM");
         }
-        var fields = new BeanWrapperImpl(v);
+        BeanWrapperImpl fields = new BeanWrapperImpl(v);
         for (String name : VendorMasterValidator.COLUMN_LENGTHS.keySet()) {
             String value = (String) fields.getPropertyValue(name);
             if (value != null) {
@@ -49,7 +49,7 @@ public class VendorMasterEnrichmentService {
     }
 
     public VendorMaster statusOnly(VendorMaster input, VendorMaster old, boolean resubmit) {
-        var copy = resubmit && old.getPendingSnapshot() != null
+        VendorMaster copy = resubmit && old.getPendingSnapshot() != null
                 ? journal.read(old.getPendingSnapshot())
                 : snapshot(old);
         copy.setStatus(input.getStatus());
@@ -75,7 +75,7 @@ public class VendorMasterEnrichmentService {
     }
 
     public void enrichUpdateState(VendorMaster v, VendorMaster old, boolean resubmit) {
-        var base = resubmit && old.getPendingSnapshot() != null ? journal.read(old.getPendingSnapshot()) : old;
+        VendorMaster base = resubmit && old.getPendingSnapshot() != null ? journal.read(old.getPendingSnapshot()) : old;
         restoreMasked(v, base);
         v.setAuditDetails(old.getAuditDetails());
         v.setPreviousName(old.isPublished() && !Objects.equals(old.getName(), v.getName())
@@ -104,7 +104,7 @@ public class VendorMasterEnrichmentService {
                                                boolean first, String actor, String reviewId,
                                                String approvalStatus, List<String> warnings) {
         v.setApprovalStatus(approvalStatus);
-        var row = first ? v : old;
+        VendorMaster row = first ? v : old;
         if (!first) {
             row.setSubmittedBy(actor);
             row.setReviewId(reviewId);
@@ -136,7 +136,7 @@ public class VendorMasterEnrichmentService {
     }
 
     public VendorMaster snapshot(VendorMaster row) {
-        var copy = journal.read(journal.encode(row));
+        VendorMaster copy = journal.read(journal.encode(row));
         copy.setProposed(journal.read(row.getPendingSnapshot()));
         if (copy.getProposed() != null) {
             copy.getProposed().setRevision(row.getRevision());
@@ -152,8 +152,8 @@ public class VendorMasterEnrichmentService {
     }
 
     private void restoreMasked(VendorMaster input, VendorMaster base) {
-        var target = new BeanWrapperImpl(input);
-        var source = new BeanWrapperImpl(base);
+        BeanWrapperImpl target = new BeanWrapperImpl(input);
+        BeanWrapperImpl source = new BeanWrapperImpl(base);
         for (String field : MASKED_FIELDS) {
             String value = (String) target.getPropertyValue(field);
             if (value != null && value.startsWith("****")) {

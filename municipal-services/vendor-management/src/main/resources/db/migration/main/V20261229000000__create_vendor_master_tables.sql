@@ -54,6 +54,14 @@ CREATE TABLE IF NOT EXISTS ug_vendor_master (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_master_tenant_code
     ON ug_vendor_master (tenant_id, LOWER(code));
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_master_tenant_active_pan
+    ON ug_vendor_master (tenant_id, UPPER(pan_no))
+    WHERE active AND pan_no IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_master_tenant_active_gst
+    ON ug_vendor_master (tenant_id, UPPER(gst_tin_no))
+    WHERE active AND gst_tin_no IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS ug_vendor_master_revision (
     vendor_master_id VARCHAR(64) NOT NULL,
     revision BIGINT NOT NULL,

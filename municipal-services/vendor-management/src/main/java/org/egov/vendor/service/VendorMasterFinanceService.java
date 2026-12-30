@@ -80,7 +80,7 @@ public class VendorMasterFinanceService {
             if (blank(path)) {
                 throw unavailable("Finance search path is not configured for " + type);
             }
-            var builder = UriComponentsBuilder.fromPath(path)
+            UriComponentsBuilder builder = UriComponentsBuilder.fromPath(path)
                     .queryParam("tenantId", criteria.getTenantId());
             if (!blank(criteria.getCode())) {
                 builder.queryParam("code", criteria.getCode().strip());
@@ -168,7 +168,7 @@ public class VendorMasterFinanceService {
     }
 
     private VendorMaster mapEgfRow(JsonNode row, String tenantId, String type) {
-        var v = new VendorMaster();
+        VendorMaster v = new VendorMaster();
         v.setVendorMasterId(text(row, "id"));
         v.setTenantId(tenantId);
         v.setVendorType(type);

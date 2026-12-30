@@ -1,5 +1,6 @@
 package org.egov.vendor.service;
 
+import digit.models.coremodels.IdGenerationResponse;
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
@@ -19,7 +20,7 @@ public class VendorMasterIdGenService {
     }
 
     public String generate(RequestInfo info, String tenant, String name) {
-        var result = ids.getIds(info, tenant, name, 1);
+        IdGenerationResponse result = ids.getIds(info, tenant, name, 1);
         if (result == null || result.getIdResponses() == null || result.getIdResponses().size() != 1
                 || result.getIdResponses().get(0) == null
                 || VendorMasterRules.blank(result.getIdResponses().get(0).getId())) {
