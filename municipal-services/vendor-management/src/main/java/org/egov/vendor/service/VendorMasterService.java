@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.config.VendorMasterConfig;
-import org.egov.vendor.kafka.VendorMasterProducer;
+import org.egov.vendor.config.VendorConfiguration;
+import org.egov.vendor.kafka.Producer;
 import org.egov.vendor.repository.VendorMasterRepository;
 import org.egov.vendor.utils.VendorMasterValidator;
 import org.egov.vendor.web.models.VendorMaster;
@@ -47,8 +47,8 @@ public class VendorMasterService {
     private final VendorMasterIdGenService ids;
     private final VendorMasterFinanceService finance;
     private final VendorMasterUserService userService;
-    private final VendorMasterProducer producer;
-    private final VendorMasterConfig config;
+    private final Producer producer;
+    private final VendorConfiguration config;
 
     public VendorMaster create(VendorMasterRequest request) {
         return write(request, true);

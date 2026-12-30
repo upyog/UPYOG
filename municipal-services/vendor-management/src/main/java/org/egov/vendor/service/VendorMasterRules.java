@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.config.VendorMasterConfig;
+import org.egov.vendor.config.VendorConfiguration;
 import org.egov.vendor.utils.MdmsUtil;
 import org.egov.vendor.utils.VendorMasterValidator;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -29,7 +29,7 @@ public class VendorMasterRules {
 
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
     private final MdmsUtil mdms;
-    private final VendorMasterConfig config;
+    private final VendorConfiguration config;
     private final ObjectMapper mapper;
 
 

@@ -3,7 +3,7 @@ package org.egov.vendor.service;
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.config.VendorMasterConfig;
+import org.egov.vendor.config.VendorConfiguration;
 import org.egov.vendor.repository.IdGenRepository;
 import org.springframework.stereotype.Service;
 
@@ -11,11 +11,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class VendorMasterIdGenService {
 
-    private final VendorMasterConfig config;
+    private final VendorConfiguration config;
     private final IdGenRepository ids;
 
     public String applicationNumber(RequestInfo info, String tenant) {
-        return generate(info, tenant, config.getApplicationNoIdgenName());
+        return generate(info, tenant, config.getVendorMasterApplicationNoIdgenName());
     }
 
     public String generate(RequestInfo info, String tenant, String name) {

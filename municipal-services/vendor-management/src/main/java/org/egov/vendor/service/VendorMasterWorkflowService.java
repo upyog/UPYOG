@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.config.VendorMasterConfig;
+import org.egov.vendor.config.VendorConfiguration;
 import org.egov.vendor.repository.ServiceRequestRepository;
 import org.egov.vendor.web.models.VendorMaster;
 import org.springframework.stereotype.Service;
@@ -19,7 +19,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class VendorMasterWorkflowService {
 
-    private final VendorMasterConfig config;
+    private final VendorConfiguration config;
     private final ServiceRequestRepository client;
     private final ObjectMapper mapper;
 

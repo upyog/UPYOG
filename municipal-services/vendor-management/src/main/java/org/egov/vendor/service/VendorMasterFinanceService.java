@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.config.VendorMasterConfig;
+import org.egov.vendor.config.VendorConfiguration;
 import org.egov.vendor.repository.ServiceRequestRepository;
 import org.egov.vendor.web.models.VendorMaster;
 import org.egov.vendor.web.models.VendorMasterSearchCriteria;
@@ -29,7 +29,7 @@ import static org.egov.vendor.service.VendorMasterRules.blank;
 @RequiredArgsConstructor
 public class VendorMasterFinanceService {
 
-    private final VendorMasterConfig config;
+    private final VendorConfiguration config;
     private final ServiceRequestRepository client;
     private final ObjectMapper mapper;
 

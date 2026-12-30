@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
-import org.egov.vendor.config.VendorMasterConfig;
+import org.egov.vendor.config.VendorConfiguration;
 import org.egov.vendor.repository.ServiceRequestRepository;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +20,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class VendorMasterUserService {
 
-    private final VendorMasterConfig config;
+    private final VendorConfiguration config;
     private final ServiceRequestRepository client;
     private final ObjectMapper mapper;
 
@@ -91,10 +91,10 @@ public class VendorMasterUserService {
     }
 
     private String endpoint() {
-        if (VendorMasterRules.blank(config.getUserHost()) || VendorMasterRules.blank(config.getUserSearchPath())) {
+        if (VendorMasterRules.blank(config.getUserHost()) || VendorMasterRules.blank(config.getUserSearchEndpoint())) {
             throw new CustomException("VC11", "egov-user host or search path is not configured");
         }
         return config.getUserHost().replaceAll("/+$", "") + "/"
-                + config.getUserSearchPath().replaceFirst("^/+", "");
+                + config.getUserSearchEndpoint().replaceFirst("^/+", "");
     }
 }
