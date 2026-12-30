@@ -50,9 +50,13 @@ package org.egov.infra.workflow.inbox;
 
 import org.egov.infra.config.core.ApplicationThreadLocals;
 import org.egov.infra.config.persistence.datasource.routing.annotation.ReadOnly;
+import org.egov.infra.config.security.authentication.userdetail.CurrentUser;
 import org.egov.infra.microservice.models.EmployeeInfo;
+import org.egov.infra.microservice.models.EmployeeSearchCriteria;
 import org.egov.infra.microservice.models.FinancialStatus;
 import org.egov.infra.microservice.utils.MicroserviceUtils;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.egov.infra.web.support.ui.Inbox;
 import org.egov.infra.workflow.entity.OwnerGroup;
 import org.egov.infra.workflow.entity.State;
@@ -74,6 +78,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedList;
 import java.util.List;
@@ -239,11 +244,37 @@ public class InboxRenderServiceDelegate<T extends StateAware> {
         return workflowType;
     }
 
+    /**
+     * Resolves active HRMS position IDs assigned to the currently authenticated user.
+     *
+     * <p>First queries {@code egov-hrms} by {@code ids = ApplicationThreadLocals.getUserId()}.
+     * If that returns empty (for example, when {@code user.id} does not match HRMS {@code employee.id}),
+     * falls back to searching by {@code codes = CurrentUser.getUsername()}.</p>
+     *
+     * @return list of assigned HRMS position IDs, or an empty list if none are found
+     */
     private List<Long> currentUserPositionIds() {
        
     	List<Long> positions = new ArrayList();
     	Long empId = ApplicationThreadLocals.getUserId();
     	List<EmployeeInfo> employs = microserviceUtils.getEmployee(empId, null,null, null);
+
+    	// TODO: Temporary fallback — remove once HRMS employee lookup uses matching employee IDs.
+    	// Currently ApplicationThreadLocals.getUserId() holds user.id (e.g. 3892), which does not match HRMS employee.id.
+    	if (employs == null || employs.isEmpty()) {
+    		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    		Object principal = authentication != null ? authentication.getPrincipal() : null;
+    		if (principal instanceof CurrentUser) {
+    			String username = ((CurrentUser) principal).getUsername();
+    			if (username != null && !username.isEmpty()) {
+    				LOG.info("Inbox HRMS lookup by ids={} returned empty; falling back to codes={}", empId, username);
+    				employs = microserviceUtils.getEmployeeBySearchCriteria(
+    						EmployeeSearchCriteria.builder()
+    								.codes(Collections.singletonList(username))
+    								.build());
+    			}
+    		}
+    	}
     	
     	if(null !=employs && employs.size()>0 )
     		

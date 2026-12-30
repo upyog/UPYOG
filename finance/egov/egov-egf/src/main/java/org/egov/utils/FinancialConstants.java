@@ -62,6 +62,24 @@ public interface FinancialConstants {
 	public static final String alphaNumericwithspecialchar = "[0-9a-zA-Z-& :,/.()@]+";
 	public static final String alphaNumericwithspecialcharForContraWOAndSupplierName = "[a-zA-Z0-9 @#&/\\\\()-.*,\":]+";
 	public static final String alphaNumericwithoutspecialchar = "[0-9a-zA-Z/]+";
+	/** Alphanumeric registration number allowing slashes and hyphens (e.g., LLPIN or firm license numbers). */
+	public static final String REGISTRATION_NO_WITH_HYPHEN = "[0-9a-zA-Z/-]+";
+	/** 21-character Indian Corporate Identification Number (CIN) format. */
+	public static final String CIN_REGEX = "^[A-Z]{1}[0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$";
+	/** Indian Limited Liability Partnership Identification Number (LLPIN) format ({@code AAA-1234}). */
+	public static final String LLPIN_REGEX = "^[A-Z]{3}-[0-9]{4}$";
+	/** 11-character Indian Financial System Code (IFSC) format. */
+	public static final String IFSC_REGEX = "^[A-Z]{4}0[A-Z0-9]{6}$";
+	/** 6-digit Indian postal PIN code format. */
+	public static final String PINCODE_REGEX = "^[0-9]{6}$";
+	/** Fax number allowing digits, spaces, hyphens, and an optional leading {@code +}. */
+	public static final String FAX_REGEX = "^[+]?[0-9\\s-]+$";
+	/** HTTP/HTTPS website URL format. */
+	public static final String WEBSITE_URL_REGEX = "^https?://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}.*$";
+	/** 10-digit Indian mobile number starting with digits 6–9. */
+	public static final String MOBILE_IN_REGEX = "^[6-9][0-9]{9}$";
+	/** Bank account number format (9 to 18 numeric digits). */
+	public static final String BANK_ACCOUNT_REGEX = "^[0-9]{9,18}$";
 	public static final String numericwithoutspecialchar = "[0-9-]+";
 	public static final String ALPHANUMERICWITHALLSPECIALCHAR = "[0-9a-zA-Z_@./#&+-/!(){}\",^$%*|=;:<>?`~ ]+";
 	public static final int AMOUNT_SCALE = 2;// scale value for BigDecimal

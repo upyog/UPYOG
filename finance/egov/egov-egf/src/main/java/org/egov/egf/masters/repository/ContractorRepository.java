@@ -67,4 +67,37 @@ public interface ContractorRepository extends JpaRepository<Contractor, Long> {
     @Query("from Contractor where status.code='Active'")
     public List<Contractor> findByStatus();
 
+    /**
+     * Finds a contractor by its code using case-insensitive matching.
+     *
+     * @param code contractor code to look up
+     * @return matching {@link Contractor}, or {@code null} if not found
+     */
+    public Contractor findByCodeIgnoreCase(String code);
+
+    /**
+     * Checks whether any contractor already uses the given code (case-insensitive).
+     *
+     * @param code contractor code to check
+     * @return {@code true} if a matching record exists
+     */
+    public boolean existsByCodeIgnoreCase(String code);
+
+    /**
+     * Checks whether any contractor already uses the given GSTIN/TIN (case-insensitive).
+     *
+     * @param tinNumber 15-character GSTIN/TIN to check
+     * @return {@code true} if a matching record exists
+     */
+    public boolean existsByTinNumberIgnoreCase(String tinNumber);
+
+    /**
+     * Checks whether another contractor (excluding the specified ID) already uses the given GSTIN/TIN.
+     *
+     * @param tinNumber 15-character GSTIN/TIN to check
+     * @param id ID of the contractor currently being updated (excluded from the duplicate check)
+     * @return {@code true} if another contractor uses the same GSTIN/TIN
+     */
+    public boolean existsByTinNumberIgnoreCaseAndIdNot(String tinNumber, Long id);
+
 }

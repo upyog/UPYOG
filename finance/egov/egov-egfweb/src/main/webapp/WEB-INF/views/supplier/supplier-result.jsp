@@ -49,6 +49,11 @@
 
 <%@ page contentType="text/html;charset=UTF-8" language="java"%>
 <%@ include file="/includes/taglibs.jsp"%>
-<div class="alert alert-success" role="alert"><strong>${message}</strong></div>
+<c:if test="${not empty warningMessage}">
+	<div class="alert alert-warning" role="alert"><strong><c:out value="${warningMessage}" /></strong></div>
+</c:if>
+<c:if test="${not empty message}">
+	<div class="alert alert-success" role="alert"><strong>${message}</strong></div>
+</c:if>
 <input type="hidden" id="mode" name="mode" value="${mode}" />
 <%@ include file="supplier-view.jsp"%>
