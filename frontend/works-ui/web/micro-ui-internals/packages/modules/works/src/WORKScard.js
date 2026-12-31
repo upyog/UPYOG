@@ -35,6 +35,14 @@ const WORKSCard = () => {
                 link: `/works-ui/employee/works/mode-of-execution`,
             },
             {
+                label: t("WORKS_VENDOR_MASTER", "Vendor Master"),
+                link: `/works-ui/employee/works/vendor-master`,
+            },
+            {
+                label: t("WORKS_VM_TAB_CREATE", "Create Vendor"),
+                link: `/works-ui/employee/works/vendor-master/create`,
+            },
+            {
                 label: t("ES_COMMON_SEARCH_APPLICATION"),
                 link: `/works-ui/employee/works/search-application`,
             },

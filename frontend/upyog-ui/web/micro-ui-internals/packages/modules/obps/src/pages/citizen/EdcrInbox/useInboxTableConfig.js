@@ -3,6 +3,55 @@ import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MultiLink } from "@nudmcdgnpm/digit-ui-react-components";
 
+const toProxiedUrlIfNeeded = (url) => {
+  try {
+    const parsed = new URL(url, window.location.origin);
+    // On local dev (e.g. localhost:3001), route /edcr and /filestore through Vite's proxy to avoid CORS
+    if (
+      parsed.origin !== window.location.origin &&
+      (parsed.pathname.startsWith("/edcr/") || parsed.pathname.startsWith("/filestore/"))
+    ) {
+      return `${parsed.pathname}${parsed.search}`;
+    }
+    return parsed.href;
+  } catch (e) {
+    return url;
+  }
+};
+
+const getFilenameFromDisposition = (disposition) => {
+  if (!disposition) return null;
+  const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) return decodeURIComponent(utf8Match[1]);
+  const asciiMatch = disposition.match(/filename="?([^";]+)"?/i);
+  return asciiMatch?.[1] || null;
+};
+
+const triggerFileDownload = async (url, fallbackFilename) => {
+  if (!url) return;
+  const fetchUrl = toProxiedUrlIfNeeded(url);
+  try {
+    const token = window?.Digit?.UserService?.getUser?.()?.access_token;
+    const response = await fetch(fetchUrl, {
+      method: "GET",
+      headers: token ? { "auth-token": token } : undefined,
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    const headerFilename = getFilenameFromDisposition(response.headers.get("content-disposition"));
+    link.download = headerFilename || fallbackFilename || "download";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+  } catch (e) {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+};
+
 const Download = ({ dowloadOptions }) => {
   const [showOptions, setShowOptions] = useState(false);
 
@@ -74,11 +123,19 @@ const useInboxTableConfig = ({ onPageSizeChange, formState, totalCount, table, d
               dowloadOptions={[
                 {
                   label: t("BPA_UPLOADED_PLAN_DXF"),
-                  onClick: () => window.open(`${row.original["dxfFileurl"]}`),
+                  onClick: () =>
+                    triggerFileDownload(
+                      row.original?.["dxfFileurl"],
+                      `${row.original?.["applicationId"] || "plan"}.dxf`
+                    ),
                 },
                 {
                   label: t("EDCR_SCUTINY_REPORT"),
-                  onClick: () => window.open(`${row.original["planReportUrl"]}`),
+                  onClick: () =>
+                    triggerFileDownload(
+                      row.original?.["planReportUrl"],
+                      `${row.original?.["applicationId"] || "scrutiny-report"}.pdf`
+                    ),
                 },
               ]}
             />

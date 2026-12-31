@@ -8,8 +8,9 @@ import Inbox from "./pages/employee/Inbox/Inbox";
 import FormBuilder from "./components/form-builder/FormBuilder";
 import actionPlanMessages from "./config/actionPlan.messages.json";
 import modeOfExecutionMessages from "./config/modeOfExecution.messages.json";
+import vendorMasterMessages from "./config/vendorMaster.messages.json";
 
-const worksFallbackMessages = { ...actionPlanMessages, ...modeOfExecutionMessages };
+const worksFallbackMessages = { ...actionPlanMessages, ...modeOfExecutionMessages, ...vendorMasterMessages };
 
 /**
  * Components exposed to the Digit ComponentRegistry so other modules / configs
@@ -18,6 +19,7 @@ const worksFallbackMessages = { ...actionPlanMessages, ...modeOfExecutionMessage
 const componentsToRegister = {
   WorksCreateActionPlan: CreateActionPlan,
   WorksFormBuilder: FormBuilder,
+  FormBuilder,
   WorksInbox: Inbox,
 };
 
@@ -83,6 +85,7 @@ export const WorksModule = WORKSModule;
 export const WORKSComponents = {
   WORKSCard,
   WORKSModule,
+  FormBuilder,
 };
 
 export const initWorksComponents = () => {

@@ -1,0 +1,376 @@
+{
+  "id": "works-vendor-master",
+  "title": "WORKS_VM_FORM_TITLE",
+  "subtitle": "WORKS_VM_FORM_SUBTITLE",
+  "moduleCode": "WORKS",
+  "submitLabel": "WORKS_VM_BTN_SUBMIT",
+  "sections": [
+    {
+      "id": "vendorIdentity",
+      "title": "WORKS_VM_SEC_IDENTITY",
+      "columns": 2,
+      "fields": [
+        {
+          "name": "vtype",
+          "label": "WORKS_VM_VTYPE",
+          "type": "radio",
+          "required": true,
+          "default": "Contractor",
+          "options": { "source": "mdms", "master": "VendorTypes" }
+        },
+        {
+          "name": "code",
+          "label": "WORKS_VM_CODE",
+          "type": "text",
+          "required": true,
+          "maxLength": 50,
+          "transform": "uppercase",
+          "placeholder": "WORKS_VM_CODE_PH",
+          "helpText": "WORKS_VM_CODE_HINT"
+        },
+        {
+          "name": "name",
+          "label": "WORKS_VM_NAME",
+          "type": "text",
+          "required": true,
+          "maxLength": 50,
+          "placeholder": "WORKS_VM_NAME_PH",
+          "helpText": "WORKS_VM_NAME_HINT"
+        },
+        {
+          "name": "prevName",
+          "label": "WORKS_VM_PREV_NAME",
+          "type": "text",
+          "readOnly": true,
+          "visibleWhen": { "field": "_isEdit", "equals": true },
+          "helpText": "WORKS_VM_PREV_NAME_HINT"
+        },
+        {
+          "name": "etype",
+          "label": "WORKS_VM_ETYPE",
+          "type": "radio",
+          "required": true,
+          "default": "Firm",
+          "options": { "source": "mdms", "master": "VendorEntityTypes" },
+          "helpText": "WORKS_VM_ETYPE_HINT"
+        },
+        {
+          "name": "regFirm",
+          "label": "WORKS_VM_REG_FIRM",
+          "type": "text",
+          "maxLength": 21,
+          "transform": "uppercase",
+          "visibleWhen": { "field": "etype", "equals": "Firm" },
+          "requiredWhen": { "field": "etype", "equals": "Firm" },
+          "helpText": "WORKS_VM_REG_FIRM_HINT"
+        },
+        {
+          "name": "regCompany",
+          "label": "WORKS_VM_REG_CIN",
+          "type": "text",
+          "maxLength": 21,
+          "transform": "uppercase",
+          "placeholder": "U45200MH2010PTC012345",
+          "visibleWhen": { "field": "etype", "equals": "Company" },
+          "requiredWhen": { "field": "etype", "equals": "Company" },
+          "helpText": "WORKS_VM_REG_CIN_HINT"
+        },
+        {
+          "name": "regLlp",
+          "label": "WORKS_VM_REG_LLPIN",
+          "type": "text",
+          "maxLength": 8,
+          "transform": "uppercase",
+          "placeholder": "AAB-1234",
+          "visibleWhen": { "field": "etype", "equals": "LLP" },
+          "requiredWhen": { "field": "etype", "equals": "LLP" },
+          "helpText": "WORKS_VM_REG_LLPIN_HINT"
+        },
+        {
+          "name": "status",
+          "label": "WORKS_VM_STATUS",
+          "type": "select",
+          "required": true,
+          "default": "Active",
+          "placeholder": "WORKS_VM_SELECT_STATUS",
+          "options": { "source": "mdms", "master": "VendorStatuses" }
+        },
+        {
+          "name": "blReason",
+          "label": "WORKS_VM_BL_REASON",
+          "type": "text",
+          "maxLength": 250,
+          "visibleWhen": { "field": "status", "equals": "Blacklisted/Debarred" },
+          "requiredWhen": { "field": "status", "equals": "Blacklisted/Debarred" },
+          "placeholder": "WORKS_VM_BL_REASON_PH"
+        },
+        {
+          "name": "blOrder",
+          "label": "WORKS_VM_BL_ORDER",
+          "type": "text",
+          "maxLength": 100,
+          "visibleWhen": { "field": "status", "equals": "Blacklisted/Debarred" },
+          "requiredWhen": { "field": "status", "equals": "Blacklisted/Debarred" },
+          "placeholder": "WORKS_VM_BL_ORDER_PH"
+        }
+      ]
+    },
+    {
+      "id": "addressDetails",
+      "title": "WORKS_VM_SEC_ADDRESS",
+      "columns": 2,
+      "fields": [
+        {
+          "name": "corrHeader",
+          "type": "sectionHeader",
+          "label": "WORKS_VM_CORR_ADDRESS",
+          "span": 2
+        },
+        {
+          "name": "corrL1",
+          "label": "WORKS_VM_ADDR_L1",
+          "type": "text",
+          "required": true,
+          "maxLength": 100,
+          "helpText": "WORKS_VM_ADDR_L1_HINT"
+        },
+        {
+          "name": "corrL2",
+          "label": "WORKS_VM_ADDR_L2",
+          "type": "text",
+          "maxLength": 80,
+          "helpText": "WORKS_VM_ADDR_L2_HINT"
+        },
+        {
+          "name": "corrCity",
+          "label": "WORKS_VM_ADDR_CITY",
+          "type": "text",
+          "required": true,
+          "maxLength": 40
+        },
+        {
+          "name": "corrState",
+          "label": "WORKS_VM_ADDR_STATE",
+          "type": "select",
+          "required": true,
+          "placeholder": "WORKS_VM_SELECT_STATE",
+          "options": { "source": "mdms", "master": "VendorStates" }
+        },
+        {
+          "name": "corrPin",
+          "label": "WORKS_VM_ADDR_PIN",
+          "type": "text",
+          "required": true,
+          "maxLength": 6,
+          "transform": "digits",
+          "helpText": "WORKS_VM_ADDR_PIN_HINT"
+        },
+        {
+          "name": "permDivider",
+          "type": "divider",
+          "span": 2
+        },
+        {
+          "name": "permHeader",
+          "type": "sectionHeader",
+          "label": "WORKS_VM_PERM_ADDRESS",
+          "span": 2
+        },
+        {
+          "name": "sameAsCorrespondence",
+          "label": "WORKS_VM_SAME_AS_CORR",
+          "type": "checkbox",
+          "default": false,
+          "span": 2
+        },
+        {
+          "name": "permL1",
+          "label": "WORKS_VM_ADDR_L1",
+          "type": "text",
+          "required": true,
+          "maxLength": 100,
+          "disabledWhen": { "field": "sameAsCorrespondence", "equals": true },
+          "helpText": "WORKS_VM_ADDR_L1_HINT"
+        },
+        {
+          "name": "permL2",
+          "label": "WORKS_VM_ADDR_L2",
+          "type": "text",
+          "maxLength": 80,
+          "disabledWhen": { "field": "sameAsCorrespondence", "equals": true },
+          "helpText": "WORKS_VM_ADDR_L2_HINT"
+        },
+        {
+          "name": "permCity",
+          "label": "WORKS_VM_ADDR_CITY",
+          "type": "text",
+          "required": true,
+          "maxLength": 40,
+          "disabledWhen": { "field": "sameAsCorrespondence", "equals": true }
+        },
+        {
+          "name": "permState",
+          "label": "WORKS_VM_ADDR_STATE",
+          "type": "select",
+          "required": true,
+          "placeholder": "WORKS_VM_SELECT_STATE",
+          "options": { "source": "mdms", "master": "VendorStates" },
+          "disabledWhen": { "field": "sameAsCorrespondence", "equals": true }
+        },
+        {
+          "name": "permPin",
+          "label": "WORKS_VM_ADDR_PIN",
+          "type": "text",
+          "required": true,
+          "maxLength": 6,
+          "transform": "digits",
+          "disabledWhen": { "field": "sameAsCorrespondence", "equals": true },
+          "helpText": "WORKS_VM_ADDR_PIN_HINT"
+        }
+      ]
+    },
+    {
+      "id": "contactDetails",
+      "title": "WORKS_VM_SEC_CONTACT",
+      "columns": 2,
+      "fields": [
+        {
+          "name": "contact",
+          "label": "WORKS_VM_CONTACT_PERSON",
+          "type": "text",
+          "required": true,
+          "maxLength": 100,
+          "helpText": "WORKS_VM_CONTACT_HINT"
+        },
+        {
+          "name": "mobile",
+          "label": "WORKS_VM_MOBILE",
+          "type": "text",
+          "required": true,
+          "maxLength": 10,
+          "transform": "digits",
+          "helpText": "WORKS_VM_MOBILE_HINT"
+        },
+        {
+          "name": "email",
+          "label": "WORKS_VM_EMAIL",
+          "type": "email",
+          "maxLength": 250,
+          "helpText": "WORKS_VM_EMAIL_HINT"
+        },
+        {
+          "name": "fax",
+          "label": "WORKS_VM_FAX",
+          "type": "text",
+          "maxLength": 20,
+          "transform": "fax",
+          "placeholder": "e.g. 020-25671234",
+          "helpText": "WORKS_VM_FAX_HINT"
+        },
+        {
+          "name": "url",
+          "label": "WORKS_VM_URL",
+          "type": "text",
+          "maxLength": 250,
+          "placeholder": "https://www.example.com",
+          "visibleWhen": { "field": "etype", "in": ["Company", "LLP"] },
+          "helpText": "WORKS_VM_URL_HINT"
+        },
+        {
+          "name": "narr",
+          "label": "WORKS_VM_NARRATION",
+          "type": "textarea",
+          "rows": 2,
+          "span": 2,
+          "helpText": "WORKS_VM_NARRATION_HINT"
+        }
+      ]
+    },
+    {
+      "id": "statutoryDetails",
+      "title": "WORKS_VM_SEC_STATUTORY",
+      "columns": 2,
+      "fields": [
+        {
+          "name": "gstin",
+          "label": "WORKS_VM_GSTIN",
+          "type": "text",
+          "required": true,
+          "maxLength": 15,
+          "transform": "uppercase",
+          "placeholder": "27ABCDE1234F1Z5",
+          "span": 2,
+          "helpText": "WORKS_VM_GSTIN_HINT"
+        },
+        {
+          "name": "pan",
+          "label": "WORKS_VM_PAN",
+          "type": "text",
+          "required": true,
+          "maxLength": 10,
+          "transform": "uppercase",
+          "placeholder": "ABCDE1234F",
+          "helpText": "WORKS_VM_PAN_HINT"
+        },
+        {
+          "name": "gstState",
+          "label": "WORKS_VM_GST_STATE",
+          "type": "select",
+          "required": true,
+          "placeholder": "WORKS_VM_SELECT_STATE",
+          "options": { "source": "mdms", "master": "VendorStates" },
+          "helpText": "WORKS_VM_GST_STATE_HINT"
+        },
+        {
+          "name": "epf",
+          "label": "WORKS_VM_EPF",
+          "type": "text",
+          "maxLength": 30,
+          "transform": "uppercase",
+          "helpText": "WORKS_VM_EPF_HINT"
+        },
+        {
+          "name": "esi",
+          "label": "WORKS_VM_ESI",
+          "type": "text",
+          "maxLength": 30,
+          "transform": "uppercase",
+          "helpText": "WORKS_VM_ESI_HINT"
+        }
+      ]
+    },
+    {
+      "id": "bankDetails",
+      "title": "WORKS_VM_SEC_BANK",
+      "columns": 2,
+      "fields": [
+        {
+          "name": "bankName",
+          "label": "WORKS_VM_BANK_NAME",
+          "type": "select",
+          "placeholder": "WORKS_VM_SELECT_BANK",
+          "options": { "source": "mdms", "master": "VendorBanks" }
+        },
+        {
+          "name": "ifsc",
+          "label": "WORKS_VM_IFSC",
+          "type": "text",
+          "required": true,
+          "maxLength": 11,
+          "transform": "uppercase",
+          "placeholder": "SBIN0001234",
+          "helpText": "WORKS_VM_IFSC_HINT"
+        },
+        {
+          "name": "acc",
+          "label": "WORKS_VM_ACC",
+          "type": "text",
+          "required": true,
+          "maxLength": 18,
+          "transform": "digits",
+          "helpText": "WORKS_VM_ACC_HINT"
+        }
+      ]
+    }
+  ]
+}

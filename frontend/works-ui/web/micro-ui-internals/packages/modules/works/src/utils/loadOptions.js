@@ -1,5 +1,6 @@
 import masters from "../../../../libraries/src/hooks/works/masters/worksMasters.json";
 import moeMasters from "../../../../libraries/src/hooks/works/masters/modeOfExecutionMasters.json";
+import vendorMasters from "../../../../libraries/src/hooks/works/masters/vendorMasterMasters.json";
 
 /**
  * Maps form master names (used in actionPlan.form.json) to live MDMS modules/masters
@@ -430,6 +431,21 @@ export async function loadOptions(spec) {
       const opts = toActiveOptions(wm[spec.master]);
       return opts.length > 0 ? opts : fallbackOptions(spec.master);
     }
+
+    case "VendorTypes":
+      return toActiveOptions(vendorMasters.VendorTypes);
+
+    case "VendorEntityTypes":
+      return toActiveOptions(vendorMasters.EntityTypes);
+
+    case "VendorStatuses":
+      return toActiveOptions(vendorMasters.VendorStatuses);
+
+    case "VendorStates":
+      return toActiveOptions(vendorMasters.States);
+
+    case "VendorBanks":
+      return toActiveOptions(vendorMasters.Banks);
 
     default:
       return fallbackOptions(spec.master);

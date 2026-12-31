@@ -30,11 +30,18 @@ const useEDCRInbox = ({
     select: (data) => ({
       table:
         data?.edcrDetail?.map((app) => ({
-          applicationId: app.applicationNumber,
-          edcrNumber: app.edcrNumber,
-          date: app.applicationDate,
-          status: app.status,
-          owner: app.planDetail?.planInformation?.applicantName,
+          applicationId: app?.applicationNumber,
+          edcrNumber: app?.edcrNumber,
+          date: app?.applicationDate,
+          businessService: app?.applicationSubType,
+          applicationType: app?.appliactionType,
+          locality: app?.tenantId,
+          status: app?.status,
+          state: app?.status,
+          owner: app?.planDetail?.planInformation?.applicantName,
+          planReportUrl: app?.planReport,
+          dxfFileurl: app?.updatedDxfFile || app?.dxfFile,
+          sla: "NA",
         })) || [],
       totalCount: data?.count || 0,
     }),

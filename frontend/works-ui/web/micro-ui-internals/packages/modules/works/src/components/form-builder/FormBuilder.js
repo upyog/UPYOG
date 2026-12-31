@@ -1,11 +1,25 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import "./formBuilder.css";
 import * as E from "./formEngine";
+import { loadPersistedForm, savePersistedForm, clearPersistedForm } from "./formStorage";
 import { useOptions } from "./useOption";
 import TableRepeat from "./TableRepeat";
+import {
+    MultiSelectControl,
+    SearchableSelectControl,
+    CheckboxGroupControl,
+    ToggleControl,
+    DecimalControl,
+    PhoneControl,
+    EmailControl,
+    LocationControl,
+    DisplayBlock,
+} from "./ExtraControls";
+import DocumentPreviewModal from "./DocumentPreviewModal";
 
 const Ctx = createContext(null);
 const useCtx = () => useContext(Ctx);
+const pendingClearTimers = new Map();
 
 const formatFileSize = (bytes) => {
     if (!bytes && bytes !== 0) return "";
@@ -28,7 +42,7 @@ function Panel({ id, title, open, onToggle, errorCount = 0, order, action, foote
                     <span className="fb-panel__title">{title}</span>
                     {errorCount > 0 && (
                         <span className="fb-badge" aria-label={tr("FB_ERRORS_COUNT", { count: errorCount })}>
-                            {errorCount} {errorCount === 1 ? "error" : "errors"}
+                            {tr(errorCount === 1 ? "FB_ERROR_ONE" : "FB_ERROR_MANY", { count: errorCount })}
                         </span>
                     )}
                     <span className={`fb-chevron ${open ? "is-open" : ""}`} aria-hidden="true" />
@@ -136,11 +150,13 @@ function Repeat({ field, scope }) {
 }
 
 /* ───────── one field = label + control + error/warning ───────── */
-const NO_FOR = ["radio", "dateRange", "fileList", "computed", "summaryTable"];
+const NO_FOR = ["radio", "checkboxGroup", "dateRange", "fileList", "computed", "summaryTable", "location", "latLng"];
+const DISPLAY_BLOCK_TYPES = ["sectionHeader", "divider", "infoBanner", "keyValue"];
 
 function Field({ field, siblings, scope }) {
     const c = useCtx();
     if (field.type === "repeat") return <Repeat field={field} scope={scope} />;
+    if (DISPLAY_BLOCK_TYPES.includes(field.type)) return <DisplayBlock field={field} scope={scope} ctx={c} />;
 
     const path = E.join(scope, field.name);
     const id = `fb-${path.replace(/\./g, "-")}`;
@@ -149,9 +165,32 @@ function Field({ field, siblings, scope }) {
     const required = E.isRequired(field, c.values, scope);
     const label = field.label ? c.tr(field.label) : "";
 
+    const applyTransform = (val) => {
+        if (typeof val !== "string" || !["text", "textarea"].includes(field.type)) return val;
+        if (field.transform === "uppercase") return val.toUpperCase();
+        if (field.transform === "lowercase") return val.toLowerCase();
+        if (field.transform === "trim") return val.trim();
+        if (field.transform === "digits") return val.replace(/\D/g, "");
+        if (field.transform === "fax") return val.replace(/[^\d+\-\s]/g, "");
+        return val;
+    };
+
     // Changing a field clears every dropdown that depends on it (State → District → Ward)
     const onChange = (v) =>
-        c.setMany([[path, v], ...[...E.dependents(siblings, field.name)].map((n) => [E.join(scope, n), ""])]);
+        c.setMany([[path, applyTransform(v)], ...[...E.dependents(siblings, field.name)].map((n) => [E.join(scope, n), ""])]);
+
+    const isFieldExternallyDisabled =
+        c.disabledFields instanceof Set
+            ? c.disabledFields.has(path)
+            : Array.isArray(c.disabledFields)
+            ? c.disabledFields.includes(path)
+            : Boolean(c.disabledFields?.[path]);
+    const disabled =
+        c.readOnly ||
+        !!field.readOnly ||
+        isFieldExternallyDisabled ||
+        (field.disabledWhen ? E.check(field.disabledWhen, c.values, scope) : false);
+    const badge = c.fieldBadges?.[path];
 
     const fieldClasses = [
         "fb-field",
@@ -170,18 +209,28 @@ function Field({ field, siblings, scope }) {
         >
             {field.type !== "checkbox" && label &&
                 (NO_FOR.includes(field.type) ? (
-                    <span className="fb-label">{label}{required && <span className="fb-req"> *</span>}</span>
+                    <span className="fb-label">
+                        {label}
+                        {required && <span className="fb-req"> *</span>}
+                        {badge && <span className={`fb-field-badge fb-field-badge--${badge.tone || "info"}`}>{badge.label}</span>}
+                    </span>
                 ) : (
-                    <label className="fb-label" htmlFor={id}>{label}{required && <span className="fb-req"> *</span>}</label>
+                    <label className="fb-label" htmlFor={id}>
+                        {label}
+                        {required && <span className="fb-req"> *</span>}
+                        {badge && <span className={`fb-field-badge fb-field-badge--${badge.tone || "info"}`}>{badge.label}</span>}
+                    </label>
                 ))}
             <Control
                 field={field} label={label} id={id} path={path} scope={scope}
                 value={E.getIn(c.values, path)} onChange={onChange}
-                disabled={c.readOnly || !!field.readOnly} invalid={!!error}
+                onBlur={() => c.validateField?.(field, scope)}
+                disabled={disabled} invalid={!!error}
                 required={required}
             />
             {error && <p className="fb-error" role="alert">{error}</p>}
             {!error && warning && <p className="fb-warning">{warning}</p>}
+            {!error && !warning && field.helpText && <p className="fb-hint">{c.tr(field.helpText)}</p>}
         </div>
     );
 }
@@ -189,15 +238,21 @@ function Field({ field, siblings, scope }) {
 /* ───────── controls ───────── */
 const toFile = (f) => ({ name: f.name, size: f.size, type: f.type, uploadedOn: E.todayInIndia(), file: f });
 
-const uploadToFilestore = async (rawFile, field) => {
+const uploadToFilestore = async (rawFile, field, { uploadModule, onUploadFile } = {}) => {
     if (field?.maxSizeMB && rawFile.size > field.maxSizeMB * 1024 * 1024) {
         throw new Error(`File "${rawFile.name}" exceeds the ${field.maxSizeMB} MB limit.`);
+    }
+    if (typeof onUploadFile === "function") {
+        const customRes = await onUploadFile(rawFile, field);
+        if (customRes?.fileStoreId) return { ...toFile(rawFile), ...customRes };
+        throw new Error(`Failed to upload "${rawFile.name}". Please try again.`);
     }
     const tenantId =
         window?.Digit?.ULBService?.getCurrentTenantId?.() ||
         window?.Digit?.ULBService?.getStateId?.() ||
         "pg";
-    const res = await window.Digit.UploadServices.Filestorage("WORKS", rawFile, tenantId);
+    const mod = field?.uploadModule || uploadModule || "WORKS";
+    const res = await window.Digit.UploadServices.Filestorage(mod, rawFile, tenantId);
     const fileStoreId = res?.data?.files?.[0]?.fileStoreId;
     if (!fileStoreId) {
         throw new Error(`Failed to upload "${rawFile.name}". Please try again.`);
@@ -206,6 +261,7 @@ const uploadToFilestore = async (rawFile, field) => {
 };
 
 function FileControl({ field, base, value, onChange, disabled, types, tr }) {
+    const { uploadModule, onUploadFile, onPreviewFile } = useCtx();
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState(null);
 
@@ -216,14 +272,10 @@ function FileControl({ field, base, value, onChange, disabled, types, tr }) {
         setUploadError(null);
         setUploading(true);
         try {
-            const uploaded = await uploadToFilestore(f, field);
+            const uploaded = await uploadToFilestore(f, field, { uploadModule, onUploadFile });
             onChange(uploaded);
         } catch (err) {
-            setUploadError(
-                err?.response?.data?.Errors?.[0]?.message ||
-                err?.message ||
-                "File upload failed. Please try again."
-            );
+            setUploadError(E.extractApiError(err, "File upload failed. Please try again."));
         } finally {
             setUploading(false);
         }
@@ -241,16 +293,23 @@ function FileControl({ field, base, value, onChange, disabled, types, tr }) {
                         <span className="fb-file-chip__name">{value.name}</span>
                         {value.size ? <span className="fb-file-chip__size">({formatFileSize(value.size)})</span> : null}
                     </div>
-                    {!disabled && (
-                        <button type="button" className="fb-link-danger" onClick={() => onChange(undefined)}>
-                            {tr("FB_REMOVE")}
-                        </button>
-                    )}
+                    <div className="fb-file-chip__actions">
+                        {(value.fileStoreId || value.file) && (
+                            <button type="button" className="fb-link-action" onClick={() => onPreviewFile?.(value)}>
+                                {tr("FB_PREVIEW")}
+                            </button>
+                        )}
+                        {!disabled && (
+                            <button type="button" className="fb-link-danger" onClick={() => onChange(undefined)}>
+                                {tr("FB_REMOVE")}
+                            </button>
+                        )}
+                    </div>
                 </div>
                 {field.requireDocName !== false && (
                     <>
                         <label style={{ fontSize: "12.5px", fontWeight: 600, color: "#334155" }}>
-                            {tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                            {tr(field.docNameLabel || "FB_DOC_NAME_LABEL")}
                             <span className="fb-req"> *</span>
                         </label>
                         <input
@@ -258,8 +317,8 @@ function FileControl({ field, base, value, onChange, disabled, types, tr }) {
                             className="fb-input"
                             disabled={disabled}
                             required
-                            placeholder={tr("WORKS_AP_DOC_NAME_PLACEHOLDER") || "Enter Document Name / Type"}
-                            aria-label={tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                            placeholder={tr(field.docNamePlaceholder || "FB_DOC_NAME_PLACEHOLDER")}
+                            aria-label={tr(field.docNameLabel || "FB_DOC_NAME_LABEL")}
                             value={value.documentName ?? ""}
                             onChange={(e) => onChange({ ...value, documentName: e.target.value })}
                         />
@@ -290,6 +349,7 @@ function FileControl({ field, base, value, onChange, disabled, types, tr }) {
 }
 
 function FileListControl({ field, base, value, onChange, disabled, tr }) {
+    const { uploadModule, onUploadFile, onPreviewFile } = useCtx();
     const list = value || [];
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState(null);
@@ -307,14 +367,12 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
         setUploadError(null);
         setUploading(true);
         try {
-            const uploadedFiles = await Promise.all(files.map((f) => uploadToFilestore(f, field)));
+            const uploadedFiles = await Promise.all(
+                files.map((f) => uploadToFilestore(f, field, { uploadModule, onUploadFile }))
+            );
             onChange([...list, ...uploadedFiles]);
         } catch (err) {
-            setUploadError(
-                err?.response?.data?.Errors?.[0]?.message ||
-                err?.message ||
-                "File upload failed. Please try again."
-            );
+            setUploadError(E.extractApiError(err, "File upload failed. Please try again."));
         } finally {
             setUploading(false);
         }
@@ -347,7 +405,7 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
                                 <th>{tr("FB_COL_NAME")}</th>
                                 {field.requireDocName !== false && (
                                     <th>
-                                        {tr("WORKS_AP_DOC_NAME_LABEL") || "Document Name / Type"}
+                                        {tr(field.docNameLabel || "FB_DOC_NAME_LABEL")}
                                         <span className="fb-req"> *</span>
                                     </th>
                                 )}
@@ -370,7 +428,7 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
                                                 className="fb-input"
                                                 disabled={disabled}
                                                 required
-                                                placeholder={tr("WORKS_AP_DOC_NAME_PLACEHOLDER") || "Enter Document Name / Type"}
+                                                placeholder={tr(field.docNamePlaceholder || "FB_DOC_NAME_PLACEHOLDER")}
                                                 value={f.documentName ?? ""}
                                                 onChange={(e) => {
                                                     const nextName = e.target.value;
@@ -386,6 +444,11 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
                                     <td><span className="fb-type-badge">{(f.type || "PDF").split("/").pop().toUpperCase()}</span></td>
                                     <td>{f.uploadedOn}</td>
                                     <td className="fb-table__actions-col">
+                                        {(f.fileStoreId || f.file) && (
+                                            <button type="button" className="fb-link-action" onClick={() => onPreviewFile?.(f)}>
+                                                {tr("FB_PREVIEW")}
+                                            </button>
+                                        )}
                                         {!disabled && (
                                             <button type="button" className="fb-link-danger" onClick={() => onChange(list.filter((_, k) => k !== i))}>
                                                 {tr("FB_REMOVE")}
@@ -403,11 +466,24 @@ function FileListControl({ field, base, value, onChange, disabled, tr }) {
 }
 const acceptOf = (f) => (f.fileTypes || []).map((t) => `.${t}`).join(",");
 
-function Choice({ field, id, value, onChange, disabled, scope }) {
-    const { values, loadOptions, tr } = useCtx();
+function Choice({ field, id, value, onChange, onBlur, disabled, scope }) {
+    const { values, loadOptions, tr, setMany } = useCtx();
     const { options, loading, waiting } = useOptions(field, values, scope, loadOptions);
     const isStatic = Array.isArray(field.options);
     const prefix = field.options?.labelPrefix;
+
+    const handlePick = (nextVal) => {
+        onChange(nextVal);
+        if (field.copyMap && typeof field.copyMap === "object") {
+            const opt = options.find((o) => o.value === nextVal);
+            if (opt) {
+                const pairs = Object.entries(field.copyMap)
+                    .filter(([, srcProp]) => opt[srcProp] !== undefined)
+                    .map(([targetField, srcProp]) => [E.join(scope, targetField), opt[srcProp]]);
+                if (pairs.length) setMany(pairs);
+            }
+        }
+    };
 
     // Static options: label is a key. Master options: translate <labelPrefix>_<code> if it exists, else use the master's name.
     const text = (o) => {
@@ -436,7 +512,8 @@ function Choice({ field, id, value, onChange, disabled, scope }) {
                                 name={id}
                                 disabled={optDisabled}
                                 checked={checked}
-                                onChange={() => !optDisabled && onChange(o.value)}
+                                onChange={() => !optDisabled && handlePick(o.value)}
+                                onBlur={onBlur}
                             />
                             <span className="fb-radio-pill__dot" aria-hidden="true" />
                             <span className="fb-radio-pill__text">{text(o)}</span>
@@ -447,7 +524,7 @@ function Choice({ field, id, value, onChange, disabled, scope }) {
         );
     return (
         <div className="fb-select-wrap">
-            <select id={id} className="fb-input fb-select" value={value ?? ""} disabled={disabled || waiting} onChange={(e) => onChange(e.target.value)}>
+            <select id={id} className="fb-input fb-select" value={value ?? ""} disabled={disabled || waiting} onChange={(e) => handlePick(e.target.value)} onBlur={onBlur}>
                 <option value="">{loading ? tr("FB_LOADING") : waiting ? tr("FB_SELECT_PARENT") : tr("FB_SELECT")}</option>
                 {options.map((o) => (
                     <option key={o.value} value={o.value} disabled={Boolean(o.disabled)}>{text(o)}</option>
@@ -519,18 +596,14 @@ function AmountControl({ field, base, value, onChange, scope }) {
 }
 
 function Control(p) {
-    const { tr, values } = useCtx();
-    const { field, id, value, onChange, disabled, invalid } = p;
-    const base = { id, disabled, className: "fb-input", "aria-invalid": invalid || undefined };
+    const ctx = useCtx();
+    const { tr, values, customFields = {} } = ctx;
+    const { field, id, value, onChange, onBlur, disabled, invalid } = p;
+    const base = { id, disabled, className: "fb-input", "aria-invalid": invalid || undefined, onBlur };
     const types = (field.fileTypes || []).join(", ").toUpperCase();
 
-    const shiftIsoDate = (iso, days = 0) => {
-        if (!iso || !days) return iso;
-        const d = new Date(`${iso}T00:00:00Z`);
-        if (Number.isNaN(d.getTime())) return iso;
-        d.setUTCDate(d.getUTCDate() + days);
-        return d.toISOString().slice(0, 10);
-    };
+    const Custom = customFields[field.type];
+    if (Custom) return <Custom {...p} ctx={ctx} />;
 
     switch (field.type) {
         case "text":
@@ -550,7 +623,7 @@ function Control(p) {
                     {(field.minLength || field.maxLength) && (
                         <p className="fb-hint">
                             {strVal.length}
-                            {field.maxLength ? ` / ${field.maxLength}` : ""} characters
+                            {field.maxLength ? ` / ${field.maxLength}` : ""} {tr("FB_CHARS")}
                             {field.minLength ? ` (min ${field.minLength})` : ""}
                         </p>
                     )}
@@ -559,11 +632,35 @@ function Control(p) {
         }
         case "integer":
             return <input {...base} type="text" inputMode="numeric" value={value ?? ""} onChange={(e) => /^\d*$/.test(e.target.value) && onChange(e.target.value)} />;
+        case "decimal":
+        case "percentage":
+            return <DecimalControl {...p} base={base} />;
         case "amount":
             return <AmountControl {...p} base={base} />;
+        case "phone":
+            return <PhoneControl {...p} base={base} />;
+        case "email":
+            return <EmailControl {...p} base={base} tr={tr} />;
         case "select":
         case "radio":
             return <Choice {...p} />;
+        case "multiselect":
+            return <MultiSelectControl {...p} ctx={ctx} />;
+        case "searchableSelect":
+        case "autocomplete":
+            return <SearchableSelectControl {...p} ctx={ctx} />;
+        case "checkboxGroup":
+            return <CheckboxGroupControl {...p} ctx={ctx} />;
+        case "toggle":
+        case "switch":
+            return <ToggleControl {...p} tr={tr} />;
+        case "time":
+            return <input {...base} type="time" value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
+        case "datetime":
+            return <input {...base} type="datetime-local" value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
+        case "location":
+        case "latLng":
+            return <LocationControl {...p} tr={tr} />;
         case "checkbox":
             return (
                 <label className={`fb-checkbox-card ${value ? "is-checked" : ""} ${disabled ? "is-disabled" : ""}`} htmlFor={id}>
@@ -575,21 +672,8 @@ function Control(p) {
                 </label>
             );
         case "date": {
-            const staticMin = field.minDate === "today" ? E.todayInIndia() : field.minDate;
-            const fieldMin = field.minDateField && values?.[field.minDateField]
-                ? shiftIsoDate(values[field.minDateField], field.minDateOffsetDays || 0)
-                : undefined;
-            const minCandidates = [staticMin, fieldMin].filter(Boolean);
-            const minAttr = minCandidates.length ? minCandidates.sort()[minCandidates.length - 1] : undefined;
-
-            const staticMax = field.maxDate === "today" ? E.todayInIndia() : field.maxDate;
-            const fieldMax = field.maxDateField && values?.[field.maxDateField]
-                ? shiftIsoDate(values[field.maxDateField], field.maxDateOffsetDays || 0)
-                : undefined;
-            const maxCandidates = [staticMax, fieldMax].filter(Boolean);
-            const maxAttr = maxCandidates.length ? maxCandidates.sort()[0] : undefined;
-
-            return <input {...base} type="date" min={minAttr} max={maxAttr} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
+            const { min, max } = E.resolveDateBounds(field, values);
+            return <input {...base} type="date" min={min} max={max} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
         }
         case "dateRange":
             return (
@@ -633,7 +717,12 @@ function Computed({ field }) {
 
 function SummaryTable({ field }) {
     const { clean, tr } = useCtx();
-    const rows = E.collect(clean, field.rows).filter((r) => r && (r.componentName || r.componentAmount));
+    const filterKeys = Array.isArray(field.filterKeys)
+        ? field.filterKeys
+        : (field.columns || []).map((c) => c.field).filter(Boolean);
+    const rows = E.collect(clean, field.rows).filter(
+        (r) => r && (filterKeys.length === 0 || filterKeys.some((k) => r[k] != null && r[k] !== ""))
+    );
     const cell = (col, row) => {
         if (col.percentOf) {
             const base = E.toPaise(clean[col.percentOf]) || 0;
@@ -667,7 +756,7 @@ function SummaryTable({ field }) {
                     ) : (
                         <tr>
                             <td colSpan={field.columns.length} className="fb-table__empty">
-                                No components added yet. Add project components above to see the financial break-up.
+                                {tr(field.emptyMessage || "FB_SUMMARY_EMPTY")}
                             </td>
                         </tr>
                     )}
@@ -687,22 +776,50 @@ export default function FormBuilder({
     onSaveDraft,
     onCancel,
     onDirtyChange,
+    onValuesChange,
+    customFields = {},
+    validators = {},
+    initialOpenSections = "first",
+    layout = "accordion",
+    validateOnBlur = false,
+    showHeader = true,
+    showStepper = true,
+    apiRef,
     tableRules = {},
+    uploadModule,
+    onUploadFile,
+    persistKey,
+    persistTtl = 86400,
     readOnly = false,
+    disabledFields = null,
+    fieldBadges = {},
+    footerExtraActions = null,
     t = (k) => k, // your translate function, e.g. from useTranslation()
     messages = {}, // this form's key → English map, used as a fallback
 }) {
     const tr = useMemo(() => E.makeTr(t, { ...E.FB_MESSAGES, ...messages }), [t, messages]);
+    const effectiveUploadModule = uploadModule || config?.moduleCode || "WORKS";
 
-    const [values, setValues] = useState(() => ({ ...E.initialValues(config), ...initialValues }));
+    const [values, setValues] = useState(() => {
+        const base = { ...E.initialValues(config), ...initialValues };
+        if (!persistKey || readOnly) return base;
+        const saved = loadPersistedForm(persistKey);
+        return saved ? { ...base, ...saved } : base;
+    });
     const [errors, setErrors] = useState({});
     const [warnings, setWarnings] = useState({});
-    const [openSections, setOpenSections] = useState(() => new Set([config.sections[0].id]));
+    const [openSections, setOpenSections] = useState(() => {
+        if (initialOpenSections === "all") return new Set(config.sections.map((s) => s.id));
+        if (Array.isArray(initialOpenSections)) return new Set(initialOpenSections);
+        return new Set([config.sections[0].id]);
+    });
     const [collapsed, setCollapsed] = useState(() => new Set()); // collapsed repeat items (default: open)
     const [dirty, setDirty] = useState(false);
     const [busy, setBusy] = useState(false);
     const [formError, setFormError] = useState(null);
     const [focusTick, setFocusTick] = useState(0);
+    const [activeStep, setActiveStep] = useState(0);
+    const [previewFile, setPreviewFile] = useState(null);
     const busyRef = useRef(false);
     const rootRef = useRef(null);
 
@@ -756,16 +873,46 @@ export default function FormBuilder({
         (p) => setCollapsed((s) => { const n = new Set(s); n.has(p) ? n.delete(p) : n.add(p); return n; }),
         []
     );
-    const toggleSection = (id) =>
-        setOpenSections((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    const toggleSection = useCallback(
+        (id) => setOpenSections((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; }),
+        []
+    );
 
-    const jumpToSection = (id) => {
+    const jumpToSection = useCallback((id) => {
         setOpenSections((s) => new Set([...s, id]));
         requestAnimationFrame(() => {
             const el = rootRef.current?.querySelector(`#fb-sec-${id}`);
             el?.scrollIntoView?.({ behavior: "smooth", block: "start" });
         });
-    };
+    }, []);
+
+    const sectionErrorCounts = useMemo(() => {
+        const counts = {};
+        Object.keys(errors).forEach((p) => {
+            const sid = sectionOf[E.topName(p)];
+            if (sid) counts[sid] = (counts[sid] || 0) + 1;
+        });
+        return counts;
+    }, [errors, sectionOf]);
+
+    const validateField = useCallback(
+        (field, scope) => {
+            if (!validateOnBlur) return;
+            const path = E.join(scope, field.name);
+            const msg = E.validateSingleField(field, values, scope, tr, { validators });
+            setErrors((prev) => {
+                if (!msg) {
+                    if (!(path in prev)) return prev;
+                    const next = { ...prev };
+                    delete next[path];
+                    return next;
+                }
+                if (prev[path] === msg) return prev;
+                return { ...prev, [path]: msg };
+            });
+        },
+        [validateOnBlur, values, tr, validators]
+    );
 
     const countErrors = useCallback(
         (prefix) => Object.keys(errors).filter((p) => p.startsWith(`${prefix}.`)).length,
@@ -781,17 +928,8 @@ export default function FormBuilder({
         if (!autoCalcFields.length) return;
         const updates = [];
         autoCalcFields.forEach((f) => {
-            const fromStr = values?.[f.autoCalcDays.from];
-            const toStr = values?.[f.autoCalcDays.to];
-            let nextVal = "";
-            if (fromStr && toStr) {
-                const fromDt = new Date(`${fromStr}T00:00:00Z`);
-                const toDt = new Date(`${toStr}T00:00:00Z`);
-                if (!Number.isNaN(fromDt.getTime()) && !Number.isNaN(toDt.getTime())) {
-                    const diff = Math.round((toDt - fromDt) / 86400000);
-                    if (diff > 0) nextVal = String(diff);
-                }
-            }
+            const diff = E.daysBetween(values?.[f.autoCalcDays.from], values?.[f.autoCalcDays.to]);
+            const nextVal = diff === "" ? "" : String(diff);
             if (String(values?.[f.name] ?? "") !== nextVal) {
                 updates.push([f.name, nextVal]);
             }
@@ -823,6 +961,60 @@ export default function FormBuilder({
         });
         if (updates.length) setMany(updates);
     }, [autoFillOffsetFields, values, setMany]);
+
+    /* auto-copy editable fields configured with copyFrom: "sourceField" when source changes */
+    const copyFromFields = useMemo(
+        () => config.sections.flatMap((s) => s.fields).filter((f) => typeof f.copyFrom === "string" && f.copyFrom),
+        [config]
+    );
+    const lastCopySourceRef = useRef({});
+    useEffect(() => {
+        if (!copyFromFields.length) return;
+        const updates = [];
+        copyFromFields.forEach((f) => {
+            const rawSrc = values?.[f.copyFrom];
+            if (rawSrc === lastCopySourceRef.current[f.name]) return;
+            lastCopySourceRef.current[f.name] = rawSrc;
+            if (rawSrc !== undefined && rawSrc !== "" && values?.[f.name] !== rawSrc) {
+                updates.push([f.name, rawSrc]);
+            }
+        });
+        if (updates.length) setMany(updates);
+    }, [copyFromFields, values, setMany]);
+
+    /* Persist form state to Digit.LocalStorage while editing; clear on SPA navigation away (survives page refresh) */
+    useEffect(() => {
+        if (!persistKey || readOnly) return undefined;
+        const existingTimer = pendingClearTimers.get(persistKey);
+        if (existingTimer) {
+            clearTimeout(existingTimer);
+            pendingClearTimers.delete(persistKey);
+        }
+        return () => {
+            // Browser refresh does NOT run React unmount cleanup, so data survives reload.
+            // SPA navigation DOES unmount; 50ms delay avoids clearing during React StrictMode double-mount.
+            const timer = setTimeout(() => {
+                pendingClearTimers.delete(persistKey);
+                clearPersistedForm(persistKey);
+            }, 50);
+            pendingClearTimers.set(persistKey, timer);
+        };
+    }, [persistKey, readOnly]);
+
+    useEffect(() => {
+        if (!persistKey || readOnly || !dirty) return;
+        savePersistedForm(persistKey, values, persistTtl);
+    }, [persistKey, readOnly, dirty, values, persistTtl]);
+
+    /* notify consumer when values change after mount */
+    const didMountValuesRef = useRef(false);
+    useEffect(() => {
+        if (!didMountValuesRef.current) {
+            didMountValuesRef.current = true;
+            return;
+        }
+        onValuesChange?.(values);
+    }, [values]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /* warn before closing or refreshing the tab with unsaved changes */
     useEffect(() => {
@@ -865,7 +1057,7 @@ export default function FormBuilder({
         setFormError(null);
         try {
             const payload = E.cleanValues(config, values);
-            const fieldErrors = E.validateFields(config, values, tr); // 1. rules declared in the JSON
+            const fieldErrors = E.validateFields(config, values, tr, { validators }); // 1. rules declared in the JSON
 
             let result;
             try {
@@ -885,18 +1077,12 @@ export default function FormBuilder({
             }
 
             try {
-                await onSubmit(payload);
+                await onSubmit(payload, { warnings: result.warnings || {} });
+                if (persistKey) clearPersistedForm(persistKey);
                 setDirty(false);
             } catch (err) {
-                const apiErrors = err?.response?.data?.Errors;
-                const apiError =
-                    Array.isArray(apiErrors) && apiErrors.length > 0
-                        ? apiErrors
-                            .map((e) => e?.message || e?.description || e?.code)
-                            .filter(Boolean)
-                            .join(" | ")
-                        : err?.message;
-                setFormError(apiError || tr("FB_ERR_SUBMIT_FAILED"));
+                if (err?.cancelled) return;
+                setFormError(E.extractApiError(err, tr("FB_ERR_SUBMIT_FAILED")));
             }
         } finally {
             busyRef.current = false;
@@ -904,9 +1090,47 @@ export default function FormBuilder({
         }
     };
 
+    useImperativeHandle(
+        apiRef,
+        () => ({
+            getValues: () => values,
+            getCleanValues: () => clean,
+            setValues: setMany,
+            validate: () => E.validateFields(config, values, tr, { validators }),
+            submit: () => handleSubmit(),
+            clearPersisted: () => clearPersistedForm(persistKey),
+            reset: () => {
+                if (persistKey) clearPersistedForm(persistKey);
+                setValues({ ...E.initialValues(config), ...initialValues });
+                setErrors({});
+                setWarnings({});
+                setDirty(false);
+            },
+        }),
+        [values, clean, setMany, config, tr, validators, initialValues, persistKey] // eslint-disable-line react-hooks/exhaustive-deps
+    );
+
     const visibleSections = useMemo(
         () => config.sections.filter((s) => E.isVisible(s, values, "")),
         [config, values]
+    );
+    const isWizard = layout === "wizard";
+    const safeStep = Math.min(activeStep, Math.max(0, visibleSections.length - 1));
+
+    const goToWizardStep = useCallback(
+        (targetIdx) => {
+            if (targetIdx > safeStep) {
+                const curSec = visibleSections[safeStep];
+                const stepErrs = E.validateSection(curSec, values, tr, { validators });
+                if (Object.keys(stepErrs).length > 0) {
+                    setErrors((prev) => ({ ...prev, ...stepErrs }));
+                    setFocusTick((n) => n + 1);
+                    return;
+                }
+            }
+            setActiveStep(Math.max(0, Math.min(targetIdx, visibleSections.length - 1)));
+        },
+        [safeStep, visibleSections, values, tr, validators]
     );
 
     const handleSaveDraftClick = async () => {
@@ -918,78 +1142,92 @@ export default function FormBuilder({
             await onSaveDraft(clean);
             setDirty(false);
         } catch (err) {
-            const apiErrors = err?.response?.data?.Errors;
-            const apiError =
-                Array.isArray(apiErrors) && apiErrors.length > 0
-                    ? apiErrors.map((e) => e?.message || e?.description || e?.code).filter(Boolean).join(" | ")
-                    : err?.message;
-            setFormError(apiError || tr("FB_ERR_SUBMIT_FAILED"));
+            setFormError(E.extractApiError(err, tr("FB_ERR_SUBMIT_FAILED")));
         } finally {
             busyRef.current = false;
             setBusy(false);
         }
     };
 
-    const ctx = {
-        values, clean, computed, errors, warnings, collapsed, readOnly, loadOptions, tr, tableRules,
-        setMany, addItem, removeItem, toggleItem, countErrors,
-    };
+    const ctx = useMemo(
+        () => ({
+            values, clean, computed, errors, warnings, collapsed, readOnly, disabledFields, fieldBadges, loadOptions, tr, tableRules, customFields,
+            uploadModule: effectiveUploadModule, onUploadFile, onPreviewFile: setPreviewFile, validateField,
+            setMany, addItem, removeItem, toggleItem, countErrors,
+        }),
+        [values, clean, computed, errors, warnings, collapsed, readOnly, disabledFields, fieldBadges, loadOptions, tr, tableRules, customFields, effectiveUploadModule, onUploadFile, validateField, setMany, addItem, removeItem, toggleItem, countErrors]
+    );
 
     return (
         <Ctx.Provider value={ctx}>
             <form className="fb" ref={rootRef} onSubmit={handleSubmit} noValidate>
                 {/* Hero Header Card */}
-                <div className="fb-hero">
-                    <div className="fb-head">
-                        <div className="fb-head__titles">
-                            <h1 className="fb-title">{tr(config.title)}</h1>
-                            <p className="fb-subtitle">
-                                Complete all sections below. Fields marked with <span className="fb-req">*</span> are mandatory.
-                            </p>
-                        </div>
-                        <div className="fb-head__actions">
-                            <button
-                                type="button"
-                                className="fb-btn fb-btn--ghost"
-                                onClick={() => setOpenSections(new Set(visibleSections.map((s) => s.id)))}
-                            >
-                                {tr("FB_EXPAND_ALL")}
-                            </button>
-                            <button
-                                type="button"
-                                className="fb-btn fb-btn--ghost"
-                                onClick={() => setOpenSections(new Set())}
-                            >
-                                {tr("FB_COLLAPSE_ALL")}
-                            </button>
-                        </div>
-                    </div>
+                {(showHeader || showStepper) && (
+                    <div className="fb-hero">
+                        {showHeader && (
+                            <div className="fb-head">
+                                <div className="fb-head__titles">
+                                    <h1 className="fb-title">{tr(config.title)}</h1>
+                                    <p className="fb-subtitle">
+                                        {tr("FB_SUBTITLE").split("{req}").map((part, idx, arr) => (
+                                            <React.Fragment key={idx}>
+                                                {part}
+                                                {idx < arr.length - 1 && <span className="fb-req">*</span>}
+                                            </React.Fragment>
+                                        ))}
+                                    </p>
+                                </div>
+                                {!isWizard && (
+                                    <div className="fb-head__actions">
+                                        <button
+                                            type="button"
+                                            className="fb-btn fb-btn--ghost"
+                                            onClick={() => setOpenSections(new Set(visibleSections.map((s) => s.id)))}
+                                        >
+                                            {tr("FB_EXPAND_ALL")}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="fb-btn fb-btn--ghost"
+                                            onClick={() => setOpenSections(new Set())}
+                                        >
+                                            {tr("FB_COLLAPSE_ALL")}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
-                    {/* Interactive Section Stepper / Quick Jump */}
-                    <nav className="fb-stepper" aria-label="Form sections">
-                        {visibleSections.map((s, i) => {
-                            const secErrors = Object.keys(errors).filter((p) => sectionOf[E.topName(p)] === s.id).length;
-                            const isOpen = openSections.has(s.id);
-                            return (
-                                <button
-                                    key={s.id}
-                                    type="button"
-                                    className={`fb-step ${isOpen ? "is-active" : ""} ${secErrors > 0 ? "has-error" : ""}`}
-                                    onClick={() => jumpToSection(s.id)}
-                                >
-                                    <span className="fb-step__num">{i + 1}</span>
-                                    <span className="fb-step__label">{tr(s.title)}</span>
-                                    {secErrors > 0 && <span className="fb-step__err">{secErrors}</span>}
-                                </button>
-                            );
-                        })}
-                    </nav>
-                </div>
+                        {/* Interactive Section Stepper / Quick Jump */}
+                        {showStepper && (
+                            <nav className="fb-stepper" aria-label="Form sections">
+                                {visibleSections.map((s, i) => {
+                                    const secErrors = sectionErrorCounts[s.id] || 0;
+                                    const isActive = isWizard ? i === safeStep : openSections.has(s.id);
+                                    const isDone = isWizard && i < safeStep && secErrors === 0;
+                                    return (
+                                        <button
+                                            key={s.id}
+                                            type="button"
+                                            className={`fb-step ${isActive ? "is-active" : ""} ${isDone ? "is-done" : ""} ${secErrors > 0 ? "has-error" : ""}`}
+                                            onClick={() => (isWizard ? goToWizardStep(i) : jumpToSection(s.id))}
+                                        >
+                                            <span className="fb-step__num">{i + 1}</span>
+                                            <span className="fb-step__label">{tr(s.title)}</span>
+                                            {secErrors > 0 && <span className="fb-step__err">{secErrors}</span>}
+                                        </button>
+                                    );
+                                })}
+                            </nav>
+                        )}
+                    </div>
+                )}
 
                 {/* Sections */}
                 <div className="fb-sections">
-                    {visibleSections.map((s, i) => {
-                        const secErrors = Object.keys(errors).filter((p) => sectionOf[E.topName(p)] === s.id).length;
+                    {(isWizard ? (visibleSections[safeStep] ? [[visibleSections[safeStep], safeStep]] : []) : visibleSections.map((s, i) => [s, i])).map(([s, i]) => {
+                        const secErrors = sectionErrorCounts[s.id] || 0;
+                        const prevSec = visibleSections[i - 1];
                         const nextSec = visibleSections[i + 1];
                         return (
                             <Panel
@@ -997,11 +1235,32 @@ export default function FormBuilder({
                                 id={`fb-sec-${s.id}`}
                                 order={i + 1}
                                 title={tr(s.title)}
-                                open={openSections.has(s.id)}
-                                onToggle={() => toggleSection(s.id)}
+                                open={isWizard ? true : openSections.has(s.id)}
+                                onToggle={() => !isWizard && toggleSection(s.id)}
                                 errorCount={secErrors}
                                 footer={
-                                    nextSec ? (
+                                    isWizard ? (
+                                        <div className="fb-wizard-nav">
+                                            {prevSec ? (
+                                                <button
+                                                    type="button"
+                                                    className="fb-btn fb-btn--ghost fb-btn--sm"
+                                                    onClick={() => goToWizardStep(i - 1)}
+                                                >
+                                                    {tr("FB_PREV")}
+                                                </button>
+                                            ) : <span />}
+                                            {nextSec && (
+                                                <button
+                                                    type="button"
+                                                    className="fb-btn fb-btn--primary fb-btn--sm"
+                                                    onClick={() => goToWizardStep(i + 1)}
+                                                >
+                                                    {tr("FB_NEXT", { title: tr(nextSec.title) })}
+                                                </button>
+                                            )}
+                                        </div>
+                                    ) : nextSec ? (
                                         <button
                                             type="button"
                                             className={`fb-btn fb-btn--sm ${
@@ -1011,7 +1270,7 @@ export default function FormBuilder({
                                             }`}
                                             onClick={() => jumpToSection(nextSec.id)}
                                         >
-                                            <span>Next: {tr(nextSec.title)}</span>
+                                            <span>{tr("FB_NEXT", { title: tr(nextSec.title) })}</span>
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                                 <polyline points="9 18 15 12 9 6" />
                                             </svg>
@@ -1032,28 +1291,40 @@ export default function FormBuilder({
                             {formError && <p className="fb-error" role="alert">{formError}</p>}
                             {!formError && totalErrorCount > 0 && (
                                 <p className="fb-error" role="alert">
-                                    Please resolve {totalErrorCount} {totalErrorCount === 1 ? "validation error" : "validation errors"} highlighted above.
+                                    {tr(totalErrorCount === 1 ? "FB_RESOLVE_ONE" : "FB_RESOLVE_MANY", { count: totalErrorCount })}
                                 </p>
                             )}
                         </div>
                         <div className="fb-footer__actions">
+                            {footerExtraActions}
                             {onCancel && (
-                                <button type="button" className="fb-btn fb-btn--ghost" onClick={onCancel} disabled={busy}>
-                                    Cancel
+                                <button
+                                    type="button"
+                                    className="fb-btn fb-btn--ghost"
+                                    onClick={() => {
+                                        if (persistKey) clearPersistedForm(persistKey);
+                                        onCancel();
+                                    }}
+                                    disabled={busy}
+                                >
+                                    {tr("FB_CANCEL")}
                                 </button>
                             )}
                             {/* {onSaveDraft && (
                                 <button type="button" className="fb-btn fb-btn--secondary" onClick={handleSaveDraftClick} disabled={busy}>
-                                    {tr(config.draftLabel || "WORKS_MOE_SAVE_DRAFT")}
+                                    {tr(config.draftLabel || "FB_SAVE_DRAFT")}
                                 </button>
                             )} */}
-                            <button type="submit" className="fb-btn fb-btn--primary" disabled={busy}>
-                                {busy ? tr("FB_SUBMITTING") : tr(config.submitLabel || "FB_SUBMIT")}
-                            </button>
+                            {(!isWizard || safeStep === visibleSections.length - 1) && (
+                                <button type="submit" className="fb-btn fb-btn--primary" disabled={busy}>
+                                    {busy ? tr("FB_SUBMITTING") : tr(config.submitLabel || "FB_SUBMIT")}
+                                </button>
+                            )}
                         </div>
                     </div>
                 )}
             </form>
+            <DocumentPreviewModal file={previewFile} onClose={() => setPreviewFile(null)} tr={tr} />
         </Ctx.Provider>
     );
 }
