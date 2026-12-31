@@ -64,20 +64,31 @@ import org.egov.commons.Bank;
 import org.egov.commons.EgwStatus;
 import org.egov.commons.utils.EntityType;
 import org.egov.enums.SupplierTypeEnum;
-import org.egov.infra.persistence.entity.AbstractAuditable;
+import org.egov.enums.VendorApprovalStatus;
+import org.egov.enums.VendorCreatedSource;
 import org.egov.infra.persistence.validator.annotation.OptionalPattern;
 import org.egov.infra.persistence.validator.annotation.Required;
 import org.egov.infra.persistence.validator.annotation.Unique;
+import org.egov.infra.validation.SanitizeHtml;
 import org.egov.infra.validation.regex.Constants;
+import org.egov.infra.workflow.entity.StateAware;
 import org.egov.utils.FinancialConstants;
 import org.hibernate.validator.constraints.Length;
-import org.egov.infra.validation.SanitizeHtml;
 
+/**
+ * JPA entity representing a Supplier master record ({@code EGF_SUPPLIER}).
+ *
+ * <p>Extends {@link StateAware} so both creation ({@code PENDING_CREATE}) and modification
+ * ({@code PENDING_UPDATE}) requests participate in the Finance Inbox approval workflow
+ * ({@code eg_wf_states}). Legacy flat address columns ({@code correspondenceaddress} and
+ * {@code paymentaddress}) are retained alongside structured address fields for backward
+ * compatibility with downstream reports, purchase orders, and subledger integrations.</p>
+ */
 @Entity
 @Table(name = "EGF_SUPPLIER")
-@Unique(fields = { "code", "registrationNumber" }, id = "id", tableName = "EGF_SUPPLIER", enableDfltMsg = true)
+@Unique(fields = { "code" }, id = "id", tableName = "EGF_SUPPLIER", enableDfltMsg = true)
 @SequenceGenerator(name = Supplier.SEQ_EGF_SUPPLIER, sequenceName = Supplier.SEQ_EGF_SUPPLIER, allocationSize = 1)
-public class Supplier extends AbstractAuditable implements EntityType {
+public class Supplier extends StateAware implements EntityType {
 
     private static final long serialVersionUID = 2507334170114202599L;
 
@@ -131,13 +142,11 @@ public class Supplier extends AbstractAuditable implements EntityType {
     @SanitizeHtml
     @Length(max = 10, message = "PAN No Field length should be 10 and it should be in the format XXXXX1234X")
     @OptionalPattern(regex = Constants.PANNUMBER, message = "Enter the PAN No in correct format - XXXXX1234X")
-    @Column(updatable = false)
     private String panNumber;
 
     @SanitizeHtml
     @Length(min = 15, max = 15, message = "Maximum of 15 Characters allowed for TIN/GST No")
     @OptionalPattern(regex = Constants.ALPHANUMERIC, message = "Special Characters are not allowed in TIN/GST No")
-    @Column(updatable = false)
     private String tinNumber;
 
     @ManyToOne
@@ -187,6 +196,108 @@ public class Supplier extends AbstractAuditable implements EntityType {
     @Enumerated(EnumType.STRING)
     @Column(name = "suppliertype")
     private SupplierTypeEnum supplierType;
+
+    @SanitizeHtml
+    @Length(max = 250)
+    @Column(name = "corr_addressline1")
+    private String corrAddressLine1;
+
+    @SanitizeHtml
+    @Length(max = 250)
+    @Column(name = "corr_addressline2")
+    private String corrAddressLine2;
+
+    @SanitizeHtml
+    @Length(max = 100)
+    @Column(name = "corr_city")
+    private String corrCity;
+
+    @SanitizeHtml
+    @Length(max = 100)
+    @Column(name = "corr_state")
+    private String corrState;
+
+    @SanitizeHtml
+    @Length(max = 10)
+    @Column(name = "corr_pincode")
+    private String corrPincode;
+
+    @SanitizeHtml
+    @Length(max = 250)
+    @Column(name = "perm_addressline1")
+    private String permAddressLine1;
+
+    @SanitizeHtml
+    @Length(max = 250)
+    @Column(name = "perm_addressline2")
+    private String permAddressLine2;
+
+    @SanitizeHtml
+    @Length(max = 100)
+    @Column(name = "perm_city")
+    private String permCity;
+
+    @SanitizeHtml
+    @Length(max = 100)
+    @Column(name = "perm_state")
+    private String permState;
+
+    @SanitizeHtml
+    @Length(max = 10)
+    @Column(name = "perm_pincode")
+    private String permPincode;
+
+    @Column(name = "sameascorrespondence")
+    private Boolean sameAsCorrespondence = Boolean.FALSE;
+
+    @SanitizeHtml
+    @Length(max = 25)
+    @Column(name = "faxnumber")
+    private String faxNumber;
+
+    @SanitizeHtml
+    @Length(max = 255)
+    @Column(name = "websiteurl")
+    private String websiteUrl;
+
+    @Column(name = "msme")
+    private Boolean msme;
+
+    @SanitizeHtml
+    @Length(max = 50)
+    @Column(name = "urnnumber")
+    private String urnNumber;
+
+    @SanitizeHtml
+    @Length(max = 100)
+    @Column(name = "previousname")
+    private String previousName;
+
+    @SanitizeHtml
+    @Length(max = 500)
+    @Column(name = "blacklistreason")
+    private String blacklistReason;
+
+    @SanitizeHtml
+    @Length(max = 100)
+    @Column(name = "orderreference")
+    private String orderReference;
+
+    /** Immutable origin module indicating whether the record was created via {@code FINANCE} or {@code WORKS}. */
+    @Column(name = "created_source", length = 20, nullable = false, updatable = false)
+    private String createdSource = VendorCreatedSource.FINANCE.name();
+
+    @Column(name = "approval_status", length = 30)
+    private String approvalStatus = VendorApprovalStatus.APPROVED.name();
+
+    @Column(name = "pending_payload", columnDefinition = "text")
+    private String pendingPayload;
+
+    @jakarta.persistence.Transient
+    private String approvalDepartment;
+
+    @jakarta.persistence.Transient
+    private String approvalComent;
 
     @Override
     public String getCode() {
@@ -404,5 +515,209 @@ public class Supplier extends AbstractAuditable implements EntityType {
 
     public void setSupplierType(SupplierTypeEnum supplierType) {
         this.supplierType = supplierType;
+    }
+
+    public String getCorrAddressLine1() {
+        return corrAddressLine1;
+    }
+
+    public void setCorrAddressLine1(final String corrAddressLine1) {
+        this.corrAddressLine1 = corrAddressLine1;
+    }
+
+    public String getCorrAddressLine2() {
+        return corrAddressLine2;
+    }
+
+    public void setCorrAddressLine2(final String corrAddressLine2) {
+        this.corrAddressLine2 = corrAddressLine2;
+    }
+
+    public String getCorrCity() {
+        return corrCity;
+    }
+
+    public void setCorrCity(final String corrCity) {
+        this.corrCity = corrCity;
+    }
+
+    public String getCorrState() {
+        return corrState;
+    }
+
+    public void setCorrState(final String corrState) {
+        this.corrState = corrState;
+    }
+
+    public String getCorrPincode() {
+        return corrPincode;
+    }
+
+    public void setCorrPincode(final String corrPincode) {
+        this.corrPincode = corrPincode;
+    }
+
+    public String getPermAddressLine1() {
+        return permAddressLine1;
+    }
+
+    public void setPermAddressLine1(final String permAddressLine1) {
+        this.permAddressLine1 = permAddressLine1;
+    }
+
+    public String getPermAddressLine2() {
+        return permAddressLine2;
+    }
+
+    public void setPermAddressLine2(final String permAddressLine2) {
+        this.permAddressLine2 = permAddressLine2;
+    }
+
+    public String getPermCity() {
+        return permCity;
+    }
+
+    public void setPermCity(final String permCity) {
+        this.permCity = permCity;
+    }
+
+    public String getPermState() {
+        return permState;
+    }
+
+    public void setPermState(final String permState) {
+        this.permState = permState;
+    }
+
+    public String getPermPincode() {
+        return permPincode;
+    }
+
+    public void setPermPincode(final String permPincode) {
+        this.permPincode = permPincode;
+    }
+
+    public Boolean getSameAsCorrespondence() {
+        return sameAsCorrespondence;
+    }
+
+    public void setSameAsCorrespondence(final Boolean sameAsCorrespondence) {
+        this.sameAsCorrespondence = sameAsCorrespondence;
+    }
+
+    public String getFaxNumber() {
+        return faxNumber;
+    }
+
+    public void setFaxNumber(final String faxNumber) {
+        this.faxNumber = faxNumber;
+    }
+
+    public String getWebsiteUrl() {
+        return websiteUrl;
+    }
+
+    public void setWebsiteUrl(final String websiteUrl) {
+        this.websiteUrl = websiteUrl;
+    }
+
+    public Boolean getMsme() {
+        return msme;
+    }
+
+    public void setMsme(final Boolean msme) {
+        this.msme = msme;
+    }
+
+    public String getUrnNumber() {
+        return urnNumber;
+    }
+
+    public void setUrnNumber(final String urnNumber) {
+        this.urnNumber = urnNumber;
+    }
+
+    public String getPreviousName() {
+        return previousName;
+    }
+
+    public void setPreviousName(final String previousName) {
+        this.previousName = previousName;
+    }
+
+    public String getBlacklistReason() {
+        return blacklistReason;
+    }
+
+    public void setBlacklistReason(final String blacklistReason) {
+        this.blacklistReason = blacklistReason;
+    }
+
+    public String getOrderReference() {
+        return orderReference;
+    }
+
+    public void setOrderReference(final String orderReference) {
+        this.orderReference = orderReference;
+    }
+
+    /**
+     * Returns the immutable creation source module ({@code FINANCE} or {@code WORKS}).
+     *
+     * @return creation source module name
+     */
+    public String getCreatedSource() {
+        return createdSource;
+    }
+
+    /**
+     * Sets the creation source module ({@code FINANCE} or {@code WORKS}) when creating a record.
+     *
+     * @param createdSource creation source module name
+     */
+    public void setCreatedSource(final String createdSource) {
+        this.createdSource = createdSource;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public void setApprovalStatus(final String approvalStatus) {
+        this.approvalStatus = approvalStatus;
+    }
+
+    public String getPendingPayload() {
+        return pendingPayload;
+    }
+
+    public void setPendingPayload(final String pendingPayload) {
+        this.pendingPayload = pendingPayload;
+    }
+
+    public String getApprovalDepartment() {
+        return approvalDepartment;
+    }
+
+    public void setApprovalDepartment(final String approvalDepartment) {
+        this.approvalDepartment = approvalDepartment;
+    }
+
+    public String getApprovalComent() {
+        return approvalComent;
+    }
+
+    public void setApprovalComent(final String approvalComent) {
+        this.approvalComent = approvalComent;
+    }
+
+    /**
+     * Returns the human-readable summary shown in the Finance Inbox "Details" column.
+     *
+     * @return formatted string {@code "<code> - <name>"}
+     */
+    @Override
+    public String getStateDetails() {
+        return String.format("%s - %s", code != null ? code : "", name != null ? name : "");
     }
 }

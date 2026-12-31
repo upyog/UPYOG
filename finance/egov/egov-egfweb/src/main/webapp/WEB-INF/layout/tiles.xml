@@ -822,6 +822,11 @@
         <put-attribute name="page-title" value="title.contractor.view" cascade="true"/>
         <put-attribute name="body" value="/WEB-INF/views/contractor/contractor-view.jsp"/>
     </definition>
+
+    <definition name="contractor-inbox" extends="base_layout">
+        <put-attribute name="page-title" value="title.contractor.view" cascade="true"/>
+        <put-attribute name="body" value="/WEB-INF/views/contractor/contractor-inbox.jsp"/>
+    </definition>
     
     <definition name="contractor-search" extends="base_layout">
         <put-attribute name="page-title" value="title.contractor.search" cascade="true"/>
@@ -846,6 +851,11 @@
     <definition name="supplier-view" extends="base_layout">
         <put-attribute name="page-title" value="title.supplier.view" cascade="true"/>
         <put-attribute name="body" value="/WEB-INF/views/supplier/supplier-view.jsp"/>
+    </definition>
+
+    <definition name="supplier-inbox" extends="base_layout">
+        <put-attribute name="page-title" value="title.supplier.view" cascade="true"/>
+        <put-attribute name="body" value="/WEB-INF/views/supplier/supplier-inbox.jsp"/>
     </definition>
     
     <definition name="supplier-search" extends="base_layout">

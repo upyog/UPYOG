@@ -65,4 +65,46 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long> {
     
     @Query("from Supplier where status.code='Active'")
     public List<Supplier> findByStatus();
+
+    /**
+     * Finds a supplier by its code using case-insensitive matching.
+     *
+     * @param code supplier code to look up
+     * @return matching {@link Supplier}, or {@code null} if not found
+     */
+    public Supplier findByCodeIgnoreCase(String code);
+
+    /**
+     * Checks whether any supplier already uses the given code (case-insensitive).
+     *
+     * @param code supplier code to check
+     * @return {@code true} if a matching record exists
+     */
+    public boolean existsByCodeIgnoreCase(String code);
+
+    /**
+     * Checks whether another supplier (excluding the specified ID) already uses the given code.
+     *
+     * @param code supplier code to check
+     * @param id ID of the supplier currently being updated (excluded from the duplicate check)
+     * @return {@code true} if another supplier uses the same code
+     */
+    public boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
+
+    /**
+     * Checks whether any supplier already uses the given GSTIN/TIN (case-insensitive).
+     *
+     * @param tinNumber 15-character GSTIN/TIN to check
+     * @return {@code true} if a matching record exists
+     */
+    public boolean existsByTinNumberIgnoreCase(String tinNumber);
+
+    /**
+     * Checks whether another supplier (excluding the specified ID) already uses the given GSTIN/TIN.
+     *
+     * @param tinNumber 15-character GSTIN/TIN to check
+     * @param id ID of the supplier currently being updated (excluded from the duplicate check)
+     * @return {@code true} if another supplier uses the same GSTIN/TIN
+     */
+    public boolean existsByTinNumberIgnoreCaseAndIdNot(String tinNumber, Long id);
 }

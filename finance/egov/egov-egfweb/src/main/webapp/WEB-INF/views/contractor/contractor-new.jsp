@@ -57,13 +57,21 @@
 				<div class="panel-heading control-label">
 					 <div class="panel-title"><spring:message code="title.contractor.create" text="Contractor Master"/></div>
 				</div>
-			    <%@ include file="contractor-form.jsp"%>
-			    <div class="form-group">
-			      <div class="text-center">
-			        <button type='submit' class='btn btn-primary' id="buttonSubmit"> <spring:message code='lbl.create' text="Create"/> </button>
-			        <input type="button" class="btn btn-default" value='<spring:message code='lbl.clear' text="Clear"/>' id="button" name="clear" onclick="this.form.reset();">&nbsp;
-			        <a href='javascript:void(0)' class='btn btn-default' onclick="javascript:window.parent.postMessage('close','*');"><spring:message code='lbl.close' text="Close"/></a>
-			      </div>
+			    <%@ include file="contractor-create-form.jsp"%>
+			    <jsp:include page="../common/commonworkflowmatrix.jsp" />
+			    <div class="vm-footer-bar">
+			        <a href='javascript:void(0)' class='btn btn-default vm-btn' onclick="javascript:window.parent.postMessage('close','*');"><spring:message code='lbl.close' text="Close"/></a>
+			        <button type="button" class="btn btn-default vm-btn" id="button" name="clear" onclick="resetContractorCreateForm(this.form);"><spring:message code='lbl.clear' text="Clear"/></button>
+			        <c:choose>
+			            <c:when test="${not empty validActionList}">
+			                <c:forEach items="${validActionList}" var="validBtn">
+			                    <button type='submit' class='btn vm-btn vm-btn-primary btn-wf-primary' id="${validBtn}" value="${validBtn}">${validBtn}</button>
+			                </c:forEach>
+			            </c:when>
+			            <c:otherwise>
+			                <button type='submit' class='btn vm-btn vm-btn-primary' id="buttonSubmit"><spring:message code='lbl.create' text="Create"/></button>
+			            </c:otherwise>
+			        </c:choose>
 			    </div>
 		    </div>
 		</div>
@@ -71,8 +79,14 @@
 </div>
 </form:form>
 <script>
-	$('#buttonSubmit').click(function(e) {
-		if ($('form').valid()) {
+	$('#buttonSubmit, .btn-wf-primary').click(function(e) {
+		if ($(this).hasClass('btn-wf-primary')) {
+			$('#workFlowAction').val(this.id || this.value);
+		}
+		if (typeof syncContractorCreateBeforeSubmit === 'function') {
+			syncContractorCreateBeforeSubmit();
+		}
+		if ($('form').valid() && (typeof validateContractorCreateForm !== 'function' || validateContractorCreateForm())) {
 		} else {
 			e.preventDefault();
 		}
