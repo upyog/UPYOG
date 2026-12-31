@@ -308,12 +308,12 @@ public class VendorMasterValidator {
         if (v.isActive() && v.getPanNo() != null && v.getPanNo().equalsIgnoreCase(other.getPanNo())) {
             throw new CustomException("VC06.panNo", "Active vendor already uses PAN");
         }
-        if (v.getBankAccountNumber() != null && v.getBankAccountNumber().equals(other.getBankAccountNumber())) {
-            warnings.add("VC06: Bank account already in use");
+        if (v.isActive() && v.getBankAccountNumber() != null && v.getBankAccountNumber().equals(other.getBankAccountNumber())) {
+            throw new CustomException("VC06.bankAccountNumber", "Active vendor already uses bank account number");
         }
-        if (normalizedName(v.getName()).equals(normalizedName(other.getName()))
+        if (v.isActive() && normalizedName(v.getName()).equals(normalizedName(other.getName()))
                 && Objects.equals(v.getVendorMobileNumber(), other.getVendorMobileNumber())) {
-            warnings.add("VC06: Name and mobile match another vendor");
+            throw new CustomException("VC06.vendorMobileNumber", "Active vendor already uses same name and mobile number");
         }
     }
 
