@@ -11,6 +11,10 @@ import ModeOfExecutionSearch from "./ModeOfExecution/ModeOfExecutionSearch";
 import ModeOfExecution from "./ModeOfExecution/ModeOfExecution";
 import ModeOfExecutionDetails from "./ModeOfExecution/ModeOfExecutionDetails";
 import ModeOfExecutionAcknowledgement from "./ModeOfExecution/ModeOfExecutionAcknowledgement";
+import VendorSearch from "./VendorMaster/VendorSearch";
+import VendorForm from "./VendorMaster/VendorForm";
+import VendorDetails from "./VendorMaster/VendorDetails";
+import VendorApprovals from "./VendorMaster/VendorApprovals";
 
 const EmployeeApp = ({ path }) => {
     const basePath = path?.includes("/inbox") ? path.replace(/\/inbox.*$/, "") : (path || "/works-ui/employee/works");
@@ -26,6 +30,11 @@ const EmployeeApp = ({ path }) => {
                 <Route path="mode-of-execution/acknowledgement/:moeNumber" element={<PrivateRoute><ModeOfExecutionAcknowledgement parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="mode-of-execution/details/:componentId" element={<PrivateRoute><ModeOfExecutionDetails parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="mode-of-execution/:componentId" element={<PrivateRoute><ModeOfExecution parentRoute={basePath} /></PrivateRoute>} />
+                <Route path="vendor-master" element={<PrivateRoute><VendorSearch parentRoute={basePath} /></PrivateRoute>} />
+                <Route path="vendor-master/create" element={<PrivateRoute><VendorForm parentRoute={basePath} mode="create" /></PrivateRoute>} />
+                <Route path="vendor-master/modify/:code" element={<PrivateRoute><VendorForm parentRoute={basePath} mode="edit" /></PrivateRoute>} />
+                <Route path="vendor-master/details/:code" element={<PrivateRoute><VendorDetails parentRoute={basePath} /></PrivateRoute>} />
+                <Route path="vendor-master/approvals" element={<PrivateRoute><VendorApprovals parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="acknowledgement" element={<PrivateRoute><ActionPlanAcknowledgement parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="acknowledgement/:applicationNumber" element={<PrivateRoute><ActionPlanAcknowledgement parentRoute={basePath} /></PrivateRoute>} />
                 <Route path="*" element={<Navigate to={`${basePath}/inbox`} replace />} />

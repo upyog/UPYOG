@@ -15,15 +15,19 @@ const useInboxMobileCardsData = ({  table }) => {
       [t("EDCR_COMMON_TABLE_APPL_NAME")]: owner,
       [t("EDCR_COMMON_TABLE_SCRUTINY_NO")]: edcrNumber,
       [t("EDCR_COMMON_TABLE_COL_STATUS")]: (status === "Accepted" ? <span className="sla-cell-success obps-use-inbox-mobile-cards-data-container-padding">{status}</span> : <span className="sla-cell-error obps-use-inbox-mobile-cards-data-container-padding">{status}</span>),
-      [t("BPA_UPLOADED_PLAN_DXF")]: (
-        <a href={`${dxfFileurl}`}>
+      [t("BPA_UPLOADED_PLAN_DXF")]: dxfFileurl ? (
+        <a href={dxfFileurl} download={`${applicationId || "plan"}.dxf`}>
           <span className="link">{t("BPA_DOWNLOAD")}</span>
         </a>
+      ) : (
+        "NA"
       ),
-      [t("EDCR_SCUTINY_REPORT")]: (
-        <a href={`${planReportUrl}`}>
+      [t("EDCR_SCUTINY_REPORT")]: planReportUrl ? (
+        <a href={planReportUrl} download={`${applicationId || "scrutiny-report"}.pdf`}>
           <span className="link">{t("BPA_DOWNLOAD")}</span>
         </a>
+      ) : (
+        "NA"
       ),
     })
   );

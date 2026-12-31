@@ -119,6 +119,8 @@ export default function CreateActionPlan({ parentRoute = "/works-ui/employee/wor
                 onSubmit={handleSubmit}
                 onCancel={handleBack}
                 onDirtyChange={setDirty}
+                uploadModule="WORKS"
+                persistKey={`WORKS_CREATE_ACTION_PLAN_${tenantId}`}
             />
         </div>
     );

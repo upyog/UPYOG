@@ -85,6 +85,7 @@ const setupLibraries = (Library, props) => {
 const initLibraries = () => {
   setupLibraries("SessionStorage", Storage);
   setupLibraries("PersistantStorage", PersistantStorage);
+  setupLibraries("LocalStorage", PersistantStorage);
   setupLibraries("UserService", UserService);
   setupLibraries("ULBService", ULBService);
   setupLibraries("Config", { mergeConfig });
