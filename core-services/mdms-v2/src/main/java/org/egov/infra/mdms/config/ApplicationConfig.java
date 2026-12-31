@@ -69,6 +69,15 @@ public class ApplicationConfig {
 
     @Value("${theme.config.workflow.business.service}")
     private String themeConfigBusinessService;
+    
+	@Value("${lgd.api.base-url}")
+	private String baseUrl;
+	@Value("${lgd.kafka.topic.state}")
+	private String stateTopic;
+	@Value("${lgd.kafka.topic.district}")
+	private String districtTopic;
+	@Value("${lgd.kafka.topic.ulb}")
+	private String ulbTopic;
 
     
 
