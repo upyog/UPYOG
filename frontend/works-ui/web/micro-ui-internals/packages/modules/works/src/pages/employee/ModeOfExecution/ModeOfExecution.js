@@ -350,6 +350,8 @@ export default function ModeOfExecution({ parentRoute = "/works-ui/employee/work
         onSubmit={handleSubmit}
         onCancel={handleBack}
         onDirtyChange={setDirty}
+        uploadModule="WORKS"
+        persistKey={`WORKS_MOE_${tenantId}_${compNumber}`}
         readOnly={status === "SUBMITTED"}
       />
 

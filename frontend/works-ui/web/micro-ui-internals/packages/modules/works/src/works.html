@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vendor Master – Works Management</title>
+    <style>
+        :root {
+            --pri: #0b4f8a;
+            --pri-d: #083a66;
+            --acc: #f47738;
+            --bg: #f2f4f7;
+            --card: #fff;
+            --bd: #d6d9dd;
+            --txt: #1f2937;
+            --mut: #6b7280;
+            --ok: #1a7f4b;
+            --warn: #b7791f;
+            --err: #c62828
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--txt);
+            font-size: 14px
+        }
+
+        header {
+            background: var(--pri);
+            color: #fff;
+            padding: 10px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px
+        }
+
+        header h1 {
+            font-size: 18px;
+            margin: 0;
+            font-weight: 600
+        }
+
+        header small {
+            opacity: .8;
+            display: block;
+            font-weight: 400;
+            font-size: 12px
+        }
+
+        .ctrl {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .ctrl label {
+            font-size: 12px;
+            opacity: .9;
+            margin-right: 4px
+        }
+
+        .ctrl select {
+            padding: 4px 6px;
+            border-radius: 4px;
+            border: 0
+        }
+
+        nav {
+            background: #fff;
+            border-bottom: 1px solid var(--bd);
+            display: flex;
+            padding: 0 24px
+        }
+
+        nav button {
+            background: none;
+            border: 0;
+            padding: 14px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            color: var(--mut);
+            border-bottom: 3px solid transparent
+        }
+
+        nav button.active {
+            color: var(--pri);
+            border-color: var(--acc);
+            font-weight: 600
+        }
+
+        nav .badge {
+            background: var(--acc);
+            color: #fff;
+            border-radius: 10px;
+            padding: 1px 7px;
+            font-size: 11px;
+            margin-left: 6px
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 16px
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 16px
+        }
+
+        .card h2 {
+            margin: 0 0 4px;
+            font-size: 17px;
+            color: var(--pri)
+        }
+
+        .card .sub {
+            color: var(--mut);
+            margin-bottom: 14px;
+            font-size: 13px
+        }
+
+        .banner {
+            padding: 9px 12px;
+            border-radius: 4px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            border-left: 4px solid
+        }
+
+        .banner.info {
+            background: #e8f1fa;
+            border-color: var(--pri)
+        }
+
+        .banner.warn {
+            background: #fff6e5;
+            border-color: var(--warn)
+        }
+
+        .banner.err {
+            background: #fdecea;
+            border-color: var(--err)
+        }
+
+        fieldset {
+            border: 1px solid var(--bd);
+            border-radius: 6px;
+            margin: 0 0 16px;
+            padding: 12px 16px 4px
+        }
+
+        legend {
+            padding: 0 8px;
+            font-weight: 600;
+            color: var(--pri);
+            font-size: 13px
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 24px
+        }
+
+        @media(max-width:760px) {
+            .grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        .row2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 12px
+        }
+
+        .addr h4 {
+            margin: 0 0 10px;
+            color: var(--pri);
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-bottom: 1px dashed var(--bd);
+            padding-bottom: 6px
+        }
+
+        .addr h4 label {
+            font-weight: 400;
+            font-size: 12px;
+            color: var(--txt);
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            cursor: pointer
+        }
+
+        .fld {
+            margin-bottom: 14px
+        }
+
+        .fld.full {
+            grid-column: 1/-1
+        }
+
+        .fld>label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 13px
+        }
+
+        .req {
+            color: var(--err)
+        }
+
+        .opt {
+            color: var(--mut);
+            font-weight: 400;
+            font-size: 12px
+        }
+
+        input[type=text],
+        input[type=email],
+        input[type=tel],
+        input[type=url],
+        select,
+        textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--bd);
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            background: #fff
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: 2px solid #9cc3e6;
+            border-color: var(--pri)
+        }
+
+        input[readonly],
+        select[disabled],
+        textarea[readonly] {
+            background: #eef0f3;
+            color: #555
+        }
+
+        .fld.bad input,
+        .fld.bad select,
+        .fld.bad textarea {
+            border-color: var(--err);
+            background: #fff8f8
+        }
+
+        .msg {
+            color: var(--err);
+            font-size: 12px;
+            margin-top: 3px;
+            min-height: 0
+        }
+
+        .hint {
+            color: var(--mut);
+            font-size: 12px;
+            margin-top: 3px
+        }
+
+        .radios {
+            display: flex;
+            gap: 18px;
+            padding: 6px 0;
+            flex-wrap: wrap
+        }
+
+        .radios label {
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer
+        }
+
+        .tag {
+            font-size: 10px;
+            background: #dbeafe;
+            color: var(--pri);
+            border-radius: 3px;
+            padding: 1px 5px;
+            margin-left: 6px;
+            font-weight: 600
+        }
+
+        .tag.auto {
+            background: #dcf3e6;
+            color: var(--ok)
+        }
+
+        .prev {
+            font-size: 12px;
+            color: var(--mut);
+            margin-top: 3px
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            margin-top: 6px
+        }
+
+        button.btn {
+            padding: 9px 18px;
+            border-radius: 4px;
+            border: 1px solid var(--pri);
+            background: #fff;
+            color: var(--pri);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600
+        }
+
+        button.btn:hover {
+            background: #eef5fb
+        }
+
+        button.btn.p {
+            background: var(--pri);
+            color: #fff
+        }
+
+        button.btn.p:hover {
+            background: var(--pri-d)
+        }
+
+        button.btn.d {
+            border-color: var(--err);
+            color: var(--err)
+        }
+
+        button.btn.d:hover {
+            background: #fdecea
+        }
+
+        button.btn.sm {
+            padding: 4px 10px;
+            font-size: 12px
+        }
+
+        button.btn:disabled {
+            opacity: .45;
+            cursor: not-allowed
+        }
+
+        .searchbar {
+            display: grid;
+            grid-template-columns: 200px 1fr 1fr auto;
+            gap: 14px;
+            align-items: end
+        }
+
+        @media(max-width:760px) {
+            .searchbar {
+                grid-template-columns: 1fr
+            }
+        }
+
+        .searchbar .fld {
+            margin: 0
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px
+        }
+
+        th {
+            background: #eaf0f6;
+            text-align: left;
+            padding: 9px 8px;
+            border-bottom: 2px solid var(--bd);
+            white-space: nowrap
+        }
+
+        td {
+            padding: 9px 8px;
+            border-bottom: 1px solid #e6e8eb;
+            vertical-align: middle
+        }
+
+        tr:hover td {
+            background: #fafcff
+        }
+
+        .tblwrap {
+            overflow-x: auto
+        }
+
+        .pill {
+            display: inline-block;
+            border-radius: 10px;
+            padding: 2px 9px;
+            font-size: 11px;
+            font-weight: 600
+        }
+
+        .pill.Active,
+        .pill.Approved {
+            background: #dcf3e6;
+            color: var(--ok)
+        }
+
+        .pill.Inactive {
+            background: #e5e7eb;
+            color: #4b5563
+        }
+
+        .pill.Blacklisted {
+            background: #fde2e0;
+            color: var(--err)
+        }
+
+        .pill.Pending {
+            background: #fff0d1;
+            color: var(--warn)
+        }
+
+        .pill.Rejected {
+            background: #fde2e0;
+            color: var(--err)
+        }
+
+        .tools {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 16px 0 8px
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: var(--mut)
+        }
+
+        .modal-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .45);
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            overflow: auto;
+            padding: 30px 12px;
+            z-index: 50
+        }
+
+        .modal-bg.show {
+            display: flex
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 820px;
+            padding: 20px 24px
+        }
+
+        .modal h3 {
+            margin: 0 0 12px;
+            color: var(--pri)
+        }
+
+        .dl {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 24px;
+            margin-bottom: 12px
+        }
+
+        .dl div span {
+            display: block;
+            font-size: 11px;
+            color: var(--mut);
+            text-transform: uppercase;
+            letter-spacing: .3px
+        }
+
+        .dl div b {
+            font-weight: 600;
+            word-break: break-word
+        }
+
+        .diff td.new {
+            background: #e9f7ef;
+            font-weight: 600
+        }
+
+        .diff td.old {
+            background: #fdf0ef;
+            text-decoration: line-through;
+            color: #7a2a26
+        }
+
+        .tl {
+            border-left: 2px solid var(--bd);
+            margin-left: 6px;
+            padding-left: 14px
+        }
+
+        .tl div {
+            margin-bottom: 10px;
+            position: relative;
+            font-size: 13px
+        }
+
+        .tl div:before {
+            content: "";
+            position: absolute;
+            left: -20px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--pri)
+        }
+
+        .tl small {
+            color: var(--mut)
+        }
+
+        #toast {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 99
+        }
+
+        #toast div {
+            background: #1f2937;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+            max-width: 360px
+        }
+
+        #toast .ok {
+            background: var(--ok)
+        }
+
+        #toast .er {
+            background: var(--err)
+        }
+
+        #toast .wn {
+            background: var(--warn)
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        @media print {
+
+            header,
+            nav,
+            .searchbar,
+            .tools button,
+            .noprint,
+            .actions {
+                display: none !important
+            }
+
+            body {
+                background: #fff
+            }
+
+            .card {
+                border: 0
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>Vendor Master <small>Works Management · ULB Console</small></h1>
+        </div>
+        <div class="ctrl">
+            <span><label for="modeSel">Integration mode (MDMS)</label>
+                <select id="modeSel">
+                    <option value="non">Non-F&amp;A Integrated</option>
+                    <option value="fa">F&amp;A Integrated</option>
+                </select></span>
+            <span><label for="roleSel">Logged in as</label>
+                <select id="roleSel">
+                    <option value="maker">Maker (ULB Master User)</option>
+                    <option value="approver">Verifier / Approver</option>
+                    <option value="admin">ULB Administrator</option>
+                </select></span>
+        </div>
+    </header>
+
+    <nav>
+        <button data-v="formView" id="tabCreate" class="active">Create Vendor</button>
+        <button data-v="searchView" id="tabSearch">Search · View · Modify</button>
+        <button data-v="approvalView" id="tabAppr">Approvals <span class="badge" id="apprCount">0</span></button>
+    </nav>
+
+    <main>
+        <section id="formView"></section>
+
+        <section id="searchView" class="hidden">
+            <div class="card">
+                <h2>Search Vendor</h2>
+                <div class="sub">Search by Type, Name or Code. Leaving Name and Code blank lists all vendors of the
+                    selected type for the ULB.</div>
+                <div class="searchbar">
+                    <div class="fld"><label for="sType">Vendor Type <span class="req">*</span></label>
+                        <select id="sType">
+                            <option>Contractor</option>
+                            <option>Supplier</option>
+                        </select>
+                    </div>
+                    <div class="fld"><label for="sName">Name</label><input type="text" id="sName"
+                            placeholder="Registered name"></div>
+                    <div class="fld"><label for="sCode">Code</label><input type="text" id="sCode"
+                            placeholder="Vendor code"></div>
+                    <div class="actions" style="margin:0"><button class="btn" id="sClear">Clear</button><button
+                            class="btn p" id="sGo">Search</button></div>
+                </div>
+            </div>
+            <div class="card hidden" id="resultCard">
+                <div class="tools">
+                    <h2 id="resCount" style="margin:0"></h2>
+                    <div class="actions" style="margin:0"><button class="btn sm" id="btnDl">⬇ Download</button><button
+                            class="btn sm" id="btnPrint">🖶 Print</button></div>
+                </div>
+                <div class="tblwrap" id="resTable"></div>
+            </div>
+        </section>
+
+        <section id="approvalView" class="hidden">
+            <div class="card">
+                <h2>Approval Inbox</h2>
+                <div class="sub">All Create and Modify requests need approval. A new vendor is unavailable to other
+                    modules until approved; for a Modify, the last approved details stay in force.</div>
+                <div id="apprNote"></div>
+                <div class="tblwrap" id="apprTable"></div>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-bg" id="modalBg">
+        <div class="modal" id="modal"></div>
+    </div>
+    <div id="toast"></div>
+
+    <script>
+        /* ---------- MDMS-style master lists ---------- */
+        const STATES = { "Andhra Pradesh": "37", "Bihar": "10", "Chandigarh": "04", "Delhi": "07", "Gujarat": "24", "Haryana": "06", "Karnataka": "29", "Kerala": "32", "Madhya Pradesh": "23", "Maharashtra": "27", "Odisha": "21", "Punjab": "03", "Rajasthan": "08", "Tamil Nadu": "33", "Telangana": "36", "Uttar Pradesh": "09", "West Bengal": "19" };
+        const CODE2STATE = Object.fromEntries(Object.entries(STATES).map(([n, c]) => [c, n]));
+        const BANKS = { "State Bank of India": "SBIN", "HDFC Bank": "HDFC", "ICICI Bank": "ICIC", "Axis Bank": "UTIB", "Punjab National Bank": "PUNB", "Bank of Baroda": "BARB", "Canara Bank": "CNRB" };
+        const STATUSES = ["Active", "Inactive", "Blacklisted/Debarred"];
+        const ETYPES = ["Firm", "Individual", "Company", "LLP"];
+        const SENSITIVE = ["gstin", "pan", "ifsc", "acc", "bankName"];
+        const GST_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+        const isCorp = t => t === "Company" || t === "LLP";          // Company website applies only to these
+
+        /* Registration identifier depends on Type */
+        const REG = {
+            Firm: { s: "Registration No", l: "Registration No", h: "Firm registration / licence number – alphanumeric, max 21 characters", max: 21, ph: "", re: /^[A-Z0-9\-\/]{1,21}$/, m: "VC02 · Registration No must be alphanumeric, up to 21 characters" },
+            Company: { s: "CIN", l: "CIN (Corporate Identification Number)", h: "21 alphanumeric characters, e.g. U45200MH2010PTC012345", max: 21, ph: "U45200MH2010PTC012345", re: /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/, m: "VC02 · CIN must be 21 characters: L/U + 5 digits + 2-letter state + 4-digit year + 3 letters + 6 digits" },
+            LLP: { s: "LLPIN", l: "LLPIN (LLP Identification Number)", h: "Alphanumeric, e.g. AAB-1234", max: 8, ph: "AAB-1234", re: /^[A-Z]{3}-?\d{4}$/, m: "VC02 · LLPIN must be 3 letters followed by 4 digits, e.g. AAB-1234" }
+        };
+
+        /* Address blocks */
+        const AD = ["L1", "L2", "City", "State", "Pin"];
+        const ADL = { L1: "Address Line 1", L2: "Address Line 2", City: "City / Town / Village", State: "State / UT", Pin: "PIN Code" };
+        const AK = ["corr", "perm"].flatMap(p => AD.map(a => p + a));
+
+        const LABEL = { vtype: "Vendor Type", code: "Code", name: "Name", contact: "Contact Person", email: "Email ID", fax: "Fax Number", url: "Company Website URL", narr: "Narration", mobile: "Mobile Number", gstin: "GST/TIN No", gstState: "GST Registered State/UT", bankName: "Bank Name", ifsc: "IFSC Code", acc: "Bank Account Number", etype: "Type", reg: "Registration No / CIN / LLPIN", status: "Status", blReason: "Blacklist Reason", blOrder: "Order Reference", pan: "PAN No", epf: "EPF No", esi: "ESI No" };
+        AK.forEach(k => { LABEL[k] = (k.slice(0, 4) === "corr" ? "Correspondence" : "Permanent") + " – " + ADL[k.slice(4)] });
+        const addrStr = (c, p) => [c[p + "L1"], c[p + "L2"], c[p + "City"], [c[p + "State"], c[p + "Pin"]].filter(Boolean).join(" - ")].filter(Boolean).join(", ");
+
+        /* ---------- Sample data ---------- */
+        const now = () => new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+        let vendors = [
+            {
+                vtype: "Contractor", code: "CON-0001", name: "Shree Ram Constructions Pvt Ltd", prevName: "Ram Constructions",
+                corrL1: "12, MG Road", corrL2: "Near City Mall", corrCity: "Pune", corrState: "Maharashtra", corrPin: "411001",
+                permL1: "12, MG Road", permL2: "Near City Mall", permCity: "Pune", permState: "Maharashtra", permPin: "411001",
+                contact: "Ramesh Patil", email: "ramesh@shreeram.in", fax: "020-25671234", url: "https://www.shreeramconstructions.in", narr: "", mobile: "9876543210", gstin: "27ABCDE1234F1Z5", gstState: "Maharashtra", bankName: "State Bank of India", ifsc: "SBIN0001234", acc: "123456789012", etype: "Company", reg: "U45200MH2010PTC012345", status: "Active", blReason: "", blOrder: "", pan: "ABCDE1234F", epf: "", esi: "", approval: "Approved", pending: null, created: "12 Jan 2025, 10:15 am", updated: "03 Mar 2025, 02:40 pm",
+                history: [{ u: "maker01", t: "12 Jan 2025, 10:15 am", a: "Created & submitted", r: "" }, { u: "approver01", t: "12 Jan 2025, 04:00 pm", a: "Approved", r: "Documents verified" }]
+            },
+            {
+                vtype: "Contractor", code: "CON-0002", name: "Bharat Infra LLP", prevName: "",
+                corrL1: "Plot 5, Industrial Area", corrL2: "", corrCity: "Nashik", corrState: "Maharashtra", corrPin: "422007",
+                permL1: "Plot 5, Industrial Area", permL2: "", permCity: "Nashik", permState: "Maharashtra", permPin: "422007",
+                contact: "S. Kulkarni", email: "", fax: "", url: "www.bharatinfra.in", narr: "Road works", mobile: "9123456780", gstin: "27AAACB1111A1Z9", gstState: "Maharashtra", bankName: "HDFC Bank", ifsc: "HDFC0004321", acc: "9988776655", etype: "LLP", reg: "AAB-1234", status: "Inactive", blReason: "", blOrder: "", pan: "AAACB1111A", epf: "", esi: "", approval: "Approved", pending: null, created: "20 Feb 2025, 11:00 am", updated: "20 Feb 2025, 11:00 am",
+                history: [{ u: "maker01", t: "20 Feb 2025, 11:00 am", a: "Created & submitted", r: "" }, { u: "approver01", t: "20 Feb 2025, 03:10 pm", a: "Approved", r: "" }]
+            },
+            {
+                vtype: "Contractor", code: "CON-0003", name: "Prakash More", prevName: "",
+                corrL1: "Flat 3, Sai Residency", corrL2: "Kothrud", corrCity: "Pune", corrState: "Maharashtra", corrPin: "411038",
+                permL1: "Village Wadgaon", permL2: "Tal. Haveli", permCity: "Pune", permState: "Maharashtra", permPin: "412207",
+                contact: "Prakash More", email: "", fax: "", url: "", narr: "Minor repairs", mobile: "9765432101", gstin: "27ABCPM1234F1Z5", gstState: "Maharashtra", bankName: "Axis Bank", ifsc: "UTIB0001122", acc: "917010012345678", etype: "Individual", reg: "", status: "Active", blReason: "", blOrder: "", pan: "ABCPM1234F", epf: "", esi: "", approval: "Approved", pending: null, created: "02 Apr 2025, 12:20 pm", updated: "02 Apr 2025, 12:20 pm",
+                history: [{ u: "maker01", t: "02 Apr 2025, 12:20 pm", a: "Created & submitted", r: "" }, { u: "approver01", t: "02 Apr 2025, 04:45 pm", a: "Approved", r: "" }]
+            },
+            {
+                vtype: "Supplier", code: "SUP-0001", name: "Metro Cement Traders", prevName: "",
+                corrL1: "Shop 4, APMC Market", corrL2: "Gultekdi", corrCity: "Pune", corrState: "Maharashtra", corrPin: "411037",
+                permL1: "Shop 4, APMC Market", permL2: "Gultekdi", permCity: "Pune", permState: "Maharashtra", permPin: "411037",
+                contact: "Anil Shah", email: "anil@metrocement.in", fax: "020-24261122", url: "", narr: "Cement & aggregates", mobile: "9822012345", gstin: "27AAHFM2222B1Z3", gstState: "Maharashtra", bankName: "ICICI Bank", ifsc: "ICIC0000567", acc: "004501234567", etype: "Firm", reg: "REG-88123", status: "Active", blReason: "", blOrder: "", pan: "AAHFM2222B", epf: "", esi: "", approval: "Pending Approval", pending: {}, created: "05 May 2025, 09:30 am", updated: "05 May 2025, 09:30 am",
+                history: [{ u: "maker01", t: "05 May 2025, 09:30 am", a: "Created & submitted", r: "" }]
+            }
+        ];
+        /* Mock F&A vendor master (used only in F&A Integrated mode) */
+        const FA_MASTER = {
+            "FA-1001": {
+                vtype: "Supplier", code: "FA-1001", name: "Konkan Steel Works Pvt Ltd",
+                corrL1: "Plot 9, MIDC", corrL2: "Mirjole", corrCity: "Ratnagiri", corrState: "Maharashtra", corrPin: "415639",
+                permL1: "Plot 9, MIDC", permL2: "Mirjole", permCity: "Ratnagiri", permState: "Maharashtra", permPin: "415639",
+                mobile: "9890011223", gstin: "27AABCK3333C1Z1", gstState: "Maharashtra", pan: "AABCK3333C", bankName: "Bank of Baroda", ifsc: "BARB0RATNAG", acc: "2233445566778", etype: "Company", contact: "V. Naik"
+            }
+        };
+
+        let role = "maker", mode = "non", editing = null, lastResults = [], faFetched = [];
+        const $ = s => document.querySelector(s);
+        const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+        /* ---------- helpers ---------- */
+        function toast(m, t = "ok") { const d = document.createElement("div"); d.className = t; d.textContent = m; $("#toast").appendChild(d); setTimeout(() => d.remove(), 4200) }
+        const canUnmask = () => role === "approver" || role === "admin";   // VC10
+        function mask(k, v) { if (!v || canUnmask() || !SENSITIVE.includes(k)) return v || "—"; return v.length <= 4 ? "••••" : "•".repeat(v.length - 4) + v.slice(-4) }
+        const cur = v => v.pending && Object.keys(v.pending).length ? { ...v, ...v.pending } : v;
+        const apprCls = a => a === "Pending Approval" ? "Pending" : a;
+        const statCls = s => s === "Blacklisted/Debarred" ? "Blacklisted" : s;
+
+        /* ---------- navigation ---------- */
+        function show(id) {
+            ["formView", "searchView", "approvalView"].forEach(x => $("#" + x).classList.toggle("hidden", x !== id));
+            document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.v === id));
+            if (id === "approvalView") renderApprovals();
+            if (id === "formView" && !editing) renderForm("create")
+        }
+        document.querySelectorAll("nav button").forEach(b => b.onclick = () => { if (b.dataset.v === "formView") editing = null; show(b.dataset.v) });
+        $("#roleSel").onchange = e => { role = e.target.value; editing = null; refreshAll() };
+        $("#modeSel").onchange = e => { mode = e.target.value; editing = null; faFetched = []; refreshAll() };
+        function refreshAll() {
+            renderForm("create"); closeModal(); if (lastResults.length || $("#resultCard").classList.contains("hidden") === false) doSearch(true); renderApprovals();
+            $("#tabCreate").classList.toggle("hidden", role !== "maker");
+            if (role !== "maker" && !$("#formView").classList.contains("hidden")) show("searchView");
+            $("#apprCount").textContent = vendors.filter(v => v.approval === "Pending Approval").length
+        }
+
+        /* ---------- FORM ---------- */
+        function radio(name, opts, val, dis) { return `<div class="radios">${opts.map(o => `<label><input type="radio" name="${name}" value="${o}" ${val === o ? "checked" : ""} ${dis ? "disabled" : ""}> ${o}</label>`).join("")}</div>` }
+        function fld(k, html, o = {}) { return `<div class="fld ${o.full ? "full" : ""}" id="w_${k}"><label for="${k}">${o.label || LABEL[k]}${o.req ? ' <span class="req">*</span>' : ""}${o.opt ? ' <span class="opt">(optional)</span>' : ""}${o.tag ? '<span class="tag">F&amp;A</span>' : ""}${o.extra || ""}</label>${html}${o.hint ? `<div class="hint">${o.hint}</div>` : ""}<div class="msg" id="e_${k}"></div></div>` }
+
+        function renderForm(m, v) {
+            const isEdit = m === "edit", d = v ? cur(v) : { vtype: "Contractor", etype: "Firm", status: "Active" };
+            const fa = mode === "fa", FL = isEdit ? [] : faFetched;
+            const ro = k => fa && FL.includes(k) ? "readonly" : "";
+            const tg = k => fa && FL.includes(k);
+            const inp = (k, max, ex = "") => `<input type="text" id="${k}" maxlength="${max}" value="${esc(d[k])}" ${ro(k)} ${ex}>`;
+            const sel = (k, arr, ph) => `<select id="${k}" ${tg(k) ? "disabled" : ""}><option value="">${ph}</option>${arr.map(o => `<option ${d[k] === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+            const addrBlock = (p, title, xtra) => `<div class="addr"><h4><span>${title}</span>${xtra || ""}</h4>
+      ${fld(p + "L1", inp(p + "L1", 100), { req: 1, label: ADL.L1, hint: "House / Flat / Building no., Street", tag: tg(p + "L1") })}
+      ${fld(p + "L2", inp(p + "L2", 80), { label: ADL.L2, hint: "Area / Locality / Landmark (optional)", tag: tg(p + "L2") })}
+      ${fld(p + "City", inp(p + "City", 40), { req: 1, label: ADL.City, tag: tg(p + "City") })}
+      <div class="row2">
+        ${fld(p + "State", sel(p + "State", Object.keys(STATES), "Select"), { req: 1, label: ADL.State, tag: tg(p + "State") })}
+        ${fld(p + "Pin", `<input type="text" inputmode="numeric" id="${p}Pin" maxlength="6" value="${esc(d[p + "Pin"])}" ${ro(p + "Pin")}>`, { req: 1, label: ADL.Pin, hint: "6 digits", tag: tg(p + "Pin") })}
+      </div></div>`;
+
+            $("#formView").innerHTML = `
+  <div class="card">
+    <h2>${isEdit ? "Modify Vendor – " + esc(d.code) : "Create Vendor"}</h2>
+    <div class="sub">${isEdit ? "Code and Vendor Type are read-only. All other fields are editable under the same validations as Create." : "Fields marked <span class='req'>*</span> are mandatory. On submit the request goes for approval with status <b>Pending Approval</b>."}</div>
+    ${fa ? `<div class="banner info"><b>F&amp;A Integrated mode.</b> Existing vendors are fetched from Finance &amp; Accounts and are not re-entered. New vendors are created here and reflected in F&amp;A after approval.
+       ${isEdit ? "" : `<div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="text" id="faCode" placeholder="Enter F&A vendor code (try FA-1001)" style="max-width:300px"><button type="button" class="btn sm p" id="faGo">Fetch from F&amp;A</button><span id="faMsg" class="hint"></span></div>`}</div>` : ""}
+    ${isEdit && v.approval === "Rejected" ? `<div class="banner err"><b>Returned by approver:</b> ${esc(v.history[v.history.length - 1].r)} — correct and re-submit.</div>` : ""}
+    ${isEdit ? `<div class="banner warn">Changes to <b>GST/TIN, PAN or Bank details</b> create a new version, are audited and need verification (VC08). The last approved details stay in force until approval.</div>` : ""}
+    <form id="vForm" novalidate>
+
+    <fieldset><legend>Vendor Identity</legend><div class="grid">
+      ${fld("vtype", radio("vtype", ["Contractor", "Supplier"], d.vtype, isEdit), { req: 1 })}
+      ${fld("code", inp("code", 50, isEdit ? "readonly" : ""), { req: 1, hint: "Unique identifier (max 50, alphanumeric)", tag: tg("code") })}
+      ${fld("name", inp("name", 50), { req: 1, hint: "Registered name of the firm / individual (max 50)", tag: tg("name") })}
+      ${fld("etype", radio("etype", ETYPES, d.etype || "Firm"), { req: 1, hint: "Individual: no registration no. · Company: CIN + website · LLP: LLPIN + website · Firm: registration no." })}
+      ${isEdit ? `<div class="fld"><label>Previous Name</label><input type="text" value="${esc(d.prevName || "—")}" readonly><div class="prev">Shown read-only next to the current name.</div></div>` : ""}
+      ${fld("reg", `<input type="text" id="reg" maxlength="21" value="${esc(d.reg)}" style="text-transform:uppercase" ${ro("reg")}>`, { req: 1, label: '<span id="regLbl">Registration No</span>', hint: '<span id="regHint"></span>' })}
+      ${fld("status", sel("status", STATUSES, "Select status"), { req: 1, hint: isEdit && role === "admin" ? "Admins can also use “Change Status” below." : "" })}
+      <div class="fld hidden" id="blBox" style="grid-column:1/-1"><div class="grid" style="gap:0 24px">
+        ${fld("blReason", `<input type="text" id="blReason" maxlength="250" value="${esc(d.blReason)}">`, { req: 1 })}
+        ${fld("blOrder", `<input type="text" id="blOrder" maxlength="100" value="${esc(d.blOrder)}">`, { req: 1 })}</div></div>
+    </div></fieldset>
+
+    <fieldset><legend>Address Details</legend><div class="grid">
+      ${addrBlock("corr", "Correspondence Address")}
+      ${addrBlock("perm", "Permanent Address", `<label><input type="checkbox" id="sameAddr"> Same as correspondence</label>`)}
+    </div></fieldset>
+
+    <fieldset><legend>Contact Details</legend><div class="grid">
+      ${fld("contact", inp("contact", 100), { req: 1, hint: "Max 100 characters", tag: tg("contact") })}
+      ${fld("mobile", `<input type="tel" id="mobile" maxlength="12" value="${esc(d.mobile)}" ${ro("mobile")}>`, { req: 1, hint: "10 digits starting 6–9 (configurable). Used for SMS alerts.", tag: tg("mobile") })}
+      ${fld("email", `<input type="email" id="email" maxlength="250" value="${esc(d.email)}">`, { opt: 1, hint: "Used for work and payment notifications" })}
+      ${fld("fax", `<input type="tel" id="fax" maxlength="20" value="${esc(d.fax)}" placeholder="e.g. 020-25671234">`, { opt: 1, hint: "STD code and number; digits, space, hyphen or leading + only" })}
+      ${fld("url", `<input type="url" id="url" maxlength="250" value="${esc(d.url)}" placeholder="https://www.example.com">`, { opt: 1, hint: "Applicable to Company and LLP only. e.g. https://www.example.com" })}
+      ${fld("narr", `<textarea id="narr" rows="2">${esc(d.narr)}</textarea>`, { opt: 1, hint: "Plain-text remarks" })}
+    </div></fieldset>
+
+    <fieldset><legend>Statutory Details</legend><div class="grid">
+      ${fld("gstin", inp("gstin", 15, 'style="text-transform:uppercase"'), { req: 1, hint: "15 characters, e.g. 27ABCDE1234F1Z5. PAN and State/UT are filled from this number.", tag: tg("gstin") })}
+      <div></div>
+      ${fld("pan", inp("pan", 10, 'style="text-transform:uppercase"'), { req: 1, hint: "Auto-filled from GSTIN (characters 3–12). Pattern AAAAA9999A.", tag: tg("pan"), extra: '<span class="tag auto hidden" id="tag_pan">Auto from GSTIN</span>' })}
+      ${fld("gstState", sel("gstState", Object.keys(STATES), "Select State/UT"), { req: 1, hint: "Auto-filled from the first two digits of GSTIN", tag: tg("gstState"), extra: '<span class="tag auto hidden" id="tag_gstState">Auto from GSTIN</span>' })}
+      ${fld("epf", inp("epf", 30), { opt: 1, hint: "Format as configured" })}
+      ${fld("esi", inp("esi", 30), { opt: 1, hint: "Format as configured" })}
+    </div></fieldset>
+
+    <fieldset><legend>Bank Details</legend><div class="grid">
+      ${fld("bankName", sel("bankName", Object.keys(BANKS), "Select bank"), { opt: 1, tag: tg("bankName") })}
+      ${fld("ifsc", inp("ifsc", 11, 'style="text-transform:uppercase"'), { req: 1, hint: "4 letters + 0 + 6 alphanumerics; must match bank", tag: tg("ifsc") })}
+      ${fld("acc", `<input type="text" inputmode="numeric" id="acc" maxlength="18" value="${esc(d.acc)}" ${ro("acc")}>`, { req: 1, hint: "9–18 digits", tag: tg("acc") })}
+    </div></fieldset>
+
+    <div class="actions">
+      ${isEdit ? `<button type="button" class="btn" id="bHist">View History</button>
+        ${role === "admin" ? `<button type="button" class="btn" id="bStat">Change Status</button>` : ""}
+        <button type="button" class="btn d" id="bCancel">Cancel</button>
+        <button type="submit" class="btn p">Save &amp; Forward for Approval</button>`
+                    : `<button type="button" class="btn" id="bReset">Reset</button><button type="submit" class="btn p">Forward for Approval</button>`}
+    </div></form>
+  </div>`;
+            if (role !== "maker" && !isEdit) {
+                $("#vForm").querySelectorAll("input,select,textarea,button").forEach(e => e.disabled = true);
+                $("#formView").insertAdjacentHTML("afterbegin", `<div class="banner warn">Only a Maker (ULB Master User) can create vendors. Switch role in the header to try this screen.</div>`)
+            }
+            wireForm(isEdit, v);
+        }
+
+        /* Registration field and Company URL follow the selected Type */
+        function onEtype(user) {
+            const t = (document.querySelector("input[name=etype]:checked") || {}).value || "Firm";
+            const w = $("#w_reg"), u = $("#w_url");
+            // Company website – only for Company / LLP
+            u.classList.toggle("hidden", !isCorp(t));
+            if (!isCorp(t)) { $("#url").value = ""; u.classList.remove("bad"); $("#e_url").textContent = "" }
+            // Registration identifier
+            if (t === "Individual") { w.classList.add("hidden"); $("#reg").value = ""; w.classList.remove("bad"); $("#e_reg").textContent = ""; return }
+            const R = REG[t]; w.classList.remove("hidden");
+            $("#regLbl").textContent = R.l; $("#regHint").textContent = R.h; $("#reg").maxLength = R.max; $("#reg").placeholder = R.ph;
+            if (user) { $("#reg").value = ""; w.classList.remove("bad"); $("#e_reg").textContent = "" }
+        }
+
+        /* PAN + State auto-derived from GSTIN */
+        function deriveFromGst() {
+            const gEl = $("#gstin"), g = gEl.value.trim().toUpperCase();
+            if (gEl.value !== g && !gEl.readOnly) gEl.value = g;
+            const pan = $("#pan"), st = $("#gstState"), faL = k => mode === "fa" && faFetched.includes(k);
+            const unlock = (el, k) => {
+                if (el.dataset.auto) { el.value = ""; delete el.dataset.auto }
+                if (!faL(k)) { if (el.tagName === "SELECT") el.disabled = false; else el.readOnly = false }
+                $("#tag_" + k).classList.add("hidden")
+            };
+            if (GST_RE.test(g)) {
+                pan.value = g.slice(2, 12); pan.readOnly = true; pan.dataset.auto = "1"; $("#tag_pan").classList.remove("hidden");
+                $("#w_pan").classList.remove("bad"); $("#e_pan").textContent = "";
+                const sn = CODE2STATE[g.slice(0, 2)];
+                if (sn) { st.value = sn; st.disabled = true; st.dataset.auto = "1"; $("#tag_gstState").classList.remove("hidden"); $("#w_gstState").classList.remove("bad"); $("#e_gstState").textContent = "" }
+                else { unlock(st, "gstState"); $("#e_gstState").textContent = "GST state code " + g.slice(0, 2) + " is not in the State/UT list – select manually" }
+            } else { unlock(pan, "pan"); unlock(st, "gstState") }
+        }
+
+        function wireForm(isEdit, v) {
+            const f = $("#vForm");
+            const toggleBL = () => $("#blBox").classList.toggle("hidden", $("#status").value !== "Blacklisted/Debarred");
+            $("#status").onchange = toggleBL; toggleBL();
+            ["code", "gstin", "pan", "ifsc", "epf", "esi", "reg"].forEach(k => { const e = $("#" + k); e && e.addEventListener("blur", () => e.value = e.value.trim().toUpperCase()) });
+            ["mobile", "acc", "corrPin", "permPin"].forEach(k => $("#" + k).addEventListener("input", e => e.target.value = e.target.value.replace(/\D/g, "")));
+            $("#fax").addEventListener("input", e => e.target.value = e.target.value.replace(/[^\d+\-\s]/g, ""));
+            $("#url").addEventListener("blur", e => e.target.value = e.target.value.trim());
+            // type -> registration identifier + website
+            document.querySelectorAll("input[name=etype]").forEach(r => r.addEventListener("change", () => onEtype(true)));
+            onEtype(false);
+            // GST -> PAN & State
+            $("#gstin").addEventListener("input", deriveFromGst); deriveFromGst();
+            // same-as-correspondence
+            const syncPerm = () => AD.forEach(a => { $("#perm" + a).value = $("#corr" + a).value });
+            const lockPerm = on => AD.forEach(a => {
+                const e = $("#perm" + a), k = "perm" + a, faLock = mode === "fa" && faFetched.includes(k) && !isEdit;
+                if (e.tagName === "SELECT") e.disabled = on || faLock; else e.readOnly = on || faLock
+            });
+            $("#sameAddr").onchange = e => { if (e.target.checked) { syncPerm(); lockPerm(true) } else lockPerm(false) };
+            AD.forEach(a => $("#corr" + a).addEventListener("input", () => { if ($("#sameAddr").checked) syncPerm() }));
+            if (v) { const c = cur(v); if (c.corrL1 && AD.every(a => c["corr" + a] === c["perm" + a])) { $("#sameAddr").checked = true; lockPerm(true) } }
+            // clear errors on input
+            f.querySelectorAll("input,select,textarea").forEach(e => e.addEventListener("input", () => { const w = e.closest(".fld"); if (w) { w.classList.remove("bad"); const m = w.querySelector(".msg"); if (m) m.textContent = "" } }));
+            f.onsubmit = ev => { ev.preventDefault(); submitForm(isEdit, v) };
+            if (isEdit) {
+                $("#bCancel").onclick = () => { editing = null; show("searchView"); toast("Closed without saving", "wn") };
+                $("#bHist").onclick = () => openHistory(v); const bs = $("#bStat"); if (bs) bs.onclick = () => openStatus(v)
+            }
+            else {
+                $("#bReset").onclick = () => { faFetched = []; renderForm("create") };
+                const g = $("#faGo"); if (g) g.onclick = faFetch
+            }
+        }
+
+        function faFetch() {
+            const c = $("#faCode").value.trim().toUpperCase(), r = FA_MASTER[c];
+            if (!r) { $("#faMsg").textContent = "Not found in F&A – enter details manually; the vendor will be created in F&A after approval."; faFetched = []; return }
+            faFetched = Object.keys(r).filter(k => k !== "vtype");
+            renderForm("create", { status: "Active", ...r, pending: {} });
+            toast("Vendor details fetched from F&A. Fill the Works-only fields (e.g. CIN, Status).", "ok");
+        }
+
+        /* ---------- VALIDATION (VC01–VC12) ---------- */
+        function collect() {
+            const g = k => ($("#" + k)?.value || "").trim();
+            const o = {};["code", "name", "contact", "email", "fax", "url", "narr", "mobile", "gstin", "gstState", "bankName", "ifsc", "acc", "reg", "status", "pan", "epf", "esi", "blReason", "blOrder", ...AK].forEach(k => o[k] = g(k));
+            ["code", "gstin", "pan", "ifsc", "epf", "esi", "reg"].forEach(k => o[k] = o[k].toUpperCase());
+            o.vtype = $("input[name=vtype]:checked")?.value; o.etype = $("input[name=etype]:checked")?.value;
+            if (o.etype === "Individual") o.reg = "";
+            if (!isCorp(o.etype)) o.url = "";            // website only for Company / LLP
+            return o
+        }
+
+        function validate(d, selfCode) {
+            const E = {}, W = [];
+            ["vtype", "code", "name", "contact", "mobile", "gstin", "gstState", "ifsc", "acc", "etype", "status", "pan"].forEach(k => { if (!d[k]) E[k] = `VC01 · ${LABEL[k]} is mandatory` });
+            ["corr", "perm"].forEach(p => ["L1", "City", "State", "Pin"].forEach(a => { const k = p + a; if (!d[k]) E[k] = `VC01 · ${LABEL[k]} is mandatory` }));
+            ["corrPin", "permPin"].forEach(k => { if (d[k] && !E[k] && !/^[1-9]\d{5}$/.test(d[k])) E[k] = "VC02 · PIN Code must be 6 digits and cannot start with 0" });
+            // registration identifier by Type
+            if (d.etype && d.etype !== "Individual") {
+                const R = REG[d.etype];
+                if (!d.reg) E.reg = `VC01 · ${R.s} is mandatory`;
+                else if (!R.re.test(d.reg)) E.reg = R.m
+            }
+            if (d.mobile && !/^[6-9]\d{9}$/.test(d.mobile)) E.mobile = "VC02 · Mobile must be 10 digits starting with 6–9";
+            if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) E.email = "VC02 · Enter a valid email address";
+            // optional: Fax
+            if (d.fax) {
+                const digits = d.fax.replace(/\D/g, "");
+                if (!/^\+?\d[\d\s\-]*\d$/.test(d.fax) || digits.length < 6 || digits.length > 15) E.fax = "VC02 · Fax must have 6–15 digits (digits, space, hyphen, leading + allowed)"
+            }
+            // optional: Company website (Company / LLP only)
+            if (d.url && isCorp(d.etype) && !/^(https?:\/\/)?([a-z0-9]([a-z0-9\-]*[a-z0-9])?\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(d.url)) E.url = "VC02 · Enter a valid website, e.g. https://www.example.com";
+            if (d.code && !/^[A-Z0-9\-_\/]+$/.test(d.code)) E.code = "VC02 · Code allows letters, digits, - _ / only";
+            if (d.gstin && !GST_RE.test(d.gstin)) E.gstin = "VC02 · GST/TIN must be 15 characters in GSTIN format";
+            if (d.pan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(d.pan)) E.pan = "VC02 · PAN must match pattern AAAAA9999A";
+            if (d.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(d.ifsc)) E.ifsc = "VC02 · IFSC must be 4 letters, 0, then 6 alphanumerics";
+            if (d.acc && !/^\d{9,18}$/.test(d.acc)) E.acc = "VC02 · Account number must be 9–18 digits";
+            if (d.epf && !/^[A-Z0-9\/\-]{5,30}$/.test(d.epf)) E.epf = "VC02 · EPF number does not match the configured format";
+            if (d.esi && !/^\d{10,17}$/.test(d.esi)) E.esi = "VC02 · ESI number does not match the configured format";
+            // VC03
+            if (!E.gstin && d.gstState && d.gstin.slice(0, 2) !== STATES[d.gstState]) E.gstState = `VC03 · GSTIN starts with ${d.gstin.slice(0, 2)} but ${d.gstState} is code ${STATES[d.gstState]}`;
+            if (!E.gstin && !E.pan && d.pan && d.gstin.slice(2, 12) !== d.pan) E.pan = "VC03 · PAN must equal the PAN inside the GSTIN (" + d.gstin.slice(2, 12) + ")";
+            if (!E.ifsc && d.bankName && d.ifsc.slice(0, 4) !== BANKS[d.bankName]) E.ifsc = "VC02 · IFSC does not match the selected bank";
+            // VC07
+            if (d.status === "Blacklisted/Debarred") { if (!d.blReason) E.blReason = "VC07 · Reason is required for Blacklisted/Debarred"; if (!d.blOrder) E.blOrder = "VC07 · Order reference is required" }
+            // VC05 / VC06
+            const others = vendors.filter(v => v.code !== selfCode);
+            if (d.code && others.some(v => v.code.toLowerCase() === d.code.toLowerCase())) E.code = "VC05 · Vendor Code already exists";
+            const actives = others.filter(v => cur(v).status === "Active" && v.approval !== "Rejected");
+            if (d.gstin && !E.gstin && actives.some(v => cur(v).gstin === d.gstin)) E.gstin = "VC06 · An Active vendor already uses this GST/TIN";
+            if (d.pan && !E.pan && actives.some(v => cur(v).pan === d.pan)) E.pan = "VC06 · An Active vendor already uses this PAN";
+            if (d.acc && others.some(v => cur(v).acc === d.acc)) W.push("VC06 · Same Bank Account Number exists on another vendor.");
+            const nn = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (d.name && d.mobile && others.some(v => nn(cur(v).name) === nn(d.name) && cur(v).mobile === d.mobile)) W.push("VC06 · Same Name and Mobile Number exist on another vendor.");
+            return { E, W }
+        }
+
+        function showErrors(E) {
+            document.querySelectorAll(".fld.bad").forEach(x => x.classList.remove("bad")); document.querySelectorAll(".msg").forEach(x => x.textContent = "");
+            Object.entries(E).forEach(([k, m]) => { const w = $("#w_" + k); if (w) { w.classList.add("bad"); $("#e_" + k).textContent = m } });
+            const first = document.querySelector(".fld.bad"); first && first.scrollIntoView({ behavior: "smooth", block: "center" })
+        }
+
+        function submitForm(isEdit, v) {
+            const d = collect();
+            if (isEdit) { d.vtype = v.vtype; d.code = v.code }
+            if (d.status !== "Blacklisted/Debarred") { d.blReason = ""; d.blOrder = "" }
+            const { E, W } = validate(d, isEdit ? v.code : null);
+            showErrors(E);
+            if (Object.keys(E).length) { toast(Object.keys(E).length + " field(s) need correction", "er"); return }
+            if (W.length && !confirm("Warnings:\n\n" + W.join("\n") + "\n\nNothing is merged automatically. Continue and submit?")) return;
+            const user = role === "maker" ? "maker01" : role;
+            if (!isEdit) {
+                vendors.unshift({ ...d, prevName: "", approval: "Pending Approval", pending: {}, created: now(), updated: now(), history: [{ u: user, t: now(), a: "Created & submitted", r: "" }] });
+                faFetched = []; toast(`Vendor ${d.code} submitted – status: Pending Approval`); renderForm("create");
+            } else {
+                const base = v, ch = {}; Object.keys(d).forEach(k => { if (k !== "vtype" && k !== "code" && d[k] !== (base[k] ?? "")) ch[k] = d[k] });
+                if (!Object.keys(ch).length && v.approval !== "Rejected") { toast("No changes to save", "wn"); return }
+                const sens = SENSITIVE.some(k => k in ch);
+                if (ch.name) ch.prevName = base.name;
+                v.pending = ch; v.approval = "Pending Approval"; v.updated = now();
+                v.history.push({ u: user, t: now(), a: "Modified & submitted" + (sens ? " (sensitive change – new version)" : ""), r: Object.keys(ch).filter(k => k !== "prevName").map(k => LABEL[k] || k).join(", ") });
+                editing = null; toast("Changes saved and forwarded for approval. Last approved details remain in force."); show("searchView"); doSearch(true)
+            }
+            $("#apprCount").textContent = vendors.filter(v => v.approval === "Pending Approval").length
+        }
+
+        /* ---------- SEARCH ---------- */
+        function doSearch(silent) {
+            const t = $("#sType").value, n = $("#sName").value.trim().toLowerCase(), c = $("#sCode").value.trim().toLowerCase();
+            lastResults = vendors.filter(v => v.vtype === t && (!n || cur(v).name.toLowerCase().includes(n)) && (!c || v.code.toLowerCase().includes(c)));
+            $("#resultCard").classList.remove("hidden");
+            $("#resCount").textContent = `Search Results (${lastResults.length})`;
+            $("#btnDl").disabled = $("#btnPrint").disabled = !lastResults.length;
+            if (!lastResults.length) { $("#resTable").innerHTML = `<div class="empty">No records found</div>`; return }
+            $("#resTable").innerHTML = `<table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>GST/TIN No</th><th>GST State/UT</th><th>Status</th><th>Approval</th><th>Created On</th><th>Last Updated</th><th class="noprint">Actions</th></tr></thead><tbody>
+  ${lastResults.map((v, i) => {
+                const c = v; return `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${c.vtype}</td><td>${esc(mask("gstin", c.gstin))}</td><td>${esc(c.gstState)}</td>
+   <td><span class="pill ${statCls(c.status)}">${c.status}</span></td><td><span class="pill ${apprCls(c.approval)}">${c.approval}</span></td><td>${c.created}</td><td>${c.updated}</td>
+   <td class="noprint" style="white-space:nowrap"><button class="btn sm" onclick="openView(${i})">View</button> ${role === "maker" ? `<button class="btn sm p" onclick="openEdit(${i})" ${c.approval === "Pending Approval" ? 'disabled title="Awaiting approval"' : ""}>Modify</button>` : ""}</td></tr>`
+            }).join("")}</tbody></table>`
+        }
+        $("#sGo").onclick = () => doSearch();
+        $("#sClear").onclick = () => { $("#sName").value = $("#sCode").value = ""; $("#resultCard").classList.add("hidden"); lastResults = [] };
+        ["sName", "sCode"].forEach(i => $("#" + i).addEventListener("keydown", e => { if (e.key === "Enter") doSearch() }));
+
+        function openEdit(i) { const v = lastResults[i]; editing = v; show("formView"); renderForm("edit", v); window.scrollTo(0, 0) }
+
+        /* ---------- Download / Print (masked per role – VC10) ---------- */
+        $("#btnDl").onclick = () => {
+            const h = ["Code", "Name", "Type", "GST/TIN No", "GST State/UT", "Status", "Approval", "Created On", "Last Updated"];
+            const rows = lastResults.map(v => [v.code, v.name, v.vtype, mask("gstin", v.gstin), v.gstState, v.status, v.approval, v.created, v.updated]);
+            const csv = [h, ...rows].map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+            const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "vendors.csv"; a.click();
+            toast(canUnmask() ? "Downloaded" : "Downloaded – sensitive values masked for your role", "ok")
+        };
+        $("#btnPrint").onclick = () => window.print();
+
+        /* ---------- MODALS ---------- */
+        function openModal(h) { $("#modal").innerHTML = h; $("#modalBg").classList.add("show") }
+        function closeModal() { $("#modalBg").classList.remove("show") }
+        $("#modalBg").onclick = e => { if (e.target.id === "modalBg") closeModal() };
+
+        function detailGrid(c) {
+            const r = (l, val, x) => `<div><span>${l}</span><b>${esc(val || "—")}</b>${x || ""}</div>`;
+            const m = k => mask(k, c[k]);
+            return `<div class="dl">
+    ${r("Vendor Type", c.vtype)}${r("Code", c.code)}
+    ${r("Name", c.name, c.prevName ? `<div class="prev">Previous name: ${esc(c.prevName)}</div>` : "")}
+    ${r("Type", c.etype)}
+    ${c.etype && c.etype !== "Individual" ? r(REG[c.etype].l, c.reg) : ""}
+    ${r("Status", c.status)}
+    ${r("Correspondence Address", addrStr(c, "corr"))}${r("Permanent Address", addrStr(c, "perm"))}
+    ${r("Contact Person", c.contact)}${r("Mobile Number", c.mobile)}${r("Email ID", c.email)}${r("Fax Number", c.fax)}
+    ${isCorp(c.etype) ? r("Company Website URL", c.url) : ""}${r("Narration", c.narr)}
+    ${r("GST/TIN No", m("gstin"))}${r("GST Registered State/UT", c.gstState)}${r("PAN No", m("pan"))}
+    ${r("EPF No", c.epf)}${r("ESI No", c.esi)}
+    ${r("Bank Name", m("bankName"))}${r("IFSC Code", m("ifsc"))}${r("Bank Account Number", m("acc"))}
+    ${c.status === "Blacklisted/Debarred" ? r("Reason", c.blReason) + r("Order Ref", c.blOrder) : ""}</div>`
+        }
+
+        function histHTML(v) { return `<div class="tl">${v.history.slice().reverse().map(h => `<div><b>${esc(h.a)}</b> <small>· ${esc(h.u)} · ${h.t}</small>${h.r ? `<br><small>Remark: ${esc(h.r)}</small>` : ""}</div>`).join("")}</div>` }
+
+        function openView(i) {
+            const v = lastResults[i];
+            openModal(`<h3>View Vendor – ${esc(v.code)} <span class="pill ${statCls(v.status)}">${v.status}</span> <span class="pill ${apprCls(v.approval)}">${v.approval}</span></h3>
+   <div class="banner info" style="${canUnmask() ? "display:none" : ""}">Sensitive values (GST/TIN, PAN, bank details) are masked for your role.</div>
+   ${v.approval === "Pending Approval" && Object.keys(v.pending || {}).length ? `<div class="banner warn">Showing last <b>approved</b> details. A change is awaiting approval.</div>` : ""}
+   ${detailGrid(v)}<h4 style="color:var(--pri);margin:14px 0 8px">Approval History</h4>${histHTML(v)}
+   <div class="actions"><button class="btn" onclick="window.print()">Print</button><button class="btn p" onclick="closeModal()">Close</button></div>`)
+        }
+
+        function openHistory(v) { openModal(`<h3>History – ${esc(v.code)}</h3>${histHTML(v)}<div class="actions"><button class="btn p" onclick="closeModal()">Close</button></div>`) }
+
+        function openStatus(v) {
+            openModal(`<h3>Change Status – ${esc(v.code)}</h3>
+   <div class="fld"><label>New Status <span class="req">*</span></label><select id="nsStat">${STATUSES.map(s => `<option ${v.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+   <div id="nsBL" class="hidden"><div class="fld"><label>Reason <span class="req">*</span></label><input type="text" id="nsR"></div><div class="fld"><label>Order Reference <span class="req">*</span></label><input type="text" id="nsO"></div></div>
+   <div class="fld"><label>Remark</label><input type="text" id="nsRem"></div><div class="msg" id="nsErr"></div>
+   <div class="hint">Inactive / Blacklisted vendors disappear from other modules' lookups but stay visible in View/Modify.</div>
+   <div class="actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn p" id="nsSave">Update Status</button></div>`);
+            const t = () => $("#nsBL").classList.toggle("hidden", $("#nsStat").value !== "Blacklisted/Debarred"); $("#nsStat").onchange = t; t();
+            $("#nsSave").onclick = () => {
+                const s = $("#nsStat").value;
+                if (s === "Blacklisted/Debarred" && (!$("#nsR").value.trim() || !$("#nsO").value.trim())) { $("#nsErr").textContent = "VC07 · Reason and order reference are required"; return }
+                v.status = s; if (v.pending && "status" in v.pending) delete v.pending.status;
+                v.blReason = s === "Blacklisted/Debarred" ? $("#nsR").value : ""; v.blOrder = s === "Blacklisted/Debarred" ? $("#nsO").value : ""; v.updated = now();
+                v.history.push({ u: "admin", t: now(), a: "Status changed to " + s, r: $("#nsRem").value }); closeModal(); toast("Status updated", "ok"); editing = null; show("searchView"); doSearch(true)
+            }
+        }
+
+        /* ---------- APPROVALS ---------- */
+        function renderApprovals() {
+            const list = vendors.filter(v => v.approval === "Pending Approval");
+            $("#apprCount").textContent = list.length;
+            $("#apprNote").innerHTML = role !== "approver" ? `<div class="banner warn">You are viewing the inbox read-only. Switch to <b>Verifier / Approver</b> to act on requests.</div>` : "";
+            $("#apprTable").innerHTML = list.length ? `<table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Request</th><th>Submitted</th><th></th></tr></thead><tbody>
+   ${list.map(v => { const i = vendors.indexOf(v); const mod = v.pending && Object.keys(v.pending).length; return `<tr><td>${esc(v.code)}</td><td>${esc(cur(v).name)}</td><td>${v.vtype}</td><td>${mod ? "Modify" : "Create"}</td><td>${v.updated}</td><td><button class="btn sm p" onclick="openReview(${i})">Review</button></td></tr>` }).join("")}</tbody></table>`
+                : `<div class="empty">No requests pending approval</div>`
+        }
+
+        function openReview(i) {
+            const v = vendors[i], mod = v.pending && Object.keys(v.pending).length;
+            let diff = "";
+            if (mod) {
+                diff = `<h4 style="color:var(--pri);margin:10px 0">Changes requested</h4><table class="diff"><thead><tr><th>Field</th><th>Approved value</th><th>Requested value</th></tr></thead><tbody>
+   ${Object.keys(v.pending).filter(k => k !== "prevName").map(k => `<tr><td>${LABEL[k] || k}${SENSITIVE.includes(k) ? ' <span class="tag">Sensitive</span>' : ""}</td><td class="old">${esc(mask(k, v[k]) || "—")}</td><td class="new">${esc(mask(k, v.pending[k]) || "—")}</td></tr>`).join("")}</tbody></table>`
+            }
+            openModal(`<h3>Review ${mod ? "Modify" : "Create"} Request – ${esc(v.code)}</h3>${mod ? diff : detailGrid(v)}
+   <h4 style="color:var(--pri);margin:14px 0 8px">History</h4>${histHTML(v)}
+   ${role === "approver" ? `<div class="fld" style="margin-top:14px"><label>Remark <span class="req">(mandatory on rejection)</span></label><textarea id="apRem" rows="2"></textarea><div class="msg" id="apErr"></div></div>
+   <div class="actions"><button class="btn" onclick="closeModal()">Close</button><button class="btn d" id="apRej">Reject</button><button class="btn p" id="apOk">Approve</button></div>`
+                    : `<div class="banner warn">Only an Approver can act on this request.</div><div class="actions"><button class="btn p" onclick="closeModal()">Close</button></div>`}`);
+            if (role === "approver") {
+                $("#apOk").onclick = () => {
+                    if (mod) { Object.assign(v, v.pending) } v.pending = null; v.approval = "Approved"; v.updated = now();
+                    v.history.push({ u: "approver01", t: now(), a: "Approved", r: $("#apRem").value }); closeModal(); renderApprovals(); toast(mode === "fa" ? "Approved – vendor reflected in F&A" : "Approved – vendor available to downstream modules", "ok")
+                };
+                $("#apRej").onclick = () => {
+                    const r = $("#apRem").value.trim(); if (!r) { $("#apErr").textContent = "A remark is mandatory on rejection"; return }
+                    v.approval = "Rejected"; v.updated = now(); v.history.push({ u: "approver01", t: now(), a: "Rejected – returned to initiator", r }); closeModal(); renderApprovals(); toast("Rejected and returned to the initiator", "wn")
+                }
+            }
+        }
+
+        /* ---------- init ---------- */
+        refreshAll();
+    </script>
+    </

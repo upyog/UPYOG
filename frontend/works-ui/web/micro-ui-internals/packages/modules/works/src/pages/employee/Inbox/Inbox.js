@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Header, BackButton } from "@nudmcdgnpm/digit-ui-react-components";
 import WorksDesktopInbox from "../../../components/inbox/WorksDesktopInbox";
 import WorksMobileInbox from "../../../components/inbox/WorksMobileInbox";
+import { VendorApprovalsPanel } from "../VendorMaster/VendorApprovals";
 import "../../../components/inbox/inbox.css";
 
 const Inbox = ({
@@ -12,12 +13,14 @@ const Inbox = ({
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
 
+  const [activeInboxTab, setActiveInboxTab] = useState("actionPlans"); // "actionPlans" | "vendorApprovals"
   const [pageOffset, setPageOffset] = useState(initialStates.pageOffset || 0);
   const [pageSize, setPageSize] = useState(initialStates.pageSize || 10);
   const [searchParams, setSearchParams] = useState(initialStates.searchParams || {});
   const [filters, setFilters] = useState(initialStates.filters || {});
 
   const isMobile = window.Digit?.Utils?.browser?.isMobile();
+  const { data: vendorApprovals = [] } = Digit.Hooks.works.useVendorApprovals(tenantId);
 
   // Reset pagination when search params or filters change
   useEffect(() => {
@@ -74,7 +77,33 @@ const Inbox = ({
         <Header>{t("ES_COMMON_INBOX", "Works Inbox")}</Header>
       </div>
 
-      {isMobile ? (
+      <div className="vm-subnav" style={{ marginBottom: 16 }}>
+        <div className="vm-tabs" role="tablist" aria-label="Works Inbox tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeInboxTab === "actionPlans"}
+            className={`vm-tab ${activeInboxTab === "actionPlans" ? "is-active" : ""}`}
+            onClick={() => setActiveInboxTab("actionPlans")}
+          >
+            {t("WORKS_ACTION_PLANS", "Action Plans")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeInboxTab === "vendorApprovals"}
+            className={`vm-tab ${activeInboxTab === "vendorApprovals" ? "is-active" : ""}`}
+            onClick={() => setActiveInboxTab("vendorApprovals")}
+          >
+            {t("WORKS_VM_TAB_APPROVALS", "Vendor Approvals")}
+            <span className="vm-badge">{vendorApprovals.length}</span>
+          </button>
+        </div>
+      </div>
+
+      {activeInboxTab === "vendorApprovals" ? (
+        <VendorApprovalsPanel />
+      ) : isMobile ? (
         <WorksMobileInbox
           data={actionPlans}
           isLoading={isLoading}

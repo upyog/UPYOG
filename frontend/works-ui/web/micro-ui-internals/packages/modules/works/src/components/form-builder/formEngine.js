@@ -20,6 +20,40 @@ export const FB_MESSAGES = {
     FB_ERR_FILE_TYPE: "{file}: only {types} files are allowed", FB_ERR_FILE_SIZE: "{file}: must be {size} MB or smaller",
     FB_ERR_FILE_DOC_NAME: "{file}: Document Name / Type is required",
     FB_ERR_MAX_FILES: "A maximum of {max} files is allowed",
+    FB_SUBTITLE: "Complete all sections below. Fields marked with {req} are mandatory.",
+    FB_NEXT: "Next: {title}",
+    FB_CANCEL: "Cancel",
+    FB_SAVE_DRAFT: "Save Draft",
+    FB_DOC_NAME_LABEL: "Document Name / Type",
+    FB_DOC_NAME_PLACEHOLDER: "Enter Document Name / Type",
+    FB_PREV: "Previous",
+    FB_NEXT_STEP: "Next",
+    FB_SEARCH_PLACEHOLDER: "Search…",
+    FB_NO_OPTIONS: "No matching options",
+    FB_USE_MY_LOCATION: "Use Current Location",
+    FB_LAT: "Latitude",
+    FB_LNG: "Longitude",
+    FB_PREVIEW: "Preview",
+    FB_CLOSE: "Close",
+    FB_DOWNLOAD: "Download",
+    FB_ERR_DECIMAL: "Enter a valid number",
+    FB_ERR_MIN_ITEMS: "Select at least {min} option(s)",
+    FB_ERR_MAX_ITEMS: "Select at most {max} option(s)",
+    FB_ERR_LOCATION: "Enter valid latitude (-90 to 90) and longitude (-180 to 180)",
+    FB_RESOLVE_ONE: "Please resolve {count} validation error highlighted above.",
+    FB_RESOLVE_MANY: "Please resolve {count} validation errors highlighted above.",
+    FB_ERROR_ONE: "{count} error",
+    FB_ERROR_MANY: "{count} errors",
+    FB_CHARS: "characters",
+    FB_SUMMARY_EMPTY: "No components added yet. Add project components above to see the financial break-up.",
+    FB_ERR_MAX_LENGTH: "{label} must be at most {max} characters",
+    FB_ERR_MIN_DATE: "{label} must be on or after {date}",
+    FB_ERR_FORMAT_EMAIL: "Enter a valid email address",
+    FB_ERR_FORMAT_MOBILE: "Enter a valid 10-digit mobile number",
+    FB_ERR_FORMAT_PAN: "Enter a valid PAN (e.g. ABCDE1234F)",
+    FB_ERR_FORMAT_GSTIN: "Enter a valid 15-character GSTIN",
+    FB_ERR_FORMAT_IFSC: "Enter a valid IFSC code",
+    FB_ERR_FORMAT_PINCODE: "Enter a valid 6-digit PIN code",
 };
 
 /* t: your translate function. fallback: key → English, used when t returns the key unchanged. */
@@ -61,17 +95,28 @@ export function check(cond, values, scope) {
     if (!cond) return true;
     if (cond.all) return cond.all.every((c) => check(c, values, scope));
     if (cond.any) return cond.any.some((c) => check(c, values, scope));
+    if (cond.not) return !check(cond.not, values, scope);
     const v = lookup(values, scope, cond.field);
     if ("equals" in cond) return v === cond.equals;
     if ("notEquals" in cond) return v !== cond.notEquals;
     if ("in" in cond) return cond.in.includes(v);
+    if ("notIn" in cond) return !cond.notIn.includes(v);
     if ("truthy" in cond) return !!v === cond.truthy;
+    if ("empty" in cond) {
+        const emp = v == null || v === "" || (Array.isArray(v) && v.length === 0);
+        return emp === !!cond.empty;
+    }
     if ("gtField" in cond) {
         const other = lookup(values, scope, cond.gtField);
         const a = parseFloat(v);
         const b = parseFloat(other);
         return !Number.isNaN(a) && !Number.isNaN(b) && b > 0 && a > b;
     }
+    if ("gt" in cond) { const a = parseFloat(v); return !Number.isNaN(a) && a > cond.gt; }
+    if ("gte" in cond) { const a = parseFloat(v); return !Number.isNaN(a) && a >= cond.gte; }
+    if ("lt" in cond) { const a = parseFloat(v); return !Number.isNaN(a) && a < cond.lt; }
+    if ("lte" in cond) { const a = parseFloat(v); return !Number.isNaN(a) && a <= cond.lte; }
+    if ("matches" in cond) return v != null && v !== "" && new RegExp(cond.matches).test(String(v));
     return true;
 }
 export const isVisible = (f, values, scope) => check(f.visibleWhen, values, scope);
@@ -119,6 +164,41 @@ export const formatINR = (p) => `₹${fromPaise(p)}`;
 export const todayInIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 export const normalizeName = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
+export function shiftIsoDate(iso, days = 0) {
+    if (!iso || !days) return iso;
+    const d = new Date(`${iso}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return iso;
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+}
+
+export function daysBetween(fromIso, toIso) {
+    if (!fromIso || !toIso) return "";
+    const fromDt = new Date(`${fromIso}T00:00:00Z`);
+    const toDt = new Date(`${toIso}T00:00:00Z`);
+    if (Number.isNaN(fromDt.getTime()) || Number.isNaN(toDt.getTime())) return "";
+    const diff = Math.round((toDt - fromDt) / 86400000);
+    return diff > 0 ? diff : "";
+}
+
+export function resolveDateBounds(field, values) {
+    const staticMin = field.minDate === "today" ? todayInIndia() : field.minDate;
+    const fieldMin = field.minDateField && values?.[field.minDateField]
+        ? shiftIsoDate(values[field.minDateField], field.minDateOffsetDays || 0)
+        : undefined;
+    const minCandidates = [staticMin, fieldMin].filter(Boolean);
+    const min = minCandidates.length ? minCandidates.sort()[minCandidates.length - 1] : undefined;
+
+    const staticMax = field.maxDate === "today" ? todayInIndia() : field.maxDate;
+    const fieldMax = field.maxDateField && values?.[field.maxDateField]
+        ? shiftIsoDate(values[field.maxDateField], field.maxDateOffsetDays || 0)
+        : undefined;
+    const maxCandidates = [staticMax, fieldMax].filter(Boolean);
+    const max = maxCandidates.length ? maxCandidates.sort()[0] : undefined;
+
+    return { min, max };
+}
+
 /* ───────── initial data, add / remove ───────── */
 export function newItem(field) {
     const item = { ...(field.defaults || {}) };
@@ -140,7 +220,7 @@ export function initialValues(config) {
 }
 
 /* ───────── clean payload: drop hidden and display-only fields ───────── */
-const DISPLAY_ONLY = ["computed", "summaryTable"];
+export const DISPLAY_ONLY = ["computed", "summaryTable", "sectionHeader", "divider", "infoBanner", "keyValue"];
 
 function cleanFields(fields, data, root, scope) {
     const out = {};
@@ -162,8 +242,11 @@ export const cleanValues = (config, values) =>
     );
 
 /* ───────── field-level validation (everything the JSON declares) ───────── */
-const isEmpty = (f, v) =>
-    f.type === "dateRange" ? !(v?.from && v?.to) : v == null || v === "" || (Array.isArray(v) && v.length === 0);
+const isEmpty = (f, v) => {
+    if (f.type === "dateRange") return !(v?.from && v?.to);
+    if (f.type === "location" || f.type === "latLng") return !(v?.lat !== undefined && v?.lat !== "" && v?.lng !== undefined && v?.lng !== "");
+    return v == null || v === "" || (Array.isArray(v) && v.length === 0);
+};
 
 function checkFile(f, file, fail, tr) {
     const ext = (file.name.split(".").pop() || "").toLowerCase();
@@ -175,7 +258,16 @@ function checkFile(f, file, fail, tr) {
         fail(tr("FB_ERR_FILE_DOC_NAME", { file: file.name }));
 }
 
-function checkFields(fields, data, root, scope, errors, tr) {
+const FORMAT_PATTERNS = {
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+    mobile: /^[6-9]\d{9}$/,
+    pan: /^[A-Z]{5}\d{4}[A-Z]$/,
+    gstin: /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/,
+    ifsc: /^[A-Z]{4}0[A-Z0-9]{6}$/,
+    pincode: /^[1-9]\d{5}$/,
+};
+
+function checkFields(fields, data, root, scope, errors, tr, validators) {
     fields.forEach((f) => {
         if (DISPLAY_ONLY.includes(f.type) || !isVisible(f, root, scope)) return;
         const path = join(scope, f.name);
@@ -190,7 +282,7 @@ function checkFields(fields, data, root, scope, errors, tr) {
             const items = v || [];
             if (f.min && items.length < f.min) fail(tr("FB_ERR_REPEAT_MIN", { min: f.min, item }));
             if (f.max && items.length > f.max) fail(tr("FB_ERR_REPEAT_MAX", { max: f.max, item }));
-            items.forEach((it, i) => checkFields(f.fields, it, root, `${path}.${i}`, errors, tr));
+            items.forEach((it, i) => checkFields(f.fields, it, root, `${path}.${i}`, errors, tr, validators));
             return;
         }
         if (f.mustBeTrue) {
@@ -203,16 +295,50 @@ function checkFields(fields, data, root, scope, errors, tr) {
         }
 
         const s = String(v);
-        const numeric = ["integer", "amount"].includes(f.type);
+        const numeric = ["integer", "amount", "decimal", "percentage"].includes(f.type);
         if (f.type === "integer" && !/^\d+$/.test(s)) fail(tr("FB_ERR_INTEGER"));
         if (f.type === "amount" && Number.isNaN(toPaise(s))) fail(tr("FB_ERR_AMOUNT"));
+        if ((f.type === "decimal" || f.type === "percentage") && !/^-?\d+(\.\d+)?$/.test(s)) fail(tr("FB_ERR_DECIMAL"));
+        if (f.type === "percentage") {
+            const pct = Number(s);
+            const minPct = f.min !== undefined ? f.min : 0;
+            const maxPct = f.max !== undefined ? f.max : 100;
+            if (!Number.isNaN(pct) && pct < minPct) fail(tr("FB_ERR_MIN", { label, min: minPct }));
+            if (!Number.isNaN(pct) && pct > maxPct) fail(tr("FB_ERR_MAX", { label, max: maxPct }));
+        }
+        if (f.type === "phone" && !f.pattern && !FORMAT_PATTERNS.mobile.test(s)) fail(tr("FB_ERR_FORMAT_MOBILE"));
+        if (f.type === "email" && !f.pattern && !FORMAT_PATTERNS.email.test(s)) fail(tr("FB_ERR_FORMAT_EMAIL"));
+        if ((f.type === "multiselect" || f.type === "checkboxGroup") && Array.isArray(v)) {
+            if (f.minItems && v.length < f.minItems) fail(tr("FB_ERR_MIN_ITEMS", { min: f.minItems }));
+            if (f.maxItems && v.length > f.maxItems) fail(tr("FB_ERR_MAX_ITEMS", { max: f.maxItems }));
+        }
+        if (f.type === "location" || f.type === "latLng") {
+            const lat = Number(v?.lat);
+            const lng = Number(v?.lng);
+            if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                fail(tr("FB_ERR_LOCATION"));
+            }
+        }
         if (f.pattern && !new RegExp(f.pattern).test(s)) fail(f.patternMessage ? tr(f.patternMessage) : tr("FB_ERR_PATTERN", { label }));
         if (f.minLength && s.length < f.minLength) fail(tr("FB_ERR_MIN_LENGTH", { label, min: f.minLength }));
+        if (f.maxLength && typeof v === "string" && s.length > f.maxLength) fail(tr("FB_ERR_MAX_LENGTH", { label, max: f.maxLength }));
         if (f.min !== undefined && numeric && Number(s) < f.min) fail(tr("FB_ERR_MIN", { label, min: f.min }));
         if (f.max !== undefined && numeric && Number(s) > f.max) fail(tr("FB_ERR_MAX", { label, max: f.max }));
         if (f.maxDate) {
             const limit = f.maxDate === "today" ? todayInIndia() : f.maxDate;
             if (s > limit) fail(f.maxDate === "today" ? tr("FB_ERR_FUTURE_DATE", { label }) : tr("FB_ERR_MAX_DATE", { label, date: limit }));
+        }
+        if (f.validateDateBounds === true && f.type === "date") {
+            const { min, max } = resolveDateBounds(f, root);
+            if (min && s < min) fail(tr("FB_ERR_MIN_DATE", { label, date: min }));
+            if (max && s > max) fail(tr("FB_ERR_MAX_DATE", { label, date: max }));
+        }
+        if (f.format && ["text", "textarea"].includes(f.type) && FORMAT_PATTERNS[f.format]) {
+            if (!FORMAT_PATTERNS[f.format].test(s)) fail(tr(`FB_ERR_FORMAT_${f.format.toUpperCase()}`));
+        }
+        if (f.validator && typeof validators?.[f.validator] === "function") {
+            const msg = validators[f.validator](v, root, f);
+            if (msg) fail(tr(msg));
         }
         if (f.type === "file") checkFile(f, v, fail, tr);
         if (f.type === "fileList") {
@@ -221,12 +347,26 @@ function checkFields(fields, data, root, scope, errors, tr) {
         }
     });
 }
-export function validateFields(config, values, tr) {
+export function validateFields(config, values, tr, opts = {}) {
     const errors = {};
     const visibleFields = config.sections
         .filter((s) => isVisible(s, values, ""))
         .flatMap((s) => s.fields);
-    checkFields(visibleFields, values, values, "", errors, tr);
+    checkFields(visibleFields, values, values, "", errors, tr, opts.validators);
+    return errors;
+}
+
+export function validateSingleField(field, values, scope, tr, opts = {}) {
+    const errors = {};
+    const data = scope ? getIn(values, scope) : values;
+    checkFields([field], data, values, scope, errors, tr, opts.validators);
+    return errors[join(scope, field.name)];
+}
+
+export function validateSection(section, values, tr, opts = {}) {
+    const errors = {};
+    if (!section || !isVisible(section, values, "")) return errors;
+    checkFields(section.fields || [], values, values, "", errors, tr, opts.validators);
     return errors;
 }
 
@@ -258,6 +398,9 @@ export function computeAll(config, clean) {
                 const up = parseFloat(clean[f.unitPriceField || "unitPrice"]) || 0;
                 const gst = parseFloat(clean[f.gstField || "gst"]) || 0;
                 out[f.name] = Math.round(q * up * (1 + gst / 100) * 100);
+            } else if (Array.isArray(f.product)) {
+                const prod = f.product.reduce((acc, k) => acc * (parseFloat(clean[k]) || 0), 1);
+                out[f.name] = Math.round(prod * 100);
             }
         })
     );
@@ -270,4 +413,13 @@ export function ancestorItems(path) {
     // "projects.1.components.0.x" → ["projects.1", "projects.1.components.0"]
     const seg = path.split(".");
     return seg.reduce((out, s, i) => (/^\d+$/.test(s) ? [...out, seg.slice(0, i + 1).join(".")] : out), []);
+}
+
+export function extractApiError(err, fallback = "") {
+    const apiErrors = err?.response?.data?.Errors;
+    if (Array.isArray(apiErrors) && apiErrors.length > 0) {
+        const joined = apiErrors.map((e) => e?.message || e?.description || e?.code).filter(Boolean).join(" | ");
+        if (joined) return joined;
+    }
+    return err?.message || fallback;
 }
